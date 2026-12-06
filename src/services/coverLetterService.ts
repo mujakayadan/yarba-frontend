@@ -88,7 +88,7 @@ export const downloadCoverLetterPdf = async (id: string): Promise<Blob> => {
       try {
         const errorText = await error.response.data.text();
         throw new Error(errorText || 'Failed to download PDF');
-      } catch (blobError) {
+      } catch {
         throw error;
       }
     }

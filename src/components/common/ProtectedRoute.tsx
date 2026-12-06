@@ -58,8 +58,8 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
               Authentication Required
             </Typography>
             <Typography variant="body1">
-              This page requires authentication, but we can't connect to our servers. Please check
-              your internet connection and try again.
+              This page requires authentication, but we can&apos;t connect to our servers. Please
+              check your internet connection and try again.
             </Typography>
             <Box
               sx={{

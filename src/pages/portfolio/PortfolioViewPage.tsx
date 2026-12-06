@@ -64,8 +64,8 @@ const PortfolioViewPage: React.FC = () => {
           </Typography>
 
           <Alert severity="info" sx={{ mb: 3 }}>
-            You don't have a portfolio yet. Creating a portfolio is essential for organizing your
-            professional information and generating targeted resumes and cover letters.
+            You don&apos;t have a portfolio yet. Creating a portfolio is essential for organizing
+            your professional information and generating targeted resumes and cover letters.
           </Alert>
 
           <Box sx={{ textAlign: 'center', py: 2 }}>

@@ -866,7 +866,7 @@ const ResumesPage: React.FC = () => {
             </Box>
           ) : availablePortfolios.length === 0 ? (
             <Alert severity="warning" sx={{ mb: 2 }}>
-              You don't have any portfolios. Please create a portfolio first.
+              You don&apos;t have any portfolios. Please create a portfolio first.
             </Alert>
           ) : (
             <FormControl fullWidth sx={{ mt: 1 }}>

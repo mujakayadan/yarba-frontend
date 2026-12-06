@@ -131,8 +131,8 @@ const FAQPage: React.FC = () => {
             marginBottom: '16px',
           }}
         >
-          If you couldn't find what you're looking for, please visit our support page or contact us
-          directly.
+          If you couldn&apos;t find what you&apos;re looking for, please visit our support page or
+          contact us directly.
         </Typography>
         <Box sx={{ mt: 2, display: 'flex', justifyContent: 'center', gap: 2 }}>
           <Typography
