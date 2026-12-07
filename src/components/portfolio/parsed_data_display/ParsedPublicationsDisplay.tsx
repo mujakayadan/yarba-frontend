@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   Typography,
-  Box,
   Paper,
   List,
   ListItem,

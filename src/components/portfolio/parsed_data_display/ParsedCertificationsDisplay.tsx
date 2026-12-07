@@ -1,5 +1,5 @@
 import React from 'react';
-import { Typography, Box, Paper, List, ListItem, ListItemText, Chip } from '@mui/material';
+import { Typography, Box, Paper, Chip } from '@mui/material';
 
 interface ParsedCertificationsDisplayProps {
   certifications: string[];

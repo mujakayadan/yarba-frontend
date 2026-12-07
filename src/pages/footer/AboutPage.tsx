@@ -78,8 +78,8 @@ const AboutPage: React.FC = () => {
                   Innovation
                 </Typography>
                 <Typography variant="body2">
-                  We're constantly pushing the boundaries of what's possible with AI in career
-                  advancement.
+                  We&apos;re constantly pushing the boundaries of what&apos;s possible with AI in
+                  career advancement.
                 </Typography>
               </CardContent>
             </Card>

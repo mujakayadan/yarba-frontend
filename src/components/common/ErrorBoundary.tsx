@@ -1,4 +1,4 @@
-import React, { Component, ErrorInfo, ReactNode } from 'react';
+import { Component, ErrorInfo, ReactNode } from 'react';
 import { Alert, Box, Button, Typography } from '@mui/material';
 import { hideNativeSplash } from '../../platform/nativeShell';
 import { attemptChunkReload, isChunkLoadError } from '../../utils/chunkLoadRecovery';

@@ -134,7 +134,7 @@ export const getResumePdf = async (
             console.error('Server error message:', errorText);
           }
           throw new Error(errorText);
-        } catch (blobError) {
+        } catch {
           // If we can't read the blob as text, rethrow original error
           throw error;
         }
@@ -156,7 +156,7 @@ export const downloadResumePdf = async (id: string, timeout: number = 30): Promi
       try {
         const errorText = await error.response.data.text();
         throw new Error(errorText || 'Failed to download PDF');
-      } catch (blobError) {
+      } catch {
         throw error;
       }
     }
