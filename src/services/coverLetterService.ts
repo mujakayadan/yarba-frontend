@@ -39,7 +39,7 @@ export const updateCoverLetter = async (
   id: string,
   data: { template_id?: string; content?: string }
 ): Promise<CoverLetter> => {
-  const response = await api.put(`/cover-letters/${id}`, data);
+  const response = await api.patch(`/cover-letters/${id}`, data);
   return response.data;
 };
 
@@ -61,18 +61,16 @@ export const generateCoverLetterContent = async (
   return response.data;
 };
 
-// Get PDF URL for a cover letter
-export const getCoverLetterPdf = async (
+// Generate PDF for a cover letter
+export const generateCoverLetterPdf = async (
   id: string,
-  timeout: number = 30,
-  regenerate: boolean = false
+  timeout: number = 30
 ): Promise<{ pdf_url: string }> => {
   const params = new URLSearchParams();
   params.append('timeout', timeout.toString());
-  if (regenerate) params.append('regenerate', 'true');
 
   const requestUrl = `/cover-letters/${id}/pdf?${params.toString()}`;
-  const response = await api.get(requestUrl);
+  const response = await api.post(requestUrl);
   return response.data;
 };
 

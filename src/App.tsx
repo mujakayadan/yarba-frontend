@@ -34,11 +34,7 @@ const OptionalAnalytics: React.FC = () => {
 
 const UserPrivacyPreferences: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
-  return (
-    <PrivacyPreferencesProvider key={user?.id ?? 'anonymous'} subjectId={user?.id}>
-      {children}
-    </PrivacyPreferencesProvider>
-  );
+  return <PrivacyPreferencesProvider subjectId={user?.id}>{children}</PrivacyPreferencesProvider>;
 };
 
 const App: React.FC = () => {
@@ -54,17 +50,17 @@ const App: React.FC = () => {
         <ToastProvider>
           <AuthProvider>
             <NativeLifecycle />
-            <UserPrivacyPreferences>
-              <ProfileProvider>
-                <AppThemeProvider>
-                  <BrowserRouter>
+            <ProfileProvider>
+              <AppThemeProvider>
+                <BrowserRouter>
+                  <UserPrivacyPreferences>
                     <NativeUrlHandlers />
                     <AppRoutes />
-                  </BrowserRouter>
-                  <OptionalAnalytics />
-                </AppThemeProvider>
-              </ProfileProvider>
-            </UserPrivacyPreferences>
+                    <OptionalAnalytics />
+                  </UserPrivacyPreferences>
+                </BrowserRouter>
+              </AppThemeProvider>
+            </ProfileProvider>
           </AuthProvider>
         </ToastProvider>
       </AppQueryProvider>

@@ -17,6 +17,7 @@ import Grid from '../../mui/Grid';
 import { PortfolioWebsiteResponse } from '../../types/models';
 import WebsiteChatbotSettings from './WebsiteChatbotSettings';
 import WebsiteChatInsights from './WebsiteChatInsights';
+import { safeExternalHref } from '../../utils/openUrl';
 
 export type WebsiteManageSection = 'overview' | 'chatbot' | 'conversations';
 export type WebsiteConfirmAction = 'redeploy' | 'delete';
@@ -109,14 +110,16 @@ export const WebsiteManagementPanel: React.FC<WebsiteManagementPanelProps> = ({
               <Typography variant="h5" component="h2">
                 {deploymentTitle}
               </Typography>
-              <Link
-                href={website.website_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                sx={{ wordBreak: 'break-word' }}
-              >
-                {website.website_url}
-              </Link>
+              {safeExternalHref(website.website_url) ? (
+                <Link
+                  href={safeExternalHref(website.website_url)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  sx={{ wordBreak: 'break-word' }}
+                >
+                  {website.website_url}
+                </Link>
+              ) : null}
             </Box>
           </Stack>
           <Chip

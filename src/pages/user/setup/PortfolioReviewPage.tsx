@@ -27,6 +27,7 @@ import { sortByDateDesc } from '../../../utils/dateSort';
 import type { ParsedPortfolioData } from '../../../types/portfolio';
 import { createPortfolioFromParsedData } from '../../../services/portfolioService';
 import { extractApiErrorMessage } from '../../../utils/apiErrors';
+import { safeExternalHref } from '../../../utils/openUrl';
 import {
   clearParsedPortfolioDraft,
   readParsedPortfolioDraft,
@@ -395,14 +396,19 @@ const PortfolioReviewPage: React.FC = () => {
                       }}
                     >
                       {project.date}
-                      {project.link && (
-                        <Box component="span" sx={{ ml: 1 }}>
-                          •{' '}
-                          <a href={project.link} target="_blank" rel="noreferrer">
-                            View Project
-                          </a>
-                        </Box>
-                      )}
+                      {(() => {
+                        const safeProjectHref = safeExternalHref(project.link);
+                        return (
+                          safeProjectHref && (
+                            <Box component="span" sx={{ ml: 1 }}>
+                              •{' '}
+                              <a href={safeProjectHref} target="_blank" rel="noopener noreferrer">
+                                View Project
+                              </a>
+                            </Box>
+                          )
+                        );
+                      })()}
                     </Typography>
                     <List dense disablePadding>
                       {project.bullet_points.map((point, pointIndex) => (

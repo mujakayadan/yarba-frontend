@@ -37,9 +37,20 @@ android {
             if (keystorePropertiesFile.exists()) {
                 signingConfig signingConfigs.release
             }
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
+    }
+}
+
+gradle.taskGraph.whenReady { taskGraph ->
+    def runningReleaseTask = taskGraph.allTasks.any { task ->
+        task.project == project && task.name.contains('Release') && !task.name.contains('UnitTest') && !task.name.contains('AndroidTest')
+    }
+    if (runningReleaseTask && !keystorePropertiesFile.exists()) {
+        throw new GradleException(
+            "Missing android/keystore.properties. Release builds require signing credentials."
+        )
     }
 }
 

@@ -2,11 +2,10 @@ import Grid from '../mui/Grid';
 import React, { Suspense, lazy } from 'react';
 import { Container, Typography, Box, Button, Paper } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
-import { styled } from '@mui/system';
+import { alpha, styled } from '@mui/material/styles';
 import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
 import BuildIcon from '@mui/icons-material/Build';
 import FindInPageIcon from '@mui/icons-material/FindInPage';
-import MainLayout from '../components/layout/MainLayout';
 
 const AnimatedBackground = lazy(() =>
   import('animated-backgrounds').then((module) => ({
@@ -23,7 +22,7 @@ const FeaturePaper = styled(Paper)(({ theme }) => ({
   flexDirection: 'column',
   justifyContent: 'center',
   alignItems: 'center',
-  backgroundColor: 'rgba(255, 255, 255, 0.9)',
+  backgroundColor: alpha(theme.palette.background.paper, 0.92),
   backdropFilter: 'blur(5px)',
 }));
 
@@ -50,7 +49,7 @@ const MainPage: React.FC = () => {
   ];
 
   return (
-    <MainLayout hideDrawer={true}>
+    <>
       <Suspense fallback={null}>
         <AnimatedBackground animationName="fallingFoodFiesta" />
       </Suspense>
@@ -60,7 +59,7 @@ const MainPage: React.FC = () => {
           sx={(theme) => ({
             maxWidth: '85% !important',
             p: 0,
-            backgroundColor: 'rgba(200, 200, 200, 0.9)',
+            backgroundColor: alpha(theme.palette.background.paper, 0.9),
             borderRadius: '12px',
             my: 2,
             mx: 'auto',
@@ -99,7 +98,10 @@ const MainPage: React.FC = () => {
                       letterSpacing: '0.5px',
                       mb: 2,
                       textAlign: { xs: 'center', md: 'left' },
-                      color: theme.palette.primary.dark,
+                      color:
+                        theme.palette.mode === 'dark'
+                          ? theme.palette.primary.light
+                          : theme.palette.primary.dark,
                       '& .firstLetter': {
                         color: 'accent.main',
                       },
@@ -171,7 +173,7 @@ const MainPage: React.FC = () => {
           sx={(theme) => ({
             maxWidth: '85% !important',
             p: 0,
-            backgroundColor: 'rgba(200, 200, 200, 0.9)',
+            backgroundColor: alpha(theme.palette.background.paper, 0.9),
             borderRadius: '12px',
             my: 2,
             mx: 'auto',
@@ -277,7 +279,7 @@ const MainPage: React.FC = () => {
           </Button>
         </Container>
       </Box>
-    </MainLayout>
+    </>
   );
 };
 

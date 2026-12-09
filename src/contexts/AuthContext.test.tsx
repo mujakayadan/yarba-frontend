@@ -9,14 +9,16 @@ const mocks = vi.hoisted(() => ({
   logout: vi.fn(),
   googleExchange: vi.fn(),
   appleExchange: vi.fn(),
+  apiGet: vi.fn(),
+  apiPut: vi.fn(),
   apiCommonHeaders: {} as Record<string, string>,
 }));
 
 vi.mock('../services/api', () => ({
   default: {
     defaults: { headers: { common: mocks.apiCommonHeaders } },
-    get: vi.fn(),
-    put: vi.fn(),
+    get: mocks.apiGet,
+    put: mocks.apiPut,
   },
 }));
 
@@ -34,6 +36,12 @@ vi.mock('../services/oauthService', () => ({
 
 import { AuthProvider, useAuth } from './AuthContext';
 import { buildLegalAcceptance } from '../services/legalService';
+import {
+  AUTH_TOKEN_KEY,
+  SESSION_MARKER_KEY,
+  resetAuthStorageForTests,
+  storeToken,
+} from '../utils/auth';
 
 const authResponse = {
   user: {
@@ -56,15 +64,19 @@ const AuthHarness = () => {
   const {
     isAuthenticated,
     loading,
+    profileLoading,
     login,
     register,
     signOut,
+    updateProfile,
+    updateUserSetupProgress,
     completeGoogleProviderSignIn,
     completeAppleProviderSignIn,
   } = useAuth();
   return (
     <div>
       <span>{loading ? 'loading' : isAuthenticated ? 'authenticated' : 'signed-out'}</span>
+      <span>{profileLoading ? 'profile-loading' : 'profile-idle'}</span>
       <button onClick={() => void login('user@example.com', 'password')}>Log in</button>
       <button
         onClick={() =>
@@ -78,6 +90,12 @@ const AuthHarness = () => {
         Register
       </button>
       <button onClick={() => void signOut()}>Log out</button>
+      <button onClick={() => void updateProfile({ full_name: 'Updated User' })}>
+        Update profile
+      </button>
+      <button onClick={() => void updateUserSetupProgress({ current_setup_step: 5 })}>
+        Update setup
+      </button>
       <button
         onClick={() =>
           void completeGoogleProviderSignIn('google-id-token', buildLegalAcceptance('google_oauth'))
@@ -103,6 +121,7 @@ const AuthHarness = () => {
 describe('AuthProvider password sessions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetAuthStorageForTests();
     localStorage.clear();
     mocks.refresh.mockRejectedValue(new Error('No refresh session'));
     mocks.loginWithEmail.mockResolvedValue(authResponse);
@@ -110,6 +129,8 @@ describe('AuthProvider password sessions', () => {
     mocks.googleExchange.mockResolvedValue(authResponse);
     mocks.appleExchange.mockResolvedValue(authResponse);
     mocks.logout.mockResolvedValue(undefined);
+    mocks.apiGet.mockResolvedValue({ data: authResponse.user });
+    mocks.apiPut.mockResolvedValue({ data: { current_setup_step: 5 } });
     for (const key of Object.keys(mocks.apiCommonHeaders)) {
       delete mocks.apiCommonHeaders[key];
     }
@@ -161,7 +182,6 @@ describe('AuthProvider password sessions', () => {
     await user.click(screen.getByRole('button', { name: 'Log in' }));
     await screen.findByText('authenticated');
     localStorage.setItem('auth_token', 'access-token');
-    mocks.apiCommonHeaders.Authorization = 'Bearer access-token';
     mocks.logout.mockRejectedValue(new Error('Cleanup failed'));
 
     await user.click(screen.getByRole('button', { name: 'Log out' }));
@@ -169,6 +189,79 @@ describe('AuthProvider password sessions', () => {
     await screen.findByText('signed-out');
     expect(localStorage.getItem('auth_token')).toBeNull();
     expect(mocks.apiCommonHeaders.Authorization).toBeUndefined();
+  });
+
+  it('skips refresh on anonymous load and never mutates api default Authorization header', async () => {
+    render(
+      <AuthProvider>
+        <AuthHarness />
+      </AuthProvider>
+    );
+
+    await screen.findByText('signed-out');
+    expect(mocks.refresh).not.toHaveBeenCalled();
+    expect(mocks.apiCommonHeaders.Authorization).toBeUndefined();
+  });
+
+  it('restores session without mutating api default Authorization header and refreshes when marker exists', async () => {
+    localStorage.setItem(AUTH_TOKEN_KEY, 'stored-jwt');
+    const { unmount } = render(
+      <AuthProvider>
+        <AuthHarness />
+      </AuthProvider>
+    );
+
+    await screen.findByText('authenticated');
+    expect(mocks.apiCommonHeaders.Authorization).toBeUndefined();
+    unmount();
+
+    resetAuthStorageForTests();
+    localStorage.clear();
+    localStorage.setItem(SESSION_MARKER_KEY, '1');
+    mocks.refresh.mockImplementationOnce(async () => {
+      storeToken('refreshed-jwt');
+      return authResponse;
+    });
+
+    render(
+      <AuthProvider>
+        <AuthHarness />
+      </AuthProvider>
+    );
+
+    await screen.findByText('authenticated');
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+    expect(mocks.apiCommonHeaders.Authorization).toBeUndefined();
+  });
+
+  it('keeps global loading false during profile and setup updates', async () => {
+    const user = userEvent.setup();
+    let resolveProfilePut!: (value: { data: unknown }) => void;
+    mocks.apiPut.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveProfilePut = resolve;
+        })
+    );
+
+    render(
+      <AuthProvider>
+        <AuthHarness />
+      </AuthProvider>
+    );
+
+    await screen.findByText('signed-out');
+    await user.click(screen.getByRole('button', { name: 'Log in' }));
+    await screen.findByText('authenticated');
+
+    await user.click(screen.getByRole('button', { name: 'Update profile' }));
+
+    expect(screen.getByText('profile-loading')).toBeInTheDocument();
+    expect(screen.getByText('authenticated')).toBeInTheDocument();
+
+    resolveProfilePut({ data: { ok: true } });
+    await screen.findByText('profile-idle');
+    expect(screen.getByText('authenticated')).toBeInTheDocument();
   });
 
   it('completes direct provider tokens with backend state', async () => {

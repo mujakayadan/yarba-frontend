@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import {
   Box,
@@ -45,14 +45,14 @@ import { useNavigate } from 'react-router-dom';
 import {
   deleteCoverLetter,
   downloadCoverLetterPdf,
-  getCoverLetterPdf,
+  generateCoverLetterPdf,
 } from '../../services/coverLetterService';
 import { CoverLetter } from '../../types/models';
 import { PdfPreviewDialog } from '../../components/common';
 import { useCompactDialogProps } from '../../components/common/useCompactDialog';
 import { useToast } from '../../contexts/ToastContext';
 import { usePdfPreview } from '../../hooks/usePdfPreview';
-import { getResumeById } from '../../services/resumeService';
+import { useResumesForSelection } from '../../hooks/useResumes';
 import { useCoverLetters } from '../../hooks/useCoverLetters';
 import { coverLetterKeys } from '../../lib/queryKeys';
 import { queryClient } from '../../providers/QueryProvider';
@@ -65,7 +65,6 @@ import { MobileRecordCard, MoreOptionsButton, ResponsiveRecordList } from '../..
 const PAGE_SIZE_OPTIONS = [10, 25, 50];
 const DEFAULT_PAGE_SIZE = 10;
 
-// Set up the worker for PDF.js
 const CoverLettersPage: React.FC = () => {
   const navigate = useNavigate();
   const { showError } = useToast();
@@ -80,15 +79,26 @@ const CoverLettersPage: React.FC = () => {
   const pdfPreview = usePdfPreview();
   const compactDialog = useCompactDialogProps();
   const [selectedCoverLetterName, setSelectedCoverLetterName] = useState<string>('');
-  const [resumeTitles, setResumeTitles] = useState<Record<string, string>>({});
+  const { data: resumesSelection } = useResumesForSelection();
 
-  const getCoverLetterTitle = (coverLetter: CoverLetter) => {
-    const resumeTitle = resumeTitles[coverLetter.resume_id];
-    if (resumeTitle) {
-      return resumeTitle;
+  const resumeTitles = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const resume of resumesSelection?.resumes ?? []) {
+      map[resume.id] = resume.resume_name;
     }
-    return `Cover Letter (${coverLetter.resume_id.substring(0, 8)})`;
-  };
+    return map;
+  }, [resumesSelection?.resumes]);
+
+  const getCoverLetterTitle = useCallback(
+    (coverLetter: CoverLetter) => {
+      const resumeTitle = resumeTitles[coverLetter.resume_id];
+      if (resumeTitle) {
+        return resumeTitle;
+      }
+      return `Cover Letter (${coverLetter.resume_id.substring(0, 8)})`;
+    },
+    [resumeTitles]
+  );
 
   const listParams = useMemo(
     () => ({
@@ -109,7 +119,7 @@ const CoverLettersPage: React.FC = () => {
     return items.filter((cl) =>
       getCoverLetterTitle(cl).toLowerCase().includes(searchTerm.toLowerCase())
     );
-  }, [coverLettersData?.items, searchTerm, resumeTitles]);
+  }, [coverLettersData?.items, searchTerm, getCoverLetterTitle]);
 
   const totalCoverLetters = coverLettersData?.total ?? 0;
   const loading = isLoading || isFetching;
@@ -120,34 +130,6 @@ const CoverLettersPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: coverLetterKeys.all });
     },
   });
-
-  useEffect(() => {
-    const fetchResumeTitles = async () => {
-      const items = coverLettersData?.items ?? [];
-      const resumeIds = items.map((cl) => cl.resume_id);
-      const uniqueResumeIds = Array.from(new Set(resumeIds));
-
-      const newResumeTitles: Record<string, string> = {};
-
-      await Promise.all(
-        uniqueResumeIds.map(async (resumeId) => {
-          try {
-            const resume = await getResumeById(resumeId);
-            newResumeTitles[resumeId] = resume.title;
-          } catch (error) {
-            console.error(`Failed to fetch resume title for ID ${resumeId}:`, error);
-            newResumeTitles[resumeId] = `Resume (${resumeId.substring(0, 8)})`;
-          }
-        })
-      );
-
-      setResumeTitles(newResumeTitles);
-    };
-
-    if ((coverLettersData?.items ?? []).length > 0) {
-      fetchResumeTitles();
-    }
-  }, [coverLettersData?.items]);
 
   const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setSearchTerm(event.target.value);
@@ -242,8 +224,12 @@ const CoverLettersPage: React.FC = () => {
   const handleDownloadPdf = async (coverLetterId: string) => {
     setGeneratingPdf(true);
     try {
-      const blob = await downloadCoverLetterPdf(coverLetterId);
       const coverLetter = coverLetters.find((cl) => cl.id === coverLetterId);
+      const blob = coverLetter?.has_pdf
+        ? await downloadCoverLetterPdf(coverLetterId)
+        : await resolvePdfBlob(await generateCoverLetterPdf(coverLetterId), () =>
+            downloadCoverLetterPdf(coverLetterId)
+          );
       const filename = coverLetter
         ? `${getCoverLetterTitle(coverLetter)}.pdf`
         : `cover-letter-${coverLetterId}.pdf`;
@@ -286,7 +272,7 @@ const CoverLettersPage: React.FC = () => {
         setSelectedCoverLetterName(getCoverLetterTitle(coverLetter));
       }
 
-      const blob = await resolvePdfBlob(await getCoverLetterPdf(coverLetterId), () =>
+      const blob = await resolvePdfBlob(await generateCoverLetterPdf(coverLetterId), () =>
         downloadCoverLetterPdf(coverLetterId)
       );
       pdfPreview.openPreviewFromBlob(blob);

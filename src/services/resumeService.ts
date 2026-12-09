@@ -194,9 +194,6 @@ export const regenerateResumeContent = async (
   return response.data;
 };
 
-// Get Cover Letters For Resume
-// ... existing code ...
-
 // Get lightweight list of resumes for selection dropdowns
 export const getResumesForSelection = async (
   sortBy?: string
@@ -209,11 +206,8 @@ export const getResumesForSelection = async (
   return response.data;
 };
 
-// Get resume by ID
-// ... existing code ...
-
 // Extract job details from URL
 export const extractJobDetails = async (url: string): Promise<JobExtractionDetails> => {
-  const response = await api.post(`/jobs/extract/?url=${encodeURIComponent(url)}`);
+  const response = await api.post(`/jobs/extract?url=${encodeURIComponent(url)}`);
   return response.data;
 };

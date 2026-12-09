@@ -20,6 +20,8 @@ import {
 } from '@mui/icons-material';
 import { createPortfolio } from '../../services/portfolioService';
 import { useUserProfile } from '../../hooks/useUserProfile';
+import { portfolioKeys } from '../../lib/queryKeys';
+import { queryClient } from '../../providers/QueryProvider';
 
 const PortfolioCreatePage: React.FC = () => {
   const navigate = useNavigate();
@@ -53,29 +55,28 @@ const PortfolioCreatePage: React.FC = () => {
   }, [profileIsError, profileQueryError]);
 
   const handleAddSkill = () => {
-    if (!newSkill.trim()) return;
+    const trimmed = newSkill.trim();
+    if (!trimmed) return;
 
-    setSkills((prevSkills) => {
-      const updatedSkills = [...prevSkills];
-      const category = updatedSkills[selectedCategoryIndex];
-      if (category && !category.skills.includes(newSkill.trim())) {
-        category.skills = [...category.skills, newSkill.trim()];
-      }
-      return updatedSkills;
-    });
+    setSkills((prevSkills) =>
+      prevSkills.map((category, index) =>
+        index === selectedCategoryIndex && !category.skills.includes(trimmed)
+          ? { ...category, skills: [...category.skills, trimmed] }
+          : category
+      )
+    );
 
     setNewSkill('');
   };
 
   const handleDeleteSkill = (categoryIndex: number, skillIndex: number) => {
-    setSkills((prevSkills) => {
-      const updatedSkills = [...prevSkills];
-      const category = updatedSkills[categoryIndex];
-      if (category) {
-        category.skills = category.skills.filter((_, index) => index !== skillIndex);
-      }
-      return updatedSkills;
-    });
+    setSkills((prevSkills) =>
+      prevSkills.map((category, index) =>
+        index === categoryIndex
+          ? { ...category, skills: category.skills.filter((_, idx) => idx !== skillIndex) }
+          : category
+      )
+    );
   };
 
   const handleNewCategoryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -99,9 +100,10 @@ const PortfolioCreatePage: React.FC = () => {
     setError(null);
 
     try {
-      // Prepare portfolio data - start with minimal required data
+      const trimmedName = portfolioName.trim();
       const portfolioData = {
         profile_id: profile._id,
+        ...(trimmedName ? { portfolio_name: trimmedName } : {}),
         skills: skills
           .filter((category) => category.skills.length > 0)
           .map((category) => ({
@@ -117,8 +119,9 @@ const PortfolioCreatePage: React.FC = () => {
       };
 
       const response = await createPortfolio(portfolioData);
+      queryClient.setQueryData(portfolioKeys.user(), response);
+      await queryClient.invalidateQueries({ queryKey: portfolioKeys.all });
 
-      // Redirect to portfolio view page
       navigate('/portfolio');
     } catch (err: any) {
       console.error('Failed to create portfolio:', err);
@@ -201,6 +204,16 @@ const PortfolioCreatePage: React.FC = () => {
         )}
 
         <Box component="form" onSubmit={handleSubmit}>
+          <TextField
+            label="Portfolio Name"
+            value={portfolioName}
+            onChange={(e) => setPortfolioName(e.target.value)}
+            placeholder="e.g., Software Engineering Portfolio"
+            variant="outlined"
+            size="small"
+            fullWidth
+            sx={{ mt: 1 }}
+          />
           <Typography variant="h6" gutterBottom sx={{ mt: 3 }}>
             Skills
           </Typography>

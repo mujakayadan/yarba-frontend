@@ -139,7 +139,10 @@ const ConversationDialog: React.FC<{
                 variant="outlined"
                 sx={{
                   p: 1.5,
-                  bgcolor: message.role === 'user' ? 'primary.main' : 'grey.100',
+                  bgcolor:
+                    message.role === 'user'
+                      ? 'primary.main'
+                      : (theme) => (theme.palette.mode === 'dark' ? 'grey.800' : 'grey.100'),
                   color: message.role === 'user' ? 'primary.contrastText' : 'text.primary',
                   borderRadius: 2,
                 }}

@@ -5,6 +5,27 @@ import { createDebugger } from './debug';
 const debug = createDebugger('AuthUtils');
 
 export const AUTH_TOKEN_KEY = 'auth_token';
+export const SESSION_MARKER_KEY = 'yarba_session_hint';
+
+const setSessionMarker = (active: boolean): void => {
+  try {
+    if (active) {
+      localStorage.setItem(SESSION_MARKER_KEY, '1');
+    } else {
+      localStorage.removeItem(SESSION_MARKER_KEY);
+    }
+  } catch {
+    // Ignore storage access errors in restricted contexts.
+  }
+};
+
+export const hasSessionMarker = (): boolean => {
+  try {
+    return localStorage.getItem(SESSION_MARKER_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
 
 let memoryToken: string | null = null;
 let hydrated = false;
@@ -81,6 +102,7 @@ export const storeToken = (token: string): void => {
   debug.log('Storing auth token');
   memoryToken = token;
   hydrated = true;
+  setSessionMarker(true);
 
   if (!isNativeRuntime()) {
     localStorage.setItem(AUTH_TOKEN_KEY, token);
@@ -118,6 +140,7 @@ export const removeToken = (): void => {
   memoryToken = null;
   hydrated = true;
   localStorage.removeItem(AUTH_TOKEN_KEY);
+  setSessionMarker(false);
 
   if (isNativeRuntime()) {
     void persistNativeToken(null);

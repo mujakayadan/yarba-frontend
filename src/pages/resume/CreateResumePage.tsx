@@ -27,6 +27,8 @@ import { ArrowBack as ArrowBackIcon, Settings as SettingsIcon } from '@mui/icons
 import ReactMarkdown from 'react-markdown';
 import { ViewPageHeader } from '../../components/common/ViewPageHeader';
 import { extractApiErrorMessage } from '../../utils/apiErrors';
+import { resumeKeys } from '../../lib/queryKeys';
+import { queryClient } from '../../providers/QueryProvider';
 
 const preferenceRowSx = {
   display: 'flex',
@@ -159,6 +161,10 @@ const CreateResumePage: React.FC = () => {
       }
 
       const response = await createResume(resumeData);
+      if (response?.id) {
+        queryClient.setQueryData(resumeKeys.detail(response.id), response);
+      }
+      await queryClient.invalidateQueries({ queryKey: resumeKeys.all });
       showSuccess('Resume created successfully!');
       if (response && response.id) {
         navigate(`/resumes/${response.id}`);

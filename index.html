@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#3F72AF" />
     <meta name="description" content="YARBA - Yet Another Resume Builder App" />
@@ -13,74 +14,6 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <style>
-      body {
-        background: linear-gradient(-45deg, #f7fafc, #edf2f7, #e6edf5, #ebedff);
-        background-size: 400% 400%;
-        animation: gradientBG 15s ease infinite;
-        min-height: 100vh;
-      }
-
-      html.yarba-native-shell,
-      html.yarba-native-shell body {
-        overscroll-behavior: none;
-        -webkit-tap-highlight-color: transparent;
-      }
-
-      @keyframes gradientBG {
-        0% {
-          background-position: 0% 50%;
-        }
-        50% {
-          background-position: 100% 50%;
-        }
-        100% {
-          background-position: 0% 50%;
-        }
-      }
-
-      @keyframes fadeIn {
-        from {
-          opacity: 0;
-        }
-        to {
-          opacity: 1;
-        }
-      }
-
-      @keyframes slideUp {
-        from {
-          transform: translateY(20px);
-          opacity: 0;
-        }
-        to {
-          transform: translateY(0);
-          opacity: 1;
-        }
-      }
-
-      .fade-in {
-        animation: fadeIn 0.5s ease-out forwards;
-      }
-
-      .slide-up {
-        animation: slideUp 0.4s ease-out forwards;
-      }
-
-      .MuiButton-root,
-      .MuiCard-root,
-      .MuiListItemButton-root:not(.nav-item),
-      .MuiAvatar-root {
-        transition:
-          transform 0.2s ease-in-out,
-          box-shadow 0.2s ease-in-out,
-          background-color 0.2s ease-in-out;
-      }
-
-      .MuiTooltip-popper {
-        transition: none !important;
-      }
-    </style>
     <title>YARBA - Resume Builder</title>
   </head>
   <body>

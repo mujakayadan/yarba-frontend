@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveNativeApiUrl, shouldUseProviderOAuth } from './env';
+import { isNonLocalDevApiUrl, resolveNativeApiUrl, shouldUseProviderOAuth } from './env';
 
 describe('resolveNativeApiUrl', () => {
   it('rewrites localhost to the Android emulator loopback', () => {
@@ -65,5 +65,15 @@ describe('shouldUseProviderOAuth', () => {
   it('stays off when neither Google nor Apple is configured', () => {
     expect(shouldUseProviderOAuth({ nativeRuntime: false })).toBe(false);
     expect(shouldUseProviderOAuth({ nativeRuntime: true })).toBe(false);
+  });
+});
+
+describe('isNonLocalDevApiUrl', () => {
+  it('flags non-local API URLs only in dev mode', () => {
+    expect(isNonLocalDevApiUrl('https://api.yarba.app/api/v1', true)).toBe(true);
+    expect(isNonLocalDevApiUrl('http://localhost:8000/api/v1', true)).toBe(false);
+    expect(isNonLocalDevApiUrl('http://127.0.0.1:8000/api/v1', true)).toBe(false);
+    expect(isNonLocalDevApiUrl('https://api.yarba.app/api/v1', false)).toBe(false);
+    expect(isNonLocalDevApiUrl(undefined, true)).toBe(false);
   });
 });
