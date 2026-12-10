@@ -3,26 +3,23 @@ import { Alert, Box, Paper, Typography } from '@mui/material';
 import type React from 'react';
 import { Suspense, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { TAB_PANEL_MIN_HEIGHT, TabPanelFallback } from '../../components/common/DeferredTabPanel';
+import { IconTabBar } from '../../components/common/IconTabBar';
 import { PagePrimaryButton } from '../../components/common/PagePrimaryButton';
 import { PageErrorState, PageLoadingState } from '../../components/common/PageState';
+import { TAB_PANEL_MIN_HEIGHT, TabPanelFallback } from '../../components/common/TabPanel';
 import { ViewPageHeader } from '../../components/common/ViewPageHeader';
-import { PortfolioTabBar } from '../../components/portfolio/PortfolioTabBar';
 import { PORTFOLIO_VIEW_TABS } from '../../components/portfolio/view/portfolioViewTabs';
 import { useDeferredTabs } from '../../hooks/useDeferredTabs';
 import { usePortfolioById, useUserPortfolio } from '../../hooks/usePortfolio';
 import type { ViewPortfolio } from '../../types/portfolioView';
-import { parsePortfolioTabIndex, portfolioTabSearchParam } from '../../utils/portfolioTabUrl';
 import { getPortfolioViewSortedData } from '../../utils/portfolioViewSorted';
+import { parseTabIndex, tabSearchParam } from '../../utils/tabUrl';
 
 const PortfolioViewPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const initialTab = parsePortfolioTabIndex(
-    searchParams.get('tab'),
-    PORTFOLIO_VIEW_TABS.length - 1
-  );
+  const initialTab = parseTabIndex(searchParams.get('tab'), PORTFOLIO_VIEW_TABS.length - 1);
   const { tabValue, renderedTab, isTabPending, handleTabChange } = useDeferredTabs(initialTab);
 
   const portfolioByIdQuery = usePortfolioById(id);
@@ -39,7 +36,7 @@ const PortfolioViewPage: React.FC = () => {
   );
 
   const handleEditClick = () => {
-    navigate(`/portfolio/edit${portfolioTabSearchParam(tabValue)}`);
+    navigate(`/portfolio/edit${tabSearchParam(tabValue)}`);
   };
 
   const handleCreateClick = () => {
@@ -91,7 +88,7 @@ const PortfolioViewPage: React.FC = () => {
       />
 
       <Paper elevation={1} sx={{ mb: 4 }}>
-        <PortfolioTabBar
+        <IconTabBar
           tabValue={tabValue}
           onChange={handleTabChange}
           tabs={PORTFOLIO_VIEW_TABS}

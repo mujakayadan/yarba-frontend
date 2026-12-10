@@ -38,6 +38,7 @@ import { queryClient } from '../../providers/QueryProvider';
 import { createCoverLetter } from '../../services/coverLetterService';
 import { touchTargetSx } from '../../theme/mobileUi';
 import type { ResumeForSelection } from '../../types/models';
+import { extractApiErrorMessage } from '../../utils/apiErrors';
 
 const CoverLetterNewPage: React.FC = () => {
   const navigate = useNavigate();
@@ -127,20 +128,8 @@ const CoverLetterNewPage: React.FC = () => {
 
       // Navigate to the cover letter view page
       navigate(`/cover-letters/${newCoverLetter.id}`);
-    } catch (err: any) {
-      console.error('Failed to create cover letter:', err);
-
-      // Extract error message from response
-      let errorMsg = 'Failed to create cover letter. Please try again.';
-      if (err.response?.data?.detail) {
-        errorMsg = err.response.data.detail;
-      } else if (err.response?.data?.message) {
-        errorMsg = err.response.data.message;
-      } else if (err.message) {
-        errorMsg = err.message;
-      }
-
-      setError(errorMsg);
+    } catch (err: unknown) {
+      setError(extractApiErrorMessage(err, 'Failed to create cover letter. Please try again.'));
     } finally {
       setLoading(false);
     }

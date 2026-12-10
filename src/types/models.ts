@@ -1,4 +1,7 @@
-// User Interface
+import type { components } from './api.generated';
+
+type Schemas = components['schemas'];
+
 export interface User {
   id: string;
   username: string;
@@ -39,7 +42,7 @@ export interface Profile {
   profile_picture_key?: string;
   signature_key?: string;
   life_story?: string;
-  api_keys?: Record<string, any>;
+  api_keys?: Record<string, unknown>;
   prompt_preferences?: {
     project?: {
       max_projects: number;
@@ -81,8 +84,8 @@ export interface Profile {
       dark_mode: boolean;
       theme_mode?: 'default' | 'light' | 'dark';
     };
-    notifications?: Record<string, any>;
-    privacy?: Record<string, any>;
+    notifications?: Record<string, unknown>;
+    privacy?: Record<string, unknown>;
     llm?: {
       model_name: string;
       temperature: number;
@@ -195,15 +198,15 @@ export interface Resume {
   job_description?: string;
   job_description_url?: string; // Optional URL for the job description
   content?: {
-    personal_information?: any;
-    career_summary?: any;
-    skills?: any;
-    work_experience?: any;
-    education?: any;
-    projects?: any;
-    awards?: any;
-    publications?: any;
-    certifications?: any;
+    personal_information?: unknown;
+    career_summary?: unknown;
+    skills?: unknown;
+    work_experience?: unknown;
+    education?: unknown;
+    projects?: unknown;
+    awards?: unknown;
+    publications?: unknown;
+    certifications?: unknown;
   };
   latex_content?: string; // The generated LaTeX source code
   pdf_path?: string; // Path to the generated PDF file
@@ -223,28 +226,7 @@ export interface CoverLetter {
   template_id: string;
   content: string;
   has_pdf: boolean;
-  llm_usage?: any;
-  created_at: string;
-  updated_at: string;
-}
-
-// LaTeX Template Interfaces
-export interface Preamble {
-  id: string;
-  name: string;
-  description?: string;
-  content: string; // LaTeX preamble content
-  created_at: string;
-  updated_at: string;
-}
-
-export interface TexHeader {
-  id: string;
-  name: string;
-  description?: string;
-  template_type: 'resume' | 'cover_letter';
-  template_id: string;
-  content: string; // LaTeX header content
+  llm_usage?: unknown;
   created_at: string;
   updated_at: string;
 }
@@ -289,27 +271,11 @@ export interface LegalAcceptanceStatus {
   >;
 }
 
-export interface ForgotPasswordRequest {
-  email: string;
-}
-
-export interface ResetPasswordRequest {
-  token: string;
-  new_password: string;
-}
-
-export interface RequestVerificationRequest {
-  email: string;
-}
-
-export interface ConfirmVerificationRequest {
-  token: string;
-}
-
-export interface ChangePasswordRequest {
-  current_password: string;
-  new_password: string;
-}
+export type ForgotPasswordRequest = Schemas['PasswordResetRequest'];
+export type ResetPasswordRequest = Schemas['PasswordResetConfirmRequest'];
+export type RequestVerificationRequest = Schemas['PasswordResetRequest'];
+export type ConfirmVerificationRequest = Schemas['ActionTokenConfirmRequest'];
+export type ChangePasswordRequest = Schemas['ChangePasswordRequest'];
 
 export interface LoginRequest {
   username: string;
@@ -338,76 +304,16 @@ export interface PasswordAuthResponse {
 
 export type OAuthProvider = 'google' | 'apple';
 
-export interface OAuthNonceResponse {
-  nonce: string;
-  expires_in: number;
-}
-
-export interface GoogleOAuthExchangeRequest {
-  id_token: string;
-  legal_acceptance?: LegalAcceptanceRequest;
-}
-
-export interface AppleOAuthExchangeRequest {
-  id_token: string;
-  display_name?: string;
-  legal_acceptance?: LegalAcceptanceRequest;
-}
-
-export interface AuthActionResponse {
-  message: string;
-}
-
-export type AbuseReportCategory =
-  | 'illegal_content'
-  | 'sexual_content'
-  | 'minor_safety'
-  | 'non_consensual_intimate_image'
-  | 'copyright'
-  | 'impersonation'
-  | 'harassment'
-  | 'privacy'
-  | 'malware_or_phishing'
-  | 'other';
-
-export interface AbuseReportRequest {
-  subdomain: string;
-  reported_url?: string;
-  category: AbuseReportCategory;
-  description: string;
-  reporter_email?: string;
-  company_website?: string;
-}
-
-export interface AbuseReportResponse {
-  report_id: string;
-  status: 'received';
-  message: string;
-  response_due_at?: string;
-}
-
-export interface AccountExportStatus {
-  request_id?: string;
-  status: 'not_requested' | 'pending' | 'processing' | 'ready' | 'failed' | 'expired';
-  created_at?: string;
-  completed_at?: string;
-  expires_at?: string;
-  download_url?: string;
-  error_message?: string;
-}
-
-export interface AccountDeletionStatus {
-  request_id?: string;
-  status: 'not_requested' | 'pending' | 'processing' | 'completed' | 'cancelled';
-  requested_at?: string;
-  scheduled_for?: string;
-  can_cancel: boolean;
-}
-
-export interface AccountDeletionRequest {
-  confirmation: 'DELETE';
-  current_password?: string;
-}
+export type OAuthNonceResponse = Schemas['OAuthNonceResponse'];
+export type GoogleOAuthExchangeRequest = Schemas['GoogleOAuthRequest'];
+export type AppleOAuthExchangeRequest = Schemas['AppleOAuthRequest'];
+export type AuthActionResponse = Schemas['MessageResponse'];
+export type AbuseReportCategory = Schemas['AbuseReportCategory'];
+export type AbuseReportRequest = Schemas['AbuseReportRequest'];
+export type AbuseReportResponse = Schemas['AbuseReportResponse'];
+export type AccountExportStatus = Schemas['AccountExportStatus'];
+export type AccountDeletionStatus = Schemas['AccountDeletionStatus'];
+export type AccountDeletionRequest = Schemas['AccountDeletionRequestBody'];
 
 export interface ApiErrorResponse {
   status?: string;
@@ -427,46 +333,20 @@ export interface CoverLetterCreateRequest {
   generate_pdf?: boolean;
 }
 
-// For the /resumes/list-for-selection endpoint
-export interface ResumeForSelection {
-  id: string;
-  resume_name: string;
-}
-
-export interface ResumesForSelectionResponse {
-  resumes: ResumeForSelection[];
-}
-
-export interface UpdateSetupProgressRequest {
-  current_setup_step?: number;
-  setup_completed?: boolean;
-}
-
-export interface UserSetupProgressResponse {
-  id: string;
-  email: string;
-  is_new_user: boolean;
-  current_setup_step: number;
-  message: string;
-}
-
-// Add new interfaces for Portfolio Website Management
-
-export interface DeploymentStatus {
-  status: string; // e.g., pending, building, success, failed
-  deployment_url?: string; // HttpUrl
-  s3_bucket_name?: string;
-  cloudfront_distribution_id?: string;
-  cloudfront_domain?: string;
-  build_id?: string;
-  build_logs?: string;
-  build_duration?: number; // seconds
-  created_at: string; // datetime
-  started_at?: string; // datetime
-  completed_at?: string; // datetime
-  error_message?: string;
-  error_code?: string;
-}
+export type ResumeForSelection = Schemas['ResumeSelectionItem'];
+export type ResumesForSelectionResponse = Schemas['ResumeSelectionList'];
+export type UpdateSetupProgressRequest = Schemas['UpdateSetupProgressRequest'];
+export type UserSetupProgressResponse = Schemas['UserSetupProgressResponse'];
+export type DeploymentStatus = Schemas['DeploymentStatus'];
+export type WebsitePublicationAcknowledgement = Schemas['WebsitePublicationAcknowledgement'];
+export type SubdomainAvailabilityResponse = Schemas['SubdomainAvailabilityResponse'];
+export type PortfolioChatMessage = Schemas['PortfolioChatMessageResponse'];
+export type PortfolioChatConversationSummary = Schemas['PortfolioChatConversationSummary'];
+export type PortfolioChatStats = Schemas['PortfolioChatStats'];
+export type PortfolioChatConversationListResponse =
+  Schemas['PortfolioChatConversationListResponse'];
+export type PortfolioChatConversationDetailResponse =
+  Schemas['PortfolioChatConversationDetailResponse'];
 
 export interface PortfolioWebsiteConfig {
   theme: string; // default: modern
@@ -484,77 +364,13 @@ export interface PortfolioWebsiteConfig {
   chatbot_store_conversations?: boolean; // default: false
 }
 
-export interface WebsitePublicationAcknowledgement {
-  acceptable_use_version: string;
-  rights_confirmed: true;
-}
-
 export interface PortfolioWebsiteResponse {
-  website_url: string; // HttpUrl
+  website_url: string;
   subdomain: string;
   deployment_status: DeploymentStatus;
   moderation_status: 'active' | 'under_review' | 'suspended';
   moderation_message?: string | null;
   suspended_at?: string | null;
   config: PortfolioWebsiteConfig;
-  last_updated: string; // datetime
-}
-
-export interface SubdomainAvailabilityResponse {
-  subdomain: string;
-  available: boolean;
-  suggested_alternatives?: string[];
-}
-
-export interface WebsiteAnalytics {
-  // Illustrative structure based on documentation
-  page_views: number;
-  unique_visitors: number;
-  bounce_rate: number;
-  avg_session_duration: number;
-  top_pages: Array<{ [key: string]: number }>; // Example: [{ "path_example": 100 }]
-  traffic_sources: { [key: string]: number }; // Example: { "source_example": 50 }
-  period_start: string; // datetime
-  period_end: string; // datetime
-}
-
-export interface PortfolioChatMessage {
-  role: 'user' | 'assistant';
-  content: string;
-  created_at: string;
-}
-
-export interface PortfolioChatConversationSummary {
-  conversation_id: string;
-  preview: string;
-  message_count: number;
-  calendly_mentioned: boolean;
-  started_at: string;
-  last_message_at: string;
-  subdomain: string;
-}
-
-export interface PortfolioChatStats {
-  total_conversations: number;
-  conversations_this_week: number;
-  total_messages: number;
-}
-
-export interface PortfolioChatConversationListResponse {
-  conversations: PortfolioChatConversationSummary[];
-  total: number;
-  stats: PortfolioChatStats;
-}
-
-export interface PortfolioChatConversationDetailResponse {
-  conversation_id: string;
-  preview: string;
-  message_count: number;
-  calendly_mentioned: boolean;
-  started_at: string;
-  last_message_at: string;
-  subdomain: string;
-  user_agent?: string | null;
-  referrer?: string | null;
-  messages: PortfolioChatMessage[];
+  last_updated: string;
 }

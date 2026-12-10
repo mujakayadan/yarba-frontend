@@ -1,33 +1,18 @@
 import {
   ArrowBack as ArrowBackIcon,
   AutoFixHigh as AutoFixHighIcon,
-  EmojiEvents as AwardIcon,
-  Business as BusinessIcon,
-  CalendarToday as CalendarIcon,
-  Close as CloseIcon,
-  Code as CodeIcon,
   Delete as DeleteIcon,
-  Description as DescriptionIcon,
   Edit as EditIcon,
   KeyboardArrowDown as KeyboardArrowDownIcon,
   KeyboardArrowUp as KeyboardArrowUpIcon,
-  Link as LinkIcon,
-  LocationOn as LocationIcon,
   PictureAsPdf as PdfIcon,
-  Person as PersonIcon,
-  Refresh as RefreshIcon,
-  School as SchoolIcon,
   Visibility as VisibilityIcon,
-  Work as WorkIcon,
 } from '@mui/icons-material';
 import {
   Alert,
-  Avatar,
   Box,
   Breadcrumbs,
   Button,
-  Card,
-  CardContent,
   Chip,
   CircularProgress,
   Dialog,
@@ -36,26 +21,25 @@ import {
   DialogContentText,
   DialogTitle,
   Divider,
-  IconButton,
   Link,
-  List,
-  ListItem,
-  ListItemText,
   Paper,
   Stack,
-  Tooltip,
   Typography,
 } from '@mui/material';
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { useNavigate, useParams } from 'react-router-dom';
+import {
+  type CareerSectionItem,
+  CareerSectionsView,
+} from '../../components/career/CareerSectionsView';
 import { PdfPreviewDialog } from '../../components/common';
 import { useCompactDialogProps } from '../../components/common/useCompactDialog';
+import { SUPPORT_EMAIL } from '../../constants/contact';
 import { useToast } from '../../contexts/ToastContext';
 import { usePdfPreview } from '../../hooks/usePdfPreview';
 import { resumeKeys } from '../../lib/queryKeys';
-import Grid from '../../mui/Grid';
 import { queryClient } from '../../providers/QueryProvider';
 import {
   deleteResume,
@@ -65,8 +49,13 @@ import {
   regenerateResumeContent,
 } from '../../services/resumeService';
 import type { Resume } from '../../types/models';
+import { extractApiErrorMessage } from '../../utils/apiErrors';
+import { formatDate } from '../../utils/date';
+import { createDebugger } from '../../utils/debug';
 import { safeExternalHref } from '../../utils/openUrl';
 import { exportPdfBlob, pdfExportActionLabel, resolvePdfBlob } from '../../utils/pdfDownload';
+
+const debug = createDebugger('ViewResumePage');
 
 const ViewResumePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -94,30 +83,22 @@ const ViewResumePage: React.FC = () => {
         const data = await getResumeById(id);
         setResume(data);
         setError(null);
-      } catch (err: any) {
-        console.error('Failed to fetch resume:', err);
-        setError(err.message || 'Failed to fetch resume details');
+      } catch (err: unknown) {
+        debug.error('Failed to fetch resume:', err);
+        setError(extractApiErrorMessage(err, 'Failed to fetch resume details'));
       } finally {
         setLoading(false);
       }
     };
 
-    fetchResume();
+    void fetchResume();
   }, [id]);
 
-  const handleEdit = () => {
-    if (id) {
-      navigate(`/resumes/${id}/edit`);
-    }
-  };
-
-  const handleBack = () => {
-    navigate('/resumes');
-  };
+  const handleEdit = () => id && navigate(`/resumes/${id}/edit`);
+  const handleBack = () => navigate('/resumes');
 
   const handleViewPdf = async () => {
     if (!id || !resume) return;
-
     if (!resume.portfolio_id) {
       setError(
         'This resume has no associated portfolio. Please update the resume with a valid portfolio first.'
@@ -129,57 +110,29 @@ const ViewResumePage: React.FC = () => {
     try {
       const blob = await resolvePdfBlob(await getResumePdf(id), () => downloadResumePdf(id));
       pdfPreview.openPreviewFromBlob(blob);
-    } catch (err: any) {
-      console.error('Failed to load PDF:', err);
-
+    } catch (err: unknown) {
+      debug.error('Failed to load PDF:', err);
       let errorMsg =
         'Failed to load PDF. Please try again later or contact support if the issue persists.';
-      if (err.response?.data instanceof Blob) {
+      const axiosData = (err as { response?: { data?: unknown } })?.response?.data;
+      if (axiosData instanceof Blob) {
         try {
-          const errorText = await err.response.data.text();
-          // Avoid showing very long or unhelpful backend HTML error pages directly
+          const errorText = await axiosData.text();
           if (errorText && errorText.length < 500 && !errorText.toLowerCase().includes('<html')) {
             errorMsg = `Failed to load PDF: ${errorText}`;
           }
         } catch (blobError) {
-          // If we can't read the blob as text, use the default message
-          console.warn('Could not parse error response blob:', blobError);
+          debug.warn('Could not parse error response blob:', blobError);
         }
-      } else if (err.message) {
-        // Avoid showing generic Axios messages if possible
-        if (!err.message.toLowerCase().includes('request failed')) {
-          errorMsg = err.message;
-        }
+      } else if (
+        err instanceof Error &&
+        err.message &&
+        !err.message.toLowerCase().includes('request failed')
+      ) {
+        errorMsg = err.message;
       }
 
       setGenerationErrorMessage(errorMsg);
-      setGenerationErrorDialogOpen(true);
-      setError(null); // Clear any previous generic errors if we're showing the dialog
-    } finally {
-      setGeneratingPdf(false);
-    }
-  };
-
-  const handleDownloadPdf = async () => {
-    if (!id || !resume) return;
-
-    setGeneratingPdf(true);
-    try {
-      if (!resume.portfolio_id) {
-        setError(
-          'This resume has no associated portfolio. Please update the resume with a valid portfolio first.'
-        );
-        setGeneratingPdf(false); // Ensure loading state is reset
-        return;
-      }
-
-      const blob = await downloadResumePdf(id);
-      await exportPdfBlob(blob, `${resume.title}.pdf`);
-    } catch (err: any) {
-      console.error('Failed to download PDF:', err);
-      const downloadErrorMsg =
-        'Could not download the PDF. Try regenerating it from the resume page, or contact admin@yarba.app if it keeps failing.';
-      setGenerationErrorMessage(downloadErrorMsg);
       setGenerationErrorDialogOpen(true);
       setError(null);
     } finally {
@@ -187,45 +140,46 @@ const ViewResumePage: React.FC = () => {
     }
   };
 
-  const handleDeleteClick = () => {
-    setDeleteDialogOpen(true);
+  const handleDownloadPdf = async () => {
+    if (!id || !resume) return;
+    if (!resume.portfolio_id) {
+      setError(
+        'This resume has no associated portfolio. Please update the resume with a valid portfolio first.'
+      );
+      return;
+    }
+
+    setGeneratingPdf(true);
+    try {
+      const blob = await downloadResumePdf(id);
+      await exportPdfBlob(blob, `${resume.title}.pdf`);
+    } catch (err: unknown) {
+      debug.error('Failed to download PDF:', err);
+      setGenerationErrorMessage(
+        `Could not download the PDF. Try regenerating it from the resume page, or contact ${SUPPORT_EMAIL} if it keeps failing.`
+      );
+      setGenerationErrorDialogOpen(true);
+      setError(null);
+    } finally {
+      setGeneratingPdf(false);
+    }
   };
 
   const handleDeleteConfirm = async () => {
     if (!id) return;
-
     setDeletingResume(true);
     try {
       await deleteResume(id);
       queryClient.removeQueries({ queryKey: resumeKeys.detail(id) });
       await queryClient.invalidateQueries({ queryKey: resumeKeys.all });
       navigate('/resumes');
-    } catch (err: any) {
-      console.error('Failed to delete resume:', err);
-      // Extract more detailed error message
-      let errorMsg = 'Failed to delete resume';
-      if (err.response?.data) {
-        if (typeof err.response.data === 'string') {
-          errorMsg = err.response.data;
-        } else if (err.response.data.detail) {
-          errorMsg = err.response.data.detail;
-        }
-      } else if (err.message) {
-        errorMsg = err.message;
-      }
-      setError(errorMsg);
+    } catch (err: unknown) {
+      debug.error('Failed to delete resume:', err);
+      setError(extractApiErrorMessage(err, 'Failed to delete resume'));
     } finally {
       setDeletingResume(false);
       setDeleteDialogOpen(false);
     }
-  };
-
-  const handleDeleteCancel = () => {
-    setDeleteDialogOpen(false);
-  };
-
-  const handleToggleJobDescription = () => {
-    setJobDescriptionExpanded(!jobDescriptionExpanded);
   };
 
   const handleRegenerateContent = async () => {
@@ -238,1202 +192,24 @@ const ViewResumePage: React.FC = () => {
       queryClient.setQueryData(resumeKeys.detail(id), updatedResume);
       await queryClient.invalidateQueries({ queryKey: resumeKeys.all });
       showSuccess('Resume content regenerated successfully!');
-    } catch (err: any) {
-      console.error('Failed to regenerate content:', err);
+    } catch (err: unknown) {
+      debug.error('Failed to regenerate content:', err);
       let regenerationErrorMsg =
         'Failed to regenerate content. Please try again or contact support.';
-      // Check if the error message indicates a PDF generation issue
-      if (
-        err.message &&
-        (err.message.toLowerCase().includes('pdf') || err.message.toLowerCase().includes('latex'))
-      ) {
-        regenerationErrorMsg =
-          'Content was regenerated, but an error occurred during PDF creation. You can view the updated content, but PDF generation may fail until the issue is resolved.';
-      } else if (err.message && !err.message.toLowerCase().includes('request failed')) {
-        regenerationErrorMsg = err.message;
+      if (err instanceof Error && err.message) {
+        const lower = err.message.toLowerCase();
+        if (lower.includes('pdf') || lower.includes('latex')) {
+          regenerationErrorMsg =
+            'Content was regenerated, but an error occurred during PDF creation. You can view the updated content, but PDF generation may fail until the issue is resolved.';
+        } else if (!lower.includes('request failed')) {
+          regenerationErrorMsg = err.message;
+        }
       }
-
       setGenerationErrorMessage(regenerationErrorMsg);
       setGenerationErrorDialogOpen(true);
     } finally {
       setRegeneratingContent(false);
     }
-  };
-
-  // Format date for display
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
-  };
-
-  // Format date range for display (YYYY-MM format)
-  const formatDateRange = (startDate?: string, endDate?: string, current?: boolean) => {
-    if (!startDate) return '';
-
-    const formatYearMonth = (dateStr: string) => {
-      const [year, month] = dateStr.split('-');
-      const date = new Date(parseInt(year), parseInt(month) - 1);
-      return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short' });
-    };
-
-    const start = formatYearMonth(startDate);
-    const end = current ? 'Present' : endDate ? formatYearMonth(endDate) : '';
-
-    return `${start} - ${end}`;
-  };
-
-  // Parse JSON if it's a string
-  const parseJsonContent = (content: any) => {
-    if (typeof content === 'string') {
-      try {
-        return JSON.parse(content);
-      } catch (e) {
-        return content;
-      }
-    }
-    return content;
-  };
-
-  // Specialized renderers for each section type
-  const renderPersonalInformation = (data: any) => {
-    const info = parseJsonContent(data);
-
-    return (
-      <Grid container spacing={2}>
-        <Grid item xs={12} sm={6}>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            {info.full_name && (
-              <Box>
-                <Typography
-                  variant="subtitle2"
-                  sx={{
-                    color: 'text.secondary',
-                  }}
-                >
-                  Full Name
-                </Typography>
-                <Typography variant="body2">{info.full_name}</Typography>
-              </Box>
-            )}
-            {info.email && (
-              <Box>
-                <Typography
-                  variant="subtitle2"
-                  sx={{
-                    color: 'text.secondary',
-                  }}
-                >
-                  Email
-                </Typography>
-                <Typography variant="body2">{info.email}</Typography>
-              </Box>
-            )}
-            {info.phone && (
-              <Box>
-                <Typography
-                  variant="subtitle2"
-                  sx={{
-                    color: 'text.secondary',
-                  }}
-                >
-                  Phone
-                </Typography>
-                <Typography variant="body2">{info.phone}</Typography>
-              </Box>
-            )}
-          </Box>
-        </Grid>
-        <Grid item xs={12} sm={6}>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            {info.address && (
-              <Box>
-                <Typography
-                  variant="subtitle2"
-                  sx={{
-                    color: 'text.secondary',
-                  }}
-                >
-                  Address
-                </Typography>
-                <Typography variant="body2">{info.address}</Typography>
-              </Box>
-            )}
-            {info.website && (
-              <Box>
-                <Typography
-                  variant="subtitle2"
-                  sx={{
-                    color: 'text.secondary',
-                  }}
-                >
-                  Website
-                </Typography>
-                <Typography variant="body2">
-                  {safeExternalHref(info.website) ? (
-                    <Link
-                      href={safeExternalHref(info.website)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {info.website}
-                    </Link>
-                  ) : (
-                    info.website
-                  )}
-                </Typography>
-              </Box>
-            )}
-            {(safeExternalHref(info.linkedin) || safeExternalHref(info.github)) && (
-              <Box>
-                <Typography
-                  variant="subtitle2"
-                  sx={{
-                    color: 'text.secondary',
-                  }}
-                >
-                  Profiles
-                </Typography>
-                <Stack direction="row" spacing={1}>
-                  {safeExternalHref(info.linkedin) && (
-                    <Chip
-                      size="small"
-                      label="LinkedIn"
-                      component="a"
-                      href={safeExternalHref(info.linkedin)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      clickable
-                    />
-                  )}
-                  {safeExternalHref(info.github) && (
-                    <Chip
-                      size="small"
-                      label="GitHub"
-                      component="a"
-                      href={safeExternalHref(info.github)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      clickable
-                    />
-                  )}
-                </Stack>
-              </Box>
-            )}
-          </Box>
-        </Grid>
-        {info.summary && (
-          <Grid item xs={12}>
-            <Typography
-              variant="subtitle2"
-              sx={{
-                color: 'text.secondary',
-              }}
-            >
-              Summary
-            </Typography>
-            <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
-              {info.summary}
-            </Typography>
-          </Grid>
-        )}
-      </Grid>
-    );
-  };
-
-  const renderCareerSummary = (data: any) => {
-    // Career summary can be a nested JSON string
-    let summary: any = {};
-    try {
-      if (typeof data === 'string') {
-        summary = JSON.parse(data);
-      } else if (typeof data === 'object') {
-        // If already an object, try to parse nested JSON string if needed
-        if (typeof data.default_summary === 'string' || typeof data.job_title === 'string') {
-          summary = data;
-        } else {
-          const strValue = JSON.stringify(data);
-          if (strValue.includes('job_title') || strValue.includes('default_summary')) {
-            summary = data;
-          } else {
-            summary = JSON.parse(data);
-          }
-        }
-      } else {
-        summary = {};
-      }
-    } catch (e) {
-      console.error('Error parsing career summary:', e);
-      summary = data;
-    }
-
-    // Determine job title to use - first check for explicitly set default_job_title
-    const jobTitle =
-      summary.default_job_title ||
-      summary.job_title ||
-      (summary.job_titles && summary.job_titles.length > 0 ? summary.job_titles[0] : '');
-
-    // If we have all the necessary parts, display as a single sentence
-    if (jobTitle && summary.years_of_experience && summary.default_summary) {
-      return (
-        <Typography variant="body1" sx={{ whiteSpace: 'pre-wrap' }}>
-          A{' '}
-          <Typography
-            component="span"
-            variant="body1"
-            sx={{
-              fontWeight: 'bold',
-              display: 'inline',
-            }}
-          >
-            {jobTitle}
-          </Typography>{' '}
-          with{' '}
-          <Typography
-            component="span"
-            variant="body1"
-            sx={{
-              fontWeight: 'bold',
-              display: 'inline',
-            }}
-          >
-            {summary.years_of_experience} years
-          </Typography>{' '}
-          of experience {summary.default_summary}
-        </Typography>
-      );
-    }
-
-    // Fallback to the original display if we don't have all parts
-    return (
-      <Box>
-        {summary.job_title && (
-          <Box sx={{ mb: 2 }}>
-            <Typography
-              variant="subtitle2"
-              sx={{
-                color: 'text.secondary',
-              }}
-            >
-              Job Title
-            </Typography>
-            <Typography variant="body2">{summary.job_title}</Typography>
-          </Box>
-        )}
-
-        {summary.job_titles &&
-          Array.isArray(summary.job_titles) &&
-          summary.job_titles.length > 0 && (
-            <Box sx={{ mb: 2 }}>
-              <Typography
-                variant="subtitle2"
-                sx={{
-                  color: 'text.secondary',
-                }}
-              >
-                Professional Titles
-              </Typography>
-              <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 0.5 }}>
-                {summary.job_titles.map((title: string, index: number) => (
-                  <Chip key={index} label={title} size="small" />
-                ))}
-              </Stack>
-            </Box>
-          )}
-
-        {summary.years_of_experience && (
-          <Box sx={{ mb: 2 }}>
-            <Typography
-              variant="subtitle2"
-              sx={{
-                color: 'text.secondary',
-              }}
-            >
-              Experience
-            </Typography>
-            <Typography variant="body2">{summary.years_of_experience} years</Typography>
-          </Box>
-        )}
-
-        {summary.default_summary && (
-          <Box>
-            <Typography
-              variant="subtitle2"
-              sx={{
-                color: 'text.secondary',
-              }}
-            >
-              Professional Summary
-            </Typography>
-            <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
-              {summary.default_summary}
-            </Typography>
-          </Box>
-        )}
-      </Box>
-    );
-  };
-
-  const renderSkills = (data: any) => {
-    // Skills can be a nested JSON string
-    let skills: any = [];
-    try {
-      if (typeof data === 'string') {
-        const parsed = JSON.parse(data);
-        // Handle nested structure where skills array is inside a "skills" property
-        skills = parsed.skills || parsed;
-      } else if (typeof data === 'object') {
-        // If already an object, check if it has a skills property or is an array itself
-        if (Array.isArray(data)) {
-          skills = data;
-        } else if (data.skills && Array.isArray(data.skills)) {
-          skills = data.skills;
-        } else {
-          // Last attempt to parse it
-          const strValue = JSON.stringify(data);
-          const parsed = JSON.parse(strValue);
-          skills = parsed.skills || parsed;
-        }
-      } else {
-        skills = [];
-      }
-    } catch (e) {
-      console.error('Error parsing skills:', e);
-      if (Array.isArray(data)) {
-        skills = data;
-      } else {
-        skills = [];
-      }
-    }
-
-    if (!Array.isArray(skills) || skills.length === 0) {
-      return <Typography variant="body2">No skills information available</Typography>;
-    }
-
-    // Filter out empty skill categories or ones without valid skills arrays
-    const validSkillCategories = skills.filter(
-      (category) =>
-        category &&
-        category.category &&
-        category.skills &&
-        Array.isArray(category.skills) &&
-        category.skills.length > 0
-    );
-
-    if (validSkillCategories.length === 0) {
-      return <Typography variant="body2">No skills information available</Typography>;
-    }
-
-    return (
-      <Grid container spacing={2}>
-        {validSkillCategories.map((skillCategory, index) => (
-          <Grid item xs={12} sm={6} md={4} key={index}>
-            <Card variant="outlined" sx={{ height: '100%' }}>
-              <CardContent>
-                <Typography variant="subtitle2" color="primary" gutterBottom>
-                  {skillCategory.category}
-                </Typography>
-                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                  {skillCategory.skills.map((skill: string, skillIndex: number) => (
-                    <Chip key={skillIndex} label={skill} size="small" sx={{ margin: '2px' }} />
-                  ))}
-                </Box>
-              </CardContent>
-            </Card>
-          </Grid>
-        ))}
-      </Grid>
-    );
-  };
-
-  const renderWorkExperience = (data: any) => {
-    // Work experience can be a nested JSON string
-    let experiences: any = [];
-    try {
-      if (typeof data === 'string') {
-        const parsed = JSON.parse(data);
-        experiences = parsed.work_experience || parsed;
-      } else if (typeof data === 'object') {
-        if (Array.isArray(data)) {
-          experiences = data;
-        } else if (data.work_experience && Array.isArray(data.work_experience)) {
-          experiences = data.work_experience;
-        } else {
-          experiences = data;
-        }
-      } else {
-        experiences = [];
-      }
-    } catch (e) {
-      console.error('Error parsing work experience:', e);
-      if (Array.isArray(data)) {
-        experiences = data;
-      } else {
-        experiences = [];
-      }
-    }
-
-    if (!Array.isArray(experiences) || experiences.length === 0) {
-      return <Typography variant="body2">No work experience information available</Typography>;
-    }
-
-    // Filter out empty or invalid work experiences
-    const validExperiences = experiences.filter(
-      (job) => job && (job.position || job.job_title) && job.company
-    );
-
-    if (validExperiences.length === 0) {
-      return <Typography variant="body2">No work experience information available</Typography>;
-    }
-
-    return (
-      <Box>
-        {validExperiences.map((job, index) => (
-          <Box key={index} sx={{ display: 'flex', mb: 3 }}>
-            {/* Date column */}
-            <Box sx={{ width: '120px', pr: 2, pt: 1 }}>
-              <Typography
-                variant="caption"
-                sx={{
-                  color: 'text.secondary',
-                }}
-              >
-                {job.time || formatDateRange(job.start_date, job.end_date, job.current)}
-              </Typography>
-            </Box>
-
-            {/* Connector line */}
-            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', pr: 2 }}>
-              <Avatar sx={{ bgcolor: 'primary.main', width: 32, height: 32 }}>
-                <WorkIcon fontSize="small" />
-              </Avatar>
-              {index < experiences.length - 1 && (
-                <Box sx={{ width: '2px', bgcolor: 'divider', height: '100%', mt: '4px' }} />
-              )}
-            </Box>
-
-            {/* Content */}
-            <Box sx={{ flex: 1 }}>
-              <Typography variant="subtitle2" component="span" color="primary">
-                {job.position || job.job_title}
-              </Typography>
-              <Typography variant="body2" component="div">
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5 }}>
-                  <BusinessIcon fontSize="small" color="action" />
-                  <Typography variant="body2">{job.company}</Typography>
-                </Box>
-                {job.location && (
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5 }}>
-                    <LocationIcon fontSize="small" color="action" />
-                    <Typography variant="body2">{job.location}</Typography>
-                  </Box>
-                )}
-              </Typography>
-
-              {job.description && (
-                <Typography
-                  variant="body2"
-                  sx={{
-                    color: 'text.secondary',
-                    mt: 1,
-                  }}
-                >
-                  {job.description}
-                </Typography>
-              )}
-
-              {(job.achievements || job.responsibilities) &&
-                (job.achievements?.length > 0 || job.responsibilities?.length > 0) && (
-                  <Box sx={{ mt: 1 }}>
-                    <Typography
-                      variant="caption"
-                      gutterBottom
-                      sx={{
-                        color: 'text.secondary',
-                      }}
-                    >
-                      Key Achievements:
-                    </Typography>
-                    <List dense sx={{ pl: 2, mt: 0.5 }}>
-                      {(job.achievements || job.responsibilities || []).map(
-                        (achievement: string, achievementIndex: number) => (
-                          <ListItem
-                            key={achievementIndex}
-                            sx={{ py: 0, display: 'list-item', listStyleType: 'disc' }}
-                          >
-                            <ListItemText
-                              primary={achievement}
-                              slotProps={{
-                                primary: { variant: 'body2' },
-                              }}
-                            />
-                          </ListItem>
-                        )
-                      )}
-                    </List>
-                  </Box>
-                )}
-            </Box>
-          </Box>
-        ))}
-      </Box>
-    );
-  };
-
-  const renderEducation = (data: any) => {
-    // Education can be a nested JSON string
-    let education: any = [];
-    try {
-      if (typeof data === 'string') {
-        const parsed = JSON.parse(data);
-        education = parsed.education || parsed;
-      } else if (typeof data === 'object') {
-        if (Array.isArray(data)) {
-          education = data;
-        } else if (data.education && Array.isArray(data.education)) {
-          education = data.education;
-        } else {
-          education = data;
-        }
-      } else {
-        education = [];
-      }
-    } catch (e) {
-      console.error('Error parsing education:', e);
-      if (Array.isArray(data)) {
-        education = data;
-      } else {
-        education = [];
-      }
-    }
-
-    if (!Array.isArray(education) || education.length === 0) {
-      return <Typography variant="body2">No education information available</Typography>;
-    }
-
-    // Filter out empty or invalid education entries
-    const validEducation = education.filter(
-      (edu) => edu && (edu.institution || edu.university_name) && (edu.degree || edu.field_of_study)
-    );
-
-    if (validEducation.length === 0) {
-      return <Typography variant="body2">No education information available</Typography>;
-    }
-
-    return (
-      <Box>
-        {validEducation.map((edu, index) => (
-          <Box key={index} sx={{ display: 'flex', mb: 3 }}>
-            {/* Date column */}
-            <Box sx={{ width: '120px', pr: 2, pt: 1 }}>
-              <Typography
-                variant="caption"
-                sx={{
-                  color: 'text.secondary',
-                }}
-              >
-                {edu.time || formatDateRange(edu.start_date, edu.end_date, edu.current)}
-              </Typography>
-            </Box>
-
-            {/* Connector line */}
-            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', pr: 2 }}>
-              <Avatar sx={{ bgcolor: 'secondary.main', width: 32, height: 32 }}>
-                <SchoolIcon fontSize="small" />
-              </Avatar>
-              {index < education.length - 1 && (
-                <Box sx={{ width: '2px', bgcolor: 'divider', height: '100%', mt: '4px' }} />
-              )}
-            </Box>
-
-            {/* Content */}
-            <Box sx={{ flex: 1 }}>
-              <Typography variant="subtitle2" component="span" color="primary">
-                {edu.degree_type
-                  ? `${edu.degree_type} in ${edu.degree}`
-                  : edu.degree
-                    ? edu.degree
-                    : `${edu.degree || edu.field_of_study || ''}`}
-              </Typography>
-              <Typography variant="body2" component="div">
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5 }}>
-                  <BusinessIcon fontSize="small" color="action" />
-                  <Typography variant="body2">{edu.institution || edu.university_name}</Typography>
-                </Box>
-                {edu.location && (
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5 }}>
-                    <LocationIcon fontSize="small" color="action" />
-                    <Typography variant="body2">{edu.location}</Typography>
-                  </Box>
-                )}
-                {edu.GPA && (
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5 }}>
-                    <Typography
-                      variant="body2"
-                      sx={{
-                        color: 'text.secondary',
-                      }}
-                    >
-                      GPA: {edu.GPA}
-                    </Typography>
-                  </Box>
-                )}
-              </Typography>
-
-              {edu.description && (
-                <Typography
-                  variant="body2"
-                  sx={{
-                    color: 'text.secondary',
-                    mt: 1,
-                  }}
-                >
-                  {edu.description}
-                </Typography>
-              )}
-
-              {(edu.courses || edu.transcript) &&
-                (edu.courses?.length > 0 || edu.transcript?.length > 0) && (
-                  <Box sx={{ mt: 1 }}>
-                    <Typography
-                      variant="caption"
-                      gutterBottom
-                      sx={{
-                        color: 'text.secondary',
-                      }}
-                    >
-                      Relevant Courses:
-                    </Typography>
-                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 0.5 }}>
-                      {(edu.courses || edu.transcript || []).map(
-                        (course: string, courseIndex: number) => (
-                          <Chip key={courseIndex} label={course} size="small" variant="outlined" />
-                        )
-                      )}
-                    </Box>
-                  </Box>
-                )}
-            </Box>
-          </Box>
-        ))}
-      </Box>
-    );
-  };
-
-  const renderProjects = (data: any) => {
-    if (!data || !Array.isArray(data) || data.length === 0) {
-      return <Typography variant="body2">No project information available.</Typography>;
-    }
-
-    const validProjects = data.filter((project) => project && project.name);
-
-    if (validProjects.length === 0) {
-      return <Typography variant="body2">No project information available</Typography>;
-    }
-
-    return (
-      <Grid container spacing={2}>
-        {validProjects.map((project, index) => {
-          const projectLink = project.link || project.url; // Prioritize link, fallback to url
-          return (
-            <Grid item xs={12} key={index}>
-              <Card variant="outlined">
-                <CardContent>
-                  <Box
-                    sx={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'flex-start',
-                      mb: 1,
-                    }}
-                  >
-                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                      <Typography
-                        variant="subtitle1"
-                        component="div"
-                        color="primary"
-                        sx={{ fontWeight: 'bold' }}
-                      >
-                        {project.name}
-                      </Typography>
-                      {safeExternalHref(projectLink) && (
-                        <Tooltip title="View Project">
-                          <IconButton
-                            size="small"
-                            component="a"
-                            href={safeExternalHref(projectLink)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            sx={{ ml: 1 }}
-                          >
-                            <LinkIcon
-                              sx={{
-                                fontSize: 'small',
-                              }}
-                            />
-                          </IconButton>
-                        </Tooltip>
-                      )}
-                    </Box>
-                    {(project.date || project.start_date) && (
-                      <Typography
-                        variant="caption"
-                        sx={{
-                          color: 'text.secondary',
-                        }}
-                      >
-                        {project.date ||
-                          formatDateRange(project.start_date, project.end_date, project.current)}
-                      </Typography>
-                    )}
-                  </Box>
-
-                  {project.description && (
-                    <Typography variant="body2" sx={{ mt: 1, whiteSpace: 'pre-line' }}>
-                      {project.description}
-                    </Typography>
-                  )}
-
-                  {project.bullet_points && project.bullet_points.length > 0 && (
-                    <Box sx={{ mt: 1 }}>
-                      <Typography
-                        variant="caption"
-                        gutterBottom
-                        sx={{
-                          color: 'text.secondary',
-                        }}
-                      >
-                        Key Points:
-                      </Typography>
-                      <List dense sx={{ pl: 2 }}>
-                        {project.bullet_points.map((point: string, pointIdx: number) => (
-                          <ListItem
-                            key={pointIdx}
-                            sx={{
-                              display: 'list-item',
-                              pl: 0,
-                              py: 0.2,
-                              listStyleType: 'disc',
-                              listStylePosition: 'inside',
-                            }}
-                          >
-                            <Typography component="span" variant="body2">
-                              {point}
-                            </Typography>
-                          </ListItem>
-                        ))}
-                      </List>
-                    </Box>
-                  )}
-
-                  {project.technologies && project.technologies.length > 0 && (
-                    <Box sx={{ mt: 1 }}>
-                      <Typography
-                        variant="caption"
-                        gutterBottom
-                        sx={{
-                          color: 'text.secondary',
-                        }}
-                      >
-                        Technologies Used:
-                      </Typography>
-                      <Stack
-                        direction="row"
-                        spacing={1}
-                        useFlexGap
-                        sx={{
-                          flexWrap: 'wrap',
-                        }}
-                      >
-                        {project.technologies.map((tech: string, techIdx: number) => (
-                          <Chip key={techIdx} label={tech} size="small" variant="outlined" />
-                        ))}
-                      </Stack>
-                    </Box>
-                  )}
-                </CardContent>
-              </Card>
-            </Grid>
-          );
-        })}
-      </Grid>
-    );
-  };
-
-  const renderCertifications = (data: any) => {
-    const certifications = parseJsonContent(data);
-
-    if (!Array.isArray(certifications)) {
-      return <Typography variant="body2">No certification information available</Typography>;
-    }
-
-    // Filter out empty certifications
-    const validCertifications = certifications.filter((cert) => cert && cert.name && cert.issuer);
-
-    if (validCertifications.length === 0) {
-      return <Typography variant="body2">No certification information available</Typography>;
-    }
-
-    return (
-      <Grid container spacing={2}>
-        {validCertifications.map((cert, index) => (
-          <Grid item xs={12} sm={6} key={index}>
-            <Card variant="outlined" sx={{ height: '100%' }}>
-              <CardContent>
-                <Typography variant="subtitle2" color="primary" gutterBottom>
-                  {cert.name}
-                </Typography>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <BusinessIcon fontSize="small" color="action" />
-                    <Typography variant="body2">{cert.issuer}</Typography>
-                  </Box>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <CalendarIcon fontSize="small" color="action" />
-                    <Typography variant="body2">
-                      {new Date(cert.date).toLocaleDateString('en-US', {
-                        year: 'numeric',
-                        month: 'short',
-                      })}
-                    </Typography>
-                  </Box>
-                  {safeExternalHref(cert.url) && (
-                    <Link
-                      href={safeExternalHref(cert.url)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5 }}
-                    >
-                      <LinkIcon
-                        sx={{
-                          fontSize: 'small',
-                        }}
-                      />
-                      <Typography variant="body2">Verify</Typography>
-                    </Link>
-                  )}
-                  {cert.description && (
-                    <Typography
-                      variant="body2"
-                      sx={{
-                        color: 'text.secondary',
-                        mt: 1,
-                      }}
-                    >
-                      {cert.description}
-                    </Typography>
-                  )}
-                </Box>
-              </CardContent>
-            </Card>
-          </Grid>
-        ))}
-      </Grid>
-    );
-  };
-
-  const renderAwards = (data: any) => {
-    // Awards may come in various formats
-    let awards = [];
-
-    try {
-      if (Array.isArray(data)) {
-        // Handle the nested array format shown in the example data
-        if (data.length > 0 && Array.isArray(data[0])) {
-          // Format: [[["name", "Award Name"], ["explanation", "Award Description"]], [...]]
-          awards = data.map((awardArray: any[]) => {
-            const award: any = {};
-            awardArray.forEach((pair: any[]) => {
-              if (Array.isArray(pair) && pair.length === 2) {
-                award[pair[0]] = pair[1];
-              }
-            });
-            return award;
-          });
-        } else {
-          // Standard array of award objects
-          awards = data;
-        }
-      } else if (typeof data === 'string') {
-        const parsed = JSON.parse(data);
-        awards = parsed.awards || parsed;
-      } else if (typeof data === 'object') {
-        if (data.awards && Array.isArray(data.awards)) {
-          awards = data.awards;
-        } else {
-          awards = [data]; // Single award object
-        }
-      }
-    } catch (e) {
-      console.error('Error parsing awards:', e);
-      awards = [];
-    }
-
-    if (!Array.isArray(awards) || awards.length === 0) {
-      return <Typography variant="body2">No awards information available</Typography>;
-    }
-
-    // Filter out empty awards
-    const validAwards = awards.filter((award) => award && (award.title || award.name));
-
-    if (validAwards.length === 0) {
-      return <Typography variant="body2">No awards information available</Typography>;
-    }
-
-    return (
-      <List disablePadding>
-        {validAwards.map((award, index) => (
-          <ListItem key={index} alignItems="flex-start" disablePadding sx={{ mb: 2 }}>
-            <Avatar sx={{ bgcolor: 'secondary.main', mr: 2 }}>
-              <AwardIcon />
-            </Avatar>
-            <ListItemText
-              primary={award.title || award.name}
-              secondary={
-                <>
-                  <Typography
-                    component="span"
-                    variant="body2"
-                    sx={{
-                      color: 'text.primary',
-                    }}
-                  >
-                    {award.issuer}
-                  </Typography>
-                  {award.date && (
-                    <>
-                      {' — '}
-                      <Typography component="span" variant="body2">
-                        {typeof award.date === 'string' && award.date.length > 4
-                          ? new Date(award.date).toLocaleDateString('en-US', {
-                              year: 'numeric',
-                              month: 'short',
-                            })
-                          : award.date}
-                      </Typography>
-                    </>
-                  )}
-                  {(award.description || award.explanation) && (
-                    <Typography
-                      variant="body2"
-                      sx={{
-                        color: 'text.secondary',
-                        mt: 1,
-                      }}
-                    >
-                      {award.description || award.explanation}
-                    </Typography>
-                  )}
-                </>
-              }
-            />
-          </ListItem>
-        ))}
-      </List>
-    );
-  };
-
-  const renderPublications = (data: any) => {
-    // Publications may come in various formats
-    let publications = [];
-
-    try {
-      if (Array.isArray(data)) {
-        // Handle the nested array format shown in the example data
-        if (data.length > 0 && Array.isArray(data[0])) {
-          // Format: [[["name", "Publication Name"], ["publisher", "Publisher Name"], ...], [...]]
-          publications = data.map((pubArray: any[]) => {
-            const pub: any = {};
-            pubArray.forEach((pair: any[]) => {
-              if (Array.isArray(pair) && pair.length === 2) {
-                pub[pair[0]] = pair[1];
-              }
-            });
-            return pub;
-          });
-        } else {
-          // Standard array of publication objects
-          publications = data;
-        }
-      } else if (typeof data === 'string') {
-        const parsed = JSON.parse(data);
-        publications = parsed.publications || parsed;
-      } else if (typeof data === 'object') {
-        if (data.publications && Array.isArray(data.publications)) {
-          publications = data.publications;
-        } else {
-          publications = [data]; // Single publication object
-        }
-      }
-    } catch (e) {
-      console.error('Error parsing publications:', e);
-      publications = [];
-    }
-
-    if (!Array.isArray(publications) || publications.length === 0) {
-      return <Typography variant="body2">No publications information available</Typography>;
-    }
-
-    // Filter out empty publications
-    const validPublications = publications.filter(
-      (pub) => pub && (pub.title || pub.name) && pub.publisher
-    );
-
-    if (validPublications.length === 0) {
-      return <Typography variant="body2">No publications information available</Typography>;
-    }
-
-    return (
-      <List disablePadding>
-        {validPublications.map((pub, index) => (
-          <ListItem key={index} alignItems="flex-start" disablePadding sx={{ mb: 2 }}>
-            <Avatar sx={{ bgcolor: 'info.main', mr: 2 }}>
-              <DescriptionIcon />
-            </Avatar>
-            <ListItemText
-              primary={
-                <Typography variant="subtitle2">
-                  {pub.title || pub.name}
-                  {safeExternalHref(pub.url || pub.link) && (
-                    <IconButton
-                      size="small"
-                      component="a"
-                      href={safeExternalHref(pub.url || pub.link)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      sx={{ ml: 1 }}
-                    >
-                      <LinkIcon
-                        sx={{
-                          fontSize: 'small',
-                        }}
-                      />
-                    </IconButton>
-                  )}
-                </Typography>
-              }
-              secondary={
-                <>
-                  <Typography
-                    component="span"
-                    variant="body2"
-                    sx={{
-                      color: 'text.primary',
-                    }}
-                  >
-                    {pub.publisher}
-                  </Typography>
-                  {(pub.date || pub.time) && (
-                    <>
-                      {' — '}
-                      <Typography component="span" variant="body2">
-                        {typeof (pub.date || pub.time) === 'string' &&
-                        (pub.date || pub.time).length > 4
-                          ? new Date(pub.date || pub.time).toLocaleDateString('en-US', {
-                              year: 'numeric',
-                              month: 'short',
-                            })
-                          : pub.date || pub.time}
-                      </Typography>
-                    </>
-                  )}
-                  {pub.authors && pub.authors.length > 0 && (
-                    <Typography
-                      variant="body2"
-                      sx={{
-                        color: 'text.secondary',
-                        mt: 0.5,
-                      }}
-                    >
-                      Authors: {pub.authors.join(', ')}
-                    </Typography>
-                  )}
-                  {pub.description && (
-                    <Typography
-                      variant="body2"
-                      sx={{
-                        color: 'text.secondary',
-                        mt: 1,
-                      }}
-                    >
-                      {pub.description}
-                    </Typography>
-                  )}
-                </>
-              }
-            />
-          </ListItem>
-        ))}
-      </List>
-    );
-  };
-
-  // Render sections based on content type
-  const renderSection = (title: string, content: any) => {
-    if (!content) return null;
-
-    return (
-      <Paper elevation={0} sx={{ mb: 2, p: 2, bgcolor: 'grey.50' }}>
-        <Typography
-          variant="h6"
-          component="div"
-          gutterBottom
-          color="primary"
-          sx={{ fontSize: '1.1rem' }}
-        >
-          {title}
-        </Typography>
-        <Divider sx={{ mb: 1.5 }} />
-
-        {/* Render the content based on section type */}
-        {title === 'Personal Information' ? (
-          renderPersonalInformation(content)
-        ) : title === 'Career Summary' ? (
-          renderCareerSummary(content)
-        ) : title === 'Skills' ? (
-          renderSkills(content)
-        ) : title === 'Work Experience' ? (
-          renderWorkExperience(content)
-        ) : title === 'Education' ? (
-          renderEducation(content)
-        ) : title === 'Projects' ? (
-          renderProjects(content)
-        ) : title === 'Certifications' ? (
-          renderCertifications(content)
-        ) : title === 'Awards' ? (
-          renderAwards(content)
-        ) : title === 'Publications' ? (
-          renderPublications(content)
-        ) : // Fallback to the original JSON display if no specialized renderer exists
-        typeof content === 'string' ? (
-          <Typography
-            variant="body2"
-            sx={{
-              whiteSpace: 'pre-wrap',
-            }}
-          >
-            {content}
-          </Typography>
-        ) : (
-          <Box
-            component="pre"
-            sx={{
-              overflow: 'auto',
-              maxHeight: '250px',
-              backgroundColor: '#f5f5f5',
-              p: 1,
-              borderRadius: 1,
-              fontSize: '0.8rem',
-            }}
-          >
-            {JSON.stringify(parseJsonContent(content), null, 2)}
-          </Box>
-        )}
-      </Paper>
-    );
   };
 
   if (loading) {
@@ -1446,14 +222,7 @@ const ViewResumePage: React.FC = () => {
 
   if (error) {
     return (
-      <Box
-        sx={{
-          width: '100%',
-          p: 3,
-          pl: { xs: 2.5, md: 3 },
-          pt: 2,
-        }}
-      >
+      <Box sx={{ width: '100%', p: 3, pl: { xs: 2.5, md: 3 }, pt: 2 }}>
         <Alert severity="error" sx={{ mb: 3 }}>
           {error}
         </Alert>
@@ -1466,14 +235,7 @@ const ViewResumePage: React.FC = () => {
 
   if (!resume) {
     return (
-      <Box
-        sx={{
-          width: '100%',
-          p: 3,
-          pl: { xs: 2.5, md: 3 },
-          pt: 2,
-        }}
-      >
+      <Box sx={{ width: '100%', p: 3, pl: { xs: 2.5, md: 3 }, pt: 2 }}>
         <Alert severity="warning">Resume not found</Alert>
         <Button startIcon={<ArrowBackIcon />} onClick={handleBack} sx={{ mt: 2 }}>
           Back to Resumes
@@ -1482,30 +244,34 @@ const ViewResumePage: React.FC = () => {
     );
   }
 
+  const content = resume.content;
+  const sections: CareerSectionItem[] = [
+    {
+      key: 'personal_information',
+      title: 'Personal Information',
+      data: content?.personal_information,
+    },
+    { key: 'career_summary', title: 'Career Summary', data: content?.career_summary },
+    { key: 'skills', title: 'Skills', data: content?.skills },
+    { key: 'work_experience', title: 'Work Experience', data: content?.work_experience },
+    { key: 'education', title: 'Education', data: content?.education },
+    { key: 'projects', title: 'Projects', data: content?.projects },
+    { key: 'certifications', title: 'Certifications', data: content?.certifications },
+    { key: 'awards', title: 'Awards', data: content?.awards },
+    { key: 'publications', title: 'Publications', data: content?.publications },
+  ];
+
+  const safeJobUrl = safeExternalHref(resume.job_description_url);
+
   return (
-    <Box
-      sx={{
-        width: '100%',
-        p: 3,
-        pl: { xs: 2.5, md: 3 },
-        pt: 2,
-      }}
-    >
-      {/* Breadcrumbs Navigation */}
+    <Box sx={{ width: '100%', p: 3, pl: { xs: 2.5, md: 3 }, pt: 2 }}>
       <Breadcrumbs sx={{ mb: 2 }}>
         <Link underline="hover" color="inherit" onClick={handleBack} sx={{ cursor: 'pointer' }}>
           Resumes
         </Link>
-        <Typography
-          sx={{
-            color: 'text.primary',
-          }}
-        >
-          {resume.title}
-        </Typography>
+        <Typography sx={{ color: 'text.primary' }}>{resume.title}</Typography>
       </Breadcrumbs>
 
-      {/* Header with Title and Actions */}
       <Box
         sx={{
           display: 'flex',
@@ -1526,12 +292,7 @@ const ViewResumePage: React.FC = () => {
             )}
             {resume.company_name && <Chip label={resume.company_name} size="small" />}
           </Stack>
-          <Typography
-            variant="body2"
-            sx={{
-              color: 'text.secondary',
-            }}
-          >
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
             Last updated: {formatDate(resume.updated_at)}
           </Typography>
         </Box>
@@ -1544,10 +305,7 @@ const ViewResumePage: React.FC = () => {
             gap: 1,
             width: { xs: '100%', md: 'auto' },
             justifyContent: { xs: 'stretch', md: 'flex-end' },
-            '& .MuiButton-root': {
-              minHeight: 44,
-              width: { xs: '100%', sm: 'auto' },
-            },
+            '& .MuiButton-root': { minHeight: 44, width: { xs: '100%', sm: 'auto' } },
           }}
         >
           <Button
@@ -1574,7 +332,7 @@ const ViewResumePage: React.FC = () => {
             variant="outlined"
             color="error"
             startIcon={<DeleteIcon />}
-            onClick={handleDeleteClick}
+            onClick={() => setDeleteDialogOpen(true)}
             size="small"
           >
             Delete
@@ -1606,9 +364,7 @@ const ViewResumePage: React.FC = () => {
         </Stack>
       </Box>
 
-      {/* Main Content */}
       <Box sx={{ width: '100%' }}>
-        {/* Resume Details */}
         <Paper elevation={0} sx={{ mb: 3, p: 2, bgcolor: 'grey.50' }}>
           <Typography variant="h6" component="div" gutterBottom color="primary">
             Resume Details
@@ -1623,36 +379,19 @@ const ViewResumePage: React.FC = () => {
             }}
           >
             <Box>
-              <Typography
-                variant="subtitle2"
-                sx={{
-                  color: 'text.secondary',
-                }}
-              >
+              <Typography variant="subtitle2" sx={{ color: 'text.secondary' }}>
                 Template
               </Typography>
               <Typography variant="body2">{resume.template_id}</Typography>
             </Box>
-
             <Box>
-              <Typography
-                variant="subtitle2"
-                sx={{
-                  color: 'text.secondary',
-                }}
-              >
+              <Typography variant="subtitle2" sx={{ color: 'text.secondary' }}>
                 Created
               </Typography>
               <Typography variant="body2">{formatDate(resume.created_at)}</Typography>
             </Box>
-
             <Box>
-              <Typography
-                variant="subtitle2"
-                sx={{
-                  color: 'text.secondary',
-                }}
-              >
+              <Typography variant="subtitle2" sx={{ color: 'text.secondary' }}>
                 Updated
               </Typography>
               <Typography variant="body2">{formatDate(resume.updated_at)}</Typography>
@@ -1661,20 +400,11 @@ const ViewResumePage: React.FC = () => {
 
           {resume.job_description_url && (
             <Box sx={{ mt: 2 }}>
-              <Typography
-                variant="subtitle2"
-                sx={{
-                  color: 'text.secondary',
-                }}
-              >
+              <Typography variant="subtitle2" sx={{ color: 'text.secondary' }}>
                 Job Description URL
               </Typography>
-              {safeExternalHref(resume.job_description_url) ? (
-                <Link
-                  href={safeExternalHref(resume.job_description_url)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
+              {safeJobUrl ? (
+                <Link href={safeJobUrl} target="_blank" rel="noopener noreferrer">
                   {resume.job_description_url}
                 </Link>
               ) : (
@@ -1685,12 +415,7 @@ const ViewResumePage: React.FC = () => {
 
           {resume.job_description && (
             <Box sx={{ mt: 2 }}>
-              <Typography
-                variant="subtitle2"
-                sx={{
-                  color: 'text.secondary',
-                }}
-              >
+              <Typography variant="subtitle2" sx={{ color: 'text.secondary' }}>
                 Job Description
               </Typography>
               <Box
@@ -1699,17 +424,6 @@ const ViewResumePage: React.FC = () => {
                   overflow: jobDescriptionExpanded ? 'visible' : 'hidden',
                   position: 'relative',
                   pr: jobDescriptionExpanded ? 0 : '20px',
-                  '&:after': {
-                    content: '""',
-                    position: jobDescriptionExpanded ? 'static' : 'absolute',
-                    bottom: 0,
-                    right: 0,
-                    left: 0,
-                    height: jobDescriptionExpanded ? 0 : '30px',
-                    background: jobDescriptionExpanded
-                      ? 'none'
-                      : 'linear-gradient(to bottom, rgba(249,249,249,0), rgba(249,249,249,1))',
-                  },
                 }}
               >
                 <ReactMarkdown>{resume.job_description}</ReactMarkdown>
@@ -1717,7 +431,7 @@ const ViewResumePage: React.FC = () => {
               <Button
                 size="small"
                 sx={{ mt: 0.5 }}
-                onClick={handleToggleJobDescription}
+                onClick={() => setJobDescriptionExpanded((prev) => !prev)}
                 endIcon={
                   jobDescriptionExpanded ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />
                 }
@@ -1728,31 +442,10 @@ const ViewResumePage: React.FC = () => {
           )}
         </Paper>
 
-        {resume.content?.personal_information &&
-          renderSection('Personal Information', resume.content.personal_information)}
-
-        {resume.content?.career_summary &&
-          renderSection('Career Summary', resume.content.career_summary)}
-
-        {resume.content?.skills && renderSection('Skills', resume.content.skills)}
-
-        {resume.content?.work_experience &&
-          renderSection('Work Experience', resume.content.work_experience)}
-
-        {resume.content?.education && renderSection('Education', resume.content.education)}
-
-        {resume.content?.projects && renderSection('Projects', resume.content.projects)}
-
-        {resume.content?.certifications &&
-          renderSection('Certifications', resume.content.certifications)}
-
-        {resume.content?.awards && renderSection('Awards', resume.content.awards)}
-
-        {resume.content?.publications && renderSection('Publications', resume.content.publications)}
+        <CareerSectionsView sections={sections} variant="cards" />
       </Box>
 
-      {/* Delete Confirmation Dialog */}
-      <Dialog {...compactDialog} open={deleteDialogOpen} onClose={handleDeleteCancel}>
+      <Dialog {...compactDialog} open={deleteDialogOpen} onClose={() => setDeleteDialogOpen(false)}>
         <DialogTitle>Delete Resume</DialogTitle>
         <DialogContent>
           <DialogContentText>
@@ -1760,7 +453,7 @@ const ViewResumePage: React.FC = () => {
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleDeleteCancel} disabled={deletingResume}>
+          <Button onClick={() => setDeleteDialogOpen(false)} disabled={deletingResume}>
             Cancel
           </Button>
           <Button
@@ -1784,7 +477,7 @@ const ViewResumePage: React.FC = () => {
         onDocumentLoadSuccess={pdfPreview.onDocumentLoadSuccess}
         onPrevious={pdfPreview.previousPage}
         onNext={pdfPreview.nextPage}
-        onLoadError={(error) => setError(error.message)}
+        onLoadError={(loadErr) => setError(loadErr.message)}
         footerActions={
           pdfPreview.pdfUrl ? (
             <Button
@@ -1799,7 +492,6 @@ const ViewResumePage: React.FC = () => {
         }
       />
 
-      {/* PDF Generation Error Dialog */}
       <Dialog
         {...compactDialog}
         open={generationErrorDialogOpen}
@@ -1817,7 +509,7 @@ const ViewResumePage: React.FC = () => {
         <DialogActions>
           <Button onClick={() => setGenerationErrorDialogOpen(false)}>Close</Button>
           <Button
-            href="mailto:admin@yarba.app?subject=Resume%20Generation%20Error"
+            href={`mailto:${SUPPORT_EMAIL}?subject=Resume%20Generation%20Error`}
             variant="contained"
           >
             Contact Support

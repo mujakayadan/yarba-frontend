@@ -41,20 +41,14 @@ import { PagePrimaryButton } from '../../components/common/PagePrimaryButton';
 import { PageLoadingState } from '../../components/common/PageState';
 import { ViewPageHeader } from '../../components/common/ViewPageHeader';
 import { useToast } from '../../contexts/ToastContext';
-import { useAgentTokenMutations, useAgentTokens } from '../../hooks/useAgentTokens';
+import { useAgentTokenMutations, useAgentTokens } from '../../hooks/useApplications';
 import {
   AGENT_TOKEN_SCOPES,
   type AgentTokenScope,
   DEFAULT_AGENT_TOKEN_SCOPES,
 } from '../../types/application';
 import { extractApiErrorMessage } from '../../utils/apiErrors';
-
-const formatDate = (value: string | null) => {
-  if (!value) {
-    return '—';
-  }
-  return new Date(value).toLocaleString();
-};
+import { formatDate } from '../../utils/date';
 
 const AgentTokensPage: React.FC = () => {
   const { showSuccess, showError } = useToast();
@@ -168,7 +162,7 @@ const AgentTokensPage: React.FC = () => {
             <MobileRecordCard
               key={token.id}
               title={token.label}
-              meta={`Expires ${formatDate(token.expires_at)} · Last used ${formatDate(token.last_used_at)}`}
+              meta={`Expires ${formatDate(token.expires_at, { withTime: true })} · Last used ${formatDate(token.last_used_at, { withTime: true })}`}
               actions={
                 <Button
                   size="small"
@@ -221,9 +215,9 @@ const AgentTokensPage: React.FC = () => {
                             ))}
                           </Stack>
                         </TableCell>
-                        <TableCell>{formatDate(token.expires_at)}</TableCell>
-                        <TableCell>{formatDate(token.last_used_at)}</TableCell>
-                        <TableCell>{formatDate(token.created_at)}</TableCell>
+                        <TableCell>{formatDate(token.expires_at, { withTime: true })}</TableCell>
+                        <TableCell>{formatDate(token.last_used_at, { withTime: true })}</TableCell>
+                        <TableCell>{formatDate(token.created_at, { withTime: true })}</TableCell>
                         <TableCell align="right">
                           <Tooltip title="Revoke token">
                             <IconButton

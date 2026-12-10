@@ -21,6 +21,7 @@ import WebsiteManagementPanel, {
 } from '../components/website/WebsiteManagementPanel';
 import WebsiteSetupPanel from '../components/website/WebsiteSetupPanel';
 import { WEBSITE_THEMES } from '../components/website/WebsiteThemeSelector';
+import { SUPPORT_EMAIL } from '../constants/contact';
 import { usePortfolioWebsite } from '../hooks/useWebsite';
 import { websiteKeys } from '../lib/queryKeys';
 import { queryClient } from '../providers/QueryProvider';
@@ -46,7 +47,6 @@ const DEFAULT_CONFIG: PortfolioWebsiteConfig = {
   chatbot_enabled: false,
 };
 
-const SUPPORT_EMAIL = 'admin@yarba.app';
 const WEBSITE_ACTION_ERROR = `Something went wrong. Please try again. If the problem persists, contact ${SUPPORT_EMAIL}.`;
 
 const WebsitePage: React.FC = () => {

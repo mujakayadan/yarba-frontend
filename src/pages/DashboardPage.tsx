@@ -28,6 +28,7 @@ import { useUserPortfolio } from '../hooks/usePortfolio';
 import { useResumes, useResumesForSelection } from '../hooks/useResumes';
 import { useUserProfile } from '../hooks/useUserProfile';
 import type { CoverLetter, Resume } from '../types/models';
+import { formatDate } from '../utils/date';
 
 // Define a unified type for recent items
 interface RecentItem {
@@ -108,15 +109,6 @@ const DashboardPage: React.FC = () => {
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
       .slice(0, 6);
   }, [resumesData?.items, coverLettersData?.items, resumeTitles]);
-
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
-  };
 
   const handleCreateResume = (event: React.MouseEvent) => {
     event.stopPropagation();

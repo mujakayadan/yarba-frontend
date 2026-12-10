@@ -30,6 +30,7 @@ import { PageLoadingState } from '../../components/common/PageState';
 import { ViewPageHeader } from '../../components/common/ViewPageHeader';
 import { useApplications } from '../../hooks/useApplications';
 import type { JobApplication } from '../../types/application';
+import { formatDate } from '../../utils/date';
 import { safeExternalHref } from '../../utils/openUrl';
 
 const PAGE_SIZE = 20;
@@ -41,13 +42,6 @@ const STATUS_OPTIONS = [
   { value: 'submitted', label: 'Submitted' },
   { value: 'failed', label: 'Failed' },
 ];
-
-const formatDate = (value: string | null) => {
-  if (!value) {
-    return '—';
-  }
-  return new Date(value).toLocaleString();
-};
 
 const statusColor = (
   status: string
@@ -146,7 +140,7 @@ const ApplicationsPage: React.FC = () => {
                 key={application.id}
                 title={application.job_title || 'Untitled role'}
                 subtitle={application.company_name || undefined}
-                meta={`Updated ${formatDate(application.updated_at)}`}
+                meta={`Updated ${formatDate(application.updated_at, { withTime: true })}`}
                 actions={
                   safeJobHref ? (
                     <Button
@@ -202,8 +196,12 @@ const ApplicationsPage: React.FC = () => {
                               variant="outlined"
                             />
                           </TableCell>
-                          <TableCell>{formatDate(application.created_at)}</TableCell>
-                          <TableCell>{formatDate(application.updated_at)}</TableCell>
+                          <TableCell>
+                            {formatDate(application.created_at, { withTime: true })}
+                          </TableCell>
+                          <TableCell>
+                            {formatDate(application.updated_at, { withTime: true })}
+                          </TableCell>
                           <TableCell align="right">
                             {safeJobHref ? (
                               <Link

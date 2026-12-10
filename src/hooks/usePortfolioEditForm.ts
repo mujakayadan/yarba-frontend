@@ -14,21 +14,20 @@ import type {
   WorkExperienceFormItem,
 } from '../types/portfolioEdit';
 import { sortByDateDesc } from '../utils/dateSort';
+import { createDebugger } from '../utils/debug';
 import { extractApiErrorMessage, mapPortfolioToEditForm } from '../utils/portfolioEditMappers';
-import { parsePortfolioTabIndex, portfolioTabSearchParam } from '../utils/portfolioTabUrl';
+import { parseTabIndex, tabSearchParam } from '../utils/tabUrl';
 import { hasWorkExperienceDateErrors } from '../utils/workExperienceDates';
 import { useDeferredTabs } from './useDeferredTabs';
-import { useUserPortfolio } from './usePortfolio';
-import { usePortfolioMutations } from './usePortfolioMutations';
+import { usePortfolioMutations, useUserPortfolio } from './usePortfolio';
+
+const debug = createDebugger('PortfolioEditForm');
 
 export const usePortfolioEditForm = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { showSuccess, showError } = useToast();
-  const initialTab = parsePortfolioTabIndex(
-    searchParams.get('tab'),
-    PORTFOLIO_VIEW_TAB_ITEMS.length - 1
-  );
+  const initialTab = parseTabIndex(searchParams.get('tab'), PORTFOLIO_VIEW_TAB_ITEMS.length - 1);
   const { tabValue, renderedTab, isTabPending, handleTabChange } = useDeferredTabs(initialTab);
   const { data: portfolio, isLoading, isError, error: queryError } = useUserPortfolio();
   const portfolioId = portfolio?._id;
@@ -257,7 +256,7 @@ export const usePortfolioEditForm = () => {
         syncSavedTabState(tabValue, updated);
       }
     } catch (err: unknown) {
-      console.error('Failed to update portfolio:', err);
+      debug.error('Failed to update portfolio:', err);
       showError(extractApiErrorMessage(err, 'Failed to update portfolio. Please try again.'));
     } finally {
       setSaving(false);
@@ -265,7 +264,7 @@ export const usePortfolioEditForm = () => {
   };
 
   const handleCancel = () => {
-    navigate(`/portfolio${portfolioTabSearchParam(tabValue)}`);
+    navigate(`/portfolio${tabSearchParam(tabValue)}`);
   };
 
   return {

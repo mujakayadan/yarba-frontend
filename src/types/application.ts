@@ -1,8 +1,13 @@
-export type GenderIdentity = 'decline_to_answer' | 'male' | 'female' | 'nonbinary';
+import type { components } from './api.generated';
 
-export type VeteranStatus = 'decline_to_answer' | 'not_a_veteran' | 'veteran';
+type Schemas = components['schemas'];
 
-export type DisabilityStatus = 'decline_to_answer' | 'no' | 'yes';
+export type GenderIdentity = Schemas['GenderIdentity'];
+export type VeteranStatus = Schemas['VeteranStatus'];
+export type DisabilityStatus = Schemas['DisabilityStatus'];
+export type Demographics = Schemas['Demographics'];
+export type ApplyCredentialsStatus = Schemas['ApplyCredentialsStatus'];
+export type DemographicConsent = Schemas['DemographicConsent'];
 
 export interface WorkEligibility {
   authorized_to_work: boolean | null;
@@ -18,26 +23,10 @@ export interface LogisticsPreferences {
   referral_source: string | null;
 }
 
-export interface DemographicConsent {
-  consented: boolean;
-  consented_at: string | null;
-}
-
-export interface Demographics {
-  gender: GenderIdentity;
-  race_ethnicity: string[];
-  veteran_status: VeteranStatus;
-  disability_status: DisabilityStatus;
-}
-
 export interface ApplicationPreferences {
   work_eligibility: WorkEligibility;
   logistics: LogisticsPreferences;
   demographic_consent: DemographicConsent;
-}
-
-export interface ApplyCredentialsStatus {
-  configured: boolean;
 }
 
 export interface JobApplication {

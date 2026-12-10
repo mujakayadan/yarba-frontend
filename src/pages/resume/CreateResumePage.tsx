@@ -18,6 +18,7 @@ import type React from 'react';
 import { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { useNavigate } from 'react-router-dom';
+import { TabPanel } from '../../components/common/TabPanel';
 import { ViewPageHeader } from '../../components/common/ViewPageHeader';
 import { useToast } from '../../contexts/ToastContext';
 import { useUserProfile } from '../../hooks/useUserProfile';
@@ -49,28 +50,6 @@ const preferenceColumnSx = {
   },
 } as const;
 
-interface TabPanelProps {
-  children?: React.ReactNode;
-  index: number;
-  value: number;
-}
-
-function TabPanel(props: TabPanelProps) {
-  const { children, value, index, ...other } = props;
-
-  return (
-    <div
-      role="tabpanel"
-      hidden={value !== index}
-      id={`resume-creation-tabpanel-${index}`}
-      aria-labelledby={`resume-creation-tab-${index}`}
-      {...other}
-    >
-      {value === index && <Box sx={{ pt: 1 }}>{children}</Box>}
-    </div>
-  );
-}
-
 const CreateResumePage: React.FC = () => {
   const navigate = useNavigate();
   const { showSuccess } = useToast();
@@ -84,7 +63,7 @@ const CreateResumePage: React.FC = () => {
   const [isJobExtracted, setIsJobExtracted] = useState(false);
   const [extractionError, setExtractionError] = useState<string | null>(null);
 
-  const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
+  const handleTabChange = (_event: React.SyntheticEvent, newValue: number) => {
     setTabValue(newValue);
     setExtractionError(null);
   };
@@ -109,7 +88,7 @@ const CreateResumePage: React.FC = () => {
         );
       } else {
         setIsJobExtracted(false);
-        const errorMsg = `Successfully contacted URL, but could not extract a usable job description. ${details.title ? 'Title found: ' + details.title + '.' : ''} Please try pasting the description manually or check the URL.`;
+        const errorMsg = `Successfully contacted URL, but could not extract a usable job description. ${details.title ? `Title found: ${details.title}.` : ''} Please try pasting the description manually or check the URL.`;
         setExtractionError(errorMsg);
       }
     } catch (err: unknown) {
@@ -167,7 +146,7 @@ const CreateResumePage: React.FC = () => {
       }
       await queryClient.invalidateQueries({ queryKey: resumeKeys.all });
       showSuccess('Resume created successfully!');
-      if (response && response.id) {
+      if (response?.id) {
         navigate(`/resumes/${response.id}`);
       }
     } catch (err: unknown) {
@@ -222,7 +201,7 @@ const CreateResumePage: React.FC = () => {
           </Tabs>
         </Box>
 
-        <TabPanel value={tabValue} index={0}>
+        <TabPanel value={tabValue} index={0} idPrefix="resume-creation" pt={1}>
           <TextField
             label="Job Description"
             multiline
@@ -254,7 +233,7 @@ const CreateResumePage: React.FC = () => {
           </Box>
         </TabPanel>
 
-        <TabPanel value={tabValue} index={1}>
+        <TabPanel value={tabValue} index={1} idPrefix="resume-creation" pt={1}>
           {!isJobExtracted ? (
             <>
               <TextField
@@ -419,136 +398,47 @@ const CreateResumePage: React.FC = () => {
                   </Typography>
 
                   <Box sx={preferenceColumnSx}>
-                    <Box sx={preferenceRowSx}>
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          color: 'text.secondary',
-                        }}
-                      >
-                        Career Summary:
-                      </Typography>
-                      <Typography variant="body2">
-                        {profile?.prompt_preferences?.career_summary?.min_words || 'Not set'} -{' '}
-                        {profile?.prompt_preferences?.career_summary?.max_words || 'Not set'} words
-                      </Typography>
-                    </Box>
-
-                    <Box sx={preferenceRowSx}>
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          color: 'text.secondary',
-                        }}
-                      >
-                        Work Experience:
-                      </Typography>
-                      <Typography variant="body2">
-                        Max {profile?.prompt_preferences?.work_experience?.max_jobs || 'Not set'}{' '}
-                        jobs,{' '}
-                        {profile?.prompt_preferences?.work_experience?.bullet_points_per_job ||
-                          'Not set'}{' '}
-                        bullets each
-                      </Typography>
-                    </Box>
-
-                    <Box sx={preferenceRowSx}>
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          color: 'text.secondary',
-                        }}
-                      >
-                        Projects:
-                      </Typography>
-                      <Typography variant="body2">
-                        Max {profile?.prompt_preferences?.project?.max_projects || 'Not set'}{' '}
-                        projects,{' '}
-                        {profile?.prompt_preferences?.project?.bullet_points_per_project ||
-                          'Not set'}{' '}
-                        bullets each
-                      </Typography>
-                    </Box>
-
-                    <Box sx={preferenceRowSx}>
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          color: 'text.secondary',
-                        }}
-                      >
-                        Skills:
-                      </Typography>
-                      <Typography variant="body2">
-                        {profile?.prompt_preferences?.skills?.max_categories || 'Not set'}{' '}
-                        categories,{' '}
-                        {profile?.prompt_preferences?.skills?.min_per_category || 'Not set'}-
-                        {profile?.prompt_preferences?.skills?.max_per_category || 'Not set'} skills
-                        each
-                      </Typography>
-                    </Box>
-
-                    <Box sx={preferenceRowSx}>
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          color: 'text.secondary',
-                        }}
-                      >
-                        Education:
-                      </Typography>
-                      <Typography variant="body2">
-                        Max {profile?.prompt_preferences?.education?.max_entries || 'Not set'}{' '}
-                        entries, {profile?.prompt_preferences?.education?.max_courses || 'Not set'}{' '}
-                        courses
-                      </Typography>
-                    </Box>
-
-                    <Box sx={preferenceRowSx}>
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          color: 'text.secondary',
-                        }}
-                      >
-                        Awards:
-                      </Typography>
-                      <Typography variant="body2">
-                        Max {profile?.prompt_preferences?.awards?.max_awards || 'Not set'} awards
-                      </Typography>
-                    </Box>
-
-                    <Box sx={preferenceRowSx}>
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          color: 'text.secondary',
-                        }}
-                      >
-                        Publications:
-                      </Typography>
-                      <Typography variant="body2">
-                        Max{' '}
-                        {profile?.prompt_preferences?.publications?.max_publications || 'Not set'}{' '}
-                        publications
-                      </Typography>
-                    </Box>
-
-                    <Box sx={preferenceRowSx}>
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          color: 'text.secondary',
-                        }}
-                      >
-                        Cover Letter:
-                      </Typography>
-                      <Typography variant="body2">
-                        {profile?.prompt_preferences?.cover_letter?.paragraphs || 'Not set'}{' '}
-                        paragraphs, age{' '}
-                        {profile?.prompt_preferences?.cover_letter?.target_age || 'Not set'}
-                      </Typography>
-                    </Box>
+                    {[
+                      {
+                        label: 'Career Summary:',
+                        value: `${profile?.prompt_preferences?.career_summary?.min_words || 'Not set'} - ${profile?.prompt_preferences?.career_summary?.max_words || 'Not set'} words`,
+                      },
+                      {
+                        label: 'Work Experience:',
+                        value: `Max ${profile?.prompt_preferences?.work_experience?.max_jobs || 'Not set'} jobs, ${profile?.prompt_preferences?.work_experience?.bullet_points_per_job || 'Not set'} bullets each`,
+                      },
+                      {
+                        label: 'Projects:',
+                        value: `Max ${profile?.prompt_preferences?.project?.max_projects || 'Not set'} projects, ${profile?.prompt_preferences?.project?.bullet_points_per_project || 'Not set'} bullets each`,
+                      },
+                      {
+                        label: 'Skills:',
+                        value: `${profile?.prompt_preferences?.skills?.max_categories || 'Not set'} categories, ${profile?.prompt_preferences?.skills?.min_per_category || 'Not set'}-${profile?.prompt_preferences?.skills?.max_per_category || 'Not set'} skills each`,
+                      },
+                      {
+                        label: 'Education:',
+                        value: `Max ${profile?.prompt_preferences?.education?.max_entries || 'Not set'} entries, ${profile?.prompt_preferences?.education?.max_courses || 'Not set'} courses`,
+                      },
+                      {
+                        label: 'Awards:',
+                        value: `Max ${profile?.prompt_preferences?.awards?.max_awards || 'Not set'} awards`,
+                      },
+                      {
+                        label: 'Publications:',
+                        value: `Max ${profile?.prompt_preferences?.publications?.max_publications || 'Not set'} publications`,
+                      },
+                      {
+                        label: 'Cover Letter:',
+                        value: `${profile?.prompt_preferences?.cover_letter?.paragraphs || 'Not set'} paragraphs, age ${profile?.prompt_preferences?.cover_letter?.target_age || 'Not set'}`,
+                      },
+                    ].map(({ label, value }) => (
+                      <Box key={label} sx={preferenceRowSx}>
+                        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                          {label}
+                        </Typography>
+                        <Typography variant="body2">{value}</Typography>
+                      </Box>
+                    ))}
                   </Box>
                 </Box>
 

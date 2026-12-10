@@ -1,6 +1,5 @@
 import {
   ArrowBack as ArrowBackIcon,
-  Close as CloseIcon,
   Delete as DeleteIcon,
   Edit as EditIcon,
   PictureAsPdf as PdfIcon,
@@ -10,7 +9,6 @@ import {
   Box,
   Breadcrumbs,
   Button,
-  Chip,
   CircularProgress,
   Dialog,
   DialogActions,
@@ -18,12 +16,12 @@ import {
   DialogContentText,
   DialogTitle,
   Divider,
-  IconButton,
   Link as MuiLink,
   Paper,
   Stack,
   Typography,
 } from '@mui/material';
+import Grid from '@mui/material/Grid';
 import { useMutation } from '@tanstack/react-query';
 import type React from 'react';
 import { useState } from 'react';
@@ -31,21 +29,24 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { PdfPreviewDialog } from '../../components/common/PdfPreviewDialog';
 import { useCompactDialogProps } from '../../components/common/useCompactDialog';
 import { env } from '../../config/env';
-import { useCoverLetter } from '../../hooks/useCoverLetter';
+import { useCoverLetter } from '../../hooks/useCoverLetters';
 import { usePdfPreview } from '../../hooks/usePdfPreview';
-import { useResume } from '../../hooks/useResume';
+import { useResume } from '../../hooks/useResumes';
 import { useUserProfile } from '../../hooks/useUserProfile';
 import { coverLetterKeys } from '../../lib/queryKeys';
-import Grid from '../../mui/Grid';
 import { queryClient } from '../../providers/QueryProvider';
 import {
   deleteCoverLetter,
   downloadCoverLetterPdf,
   generateCoverLetterPdf,
 } from '../../services/coverLetterService';
-import { CoverLetter } from '../../types/models';
+import { extractApiErrorMessage } from '../../utils/apiErrors';
+import { formatDate } from '../../utils/date';
+import { createDebugger } from '../../utils/debug';
 import { safeExternalHref } from '../../utils/openUrl';
 import { exportPdfBlob, pdfExportActionLabel, resolvePdfBlob } from '../../utils/pdfDownload';
+
+const debug = createDebugger('CoverLetterViewPage');
 
 const CoverLetterViewPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -126,21 +127,12 @@ const CoverLetterViewPage: React.FC = () => {
       await deleteMutation.mutateAsync(id);
       navigate('/cover-letters');
     } catch (err: unknown) {
-      console.error('Failed to delete cover letter:', err);
+      debug.error('Failed to delete cover letter:', err);
       setDeleteError('Failed to delete cover letter. Please try again.');
       setDeleteDialogOpen(false);
     } finally {
       setDeletingCoverLetter(false);
     }
-  };
-
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
   };
 
   const handleViewPdf = async () => {
@@ -152,9 +144,9 @@ const CoverLetterViewPage: React.FC = () => {
         downloadCoverLetterPdf(id)
       );
       pdfPreview.openPreviewFromBlob(blob);
-    } catch (err: any) {
-      console.error('Failed to generate PDF:', err);
-      setPdfError('Failed to generate PDF. Please try again.');
+    } catch (err: unknown) {
+      debug.error('Failed to generate PDF:', err);
+      setPdfError(extractApiErrorMessage(err, 'Failed to generate PDF. Please try again.'));
     } finally {
       setGeneratingPdf(false);
     }
@@ -170,9 +162,9 @@ const CoverLetterViewPage: React.FC = () => {
         : await resolvePdfBlob(await generateCoverLetterPdf(id), () => downloadCoverLetterPdf(id));
       const filename = coverLetterTitle ? `${coverLetterTitle}.pdf` : `cover-letter-${id}.pdf`;
       await exportPdfBlob(blob, filename);
-    } catch (err: any) {
-      console.error('Failed to download PDF:', err);
-      setPdfError('Failed to download PDF. Please try again.');
+    } catch (err: unknown) {
+      debug.error('Failed to download PDF:', err);
+      setPdfError(extractApiErrorMessage(err, 'Failed to download PDF. Please try again.'));
     } finally {
       setGeneratingPdf(false);
     }
@@ -250,23 +242,12 @@ const CoverLetterViewPage: React.FC = () => {
       <Box
         sx={{
           display: 'flex',
-          justifyContent: 'space-between',
+          justifyContent: 'flex-end',
           alignItems: 'flex-start',
           mb: 3,
-          flexDirection: { xs: 'column', md: 'row' },
           gap: 2,
         }}
       >
-        <Box sx={{ maxWidth: { xs: '100%', md: '60%' } }}>
-          {/* Removed H4 title and Chips stack in previous step */}
-          {/* Remove Last Updated Typography */}
-          {/* 
-          <Typography variant="body2" color="text.secondary">
-            Last updated: {formatDate(coverLetter.updated_at)}
-          </Typography>
-          */}
-        </Box>
-
         <Stack
           direction={{ xs: 'column', sm: 'row' }}
           spacing={1}
@@ -321,6 +302,20 @@ const CoverLetterViewPage: React.FC = () => {
       </Box>
 
       {/* Cover Letter Content */}
+      {(deleteError || pdfError) && (
+        <Stack spacing={1} sx={{ mb: 2 }}>
+          {deleteError && (
+            <Alert severity="error" onClose={() => setDeleteError(null)}>
+              {deleteError}
+            </Alert>
+          )}
+          {pdfError && (
+            <Alert severity="error" onClose={() => setPdfError(null)}>
+              {pdfError}
+            </Alert>
+          )}
+        </Stack>
+      )}
       <Box sx={{ width: '100%' }}>
         {/* Cover Letter Details */}
         <Paper elevation={0} sx={{ mb: 3, p: 2, bgcolor: 'grey.50' }}>
@@ -330,66 +325,20 @@ const CoverLetterViewPage: React.FC = () => {
           <Divider sx={{ mb: 2 }} />
 
           <Grid container spacing={2}>
-            <Grid item xs={12} sm={6} md={4}>
-              <Typography
-                variant="subtitle2"
-                sx={{
-                  color: 'text.secondary',
-                }}
-              >
-                Template
-              </Typography>
-              <Typography variant="body2">{coverLetter.template_id}</Typography>
-            </Grid>
-
-            <Grid item xs={12} sm={6} md={4}>
-              <Typography
-                variant="subtitle2"
-                sx={{
-                  color: 'text.secondary',
-                }}
-              >
-                Created
-              </Typography>
-              <Typography variant="body2">{formatDate(coverLetter.created_at)}</Typography>
-            </Grid>
-
-            <Grid item xs={12} sm={6} md={4}>
-              <Typography
-                variant="subtitle2"
-                sx={{
-                  color: 'text.secondary',
-                }}
-              >
-                Updated
-              </Typography>
-              <Typography variant="body2">{formatDate(coverLetter.updated_at)}</Typography>
-            </Grid>
-
-            <Grid item xs={12} sm={6} md={4}>
-              <Typography
-                variant="subtitle2"
-                sx={{
-                  color: 'text.secondary',
-                }}
-              >
-                Resume ID
-              </Typography>
-              <Typography variant="body2">{coverLetter.resume_id}</Typography>
-            </Grid>
-
-            <Grid item xs={12} sm={6} md={4}>
-              <Typography
-                variant="subtitle2"
-                sx={{
-                  color: 'text.secondary',
-                }}
-              >
-                Has PDF
-              </Typography>
-              {/* Reverted to check has_pdf */}
-              <Typography variant="body2">{coverLetter.has_pdf ? 'Yes' : 'No'}</Typography>
-            </Grid>
+            {[
+              { label: 'Template', value: coverLetter.template_id },
+              { label: 'Created', value: formatDate(coverLetter.created_at) },
+              { label: 'Updated', value: formatDate(coverLetter.updated_at) },
+              { label: 'Resume ID', value: coverLetter.resume_id },
+              { label: 'Has PDF', value: coverLetter.has_pdf ? 'Yes' : 'No' },
+            ].map(({ label, value }) => (
+              <Grid size={{ xs: 12, sm: 6, md: 4 }} key={label}>
+                <Typography variant="subtitle2" sx={{ color: 'text.secondary' }}>
+                  {label}
+                </Typography>
+                <Typography variant="body2">{value}</Typography>
+              </Grid>
+            ))}
           </Grid>
         </Paper>
 
@@ -443,79 +392,32 @@ const CoverLetterViewPage: React.FC = () => {
                   >
                     {profileData.personal_information.full_name}
                   </Typography>
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      color: 'text.secondary',
-                    }}
-                  >
-                    {profileData.personal_information.email &&
-                      `${profileData.personal_information.email}`}
+                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                    {profileData.personal_information.email || ''}
                     {profileData.personal_information.phone &&
                       ` | ${profileData.personal_information.phone}`}
-                    {(() => {
-                      const safeWebsiteHref = safeExternalHref(
-                        profileData.personal_information.website
-                      );
-                      return (
-                        safeWebsiteHref && (
-                          <>
-                            {' '}
-                            |{' '}
-                            <MuiLink
-                              href={safeWebsiteHref}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              color="inherit"
-                            >
-                              Website
-                            </MuiLink>
-                          </>
-                        )
-                      );
-                    })()}
-                    {(() => {
-                      const safeLinkedinHref = safeExternalHref(
-                        profileData.personal_information.linkedin
-                      );
-                      return (
-                        safeLinkedinHref && (
-                          <>
-                            {' '}
-                            |{' '}
-                            <MuiLink
-                              href={safeLinkedinHref}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              color="inherit"
-                            >
-                              LinkedIn
-                            </MuiLink>
-                          </>
-                        )
-                      );
-                    })()}
-                    {(() => {
-                      const safeGithubHref = safeExternalHref(
-                        profileData.personal_information.github
-                      );
-                      return (
-                        safeGithubHref && (
-                          <>
-                            {' '}
-                            |{' '}
-                            <MuiLink
-                              href={safeGithubHref}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              color="inherit"
-                            >
-                              GitHub
-                            </MuiLink>
-                          </>
-                        )
-                      );
-                    })()}
+                    {(
+                      [
+                        ['Website', profileData.personal_information.website],
+                        ['LinkedIn', profileData.personal_information.linkedin],
+                        ['GitHub', profileData.personal_information.github],
+                      ] as const
+                    ).map(([label, rawUrl]) => {
+                      const href = safeExternalHref(rawUrl);
+                      return href ? (
+                        <span key={label}>
+                          {' | '}
+                          <MuiLink
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            color="inherit"
+                          >
+                            {label}
+                          </MuiLink>
+                        </span>
+                      ) : null;
+                    })}
                   </Typography>
                 </Box>
               ) : (
@@ -574,10 +476,8 @@ const CoverLetterViewPage: React.FC = () => {
                     fontSize: '1.02rem',
                   }}
                 >
-                  {/* Get name from profileData state */}
                   {profileData?.personal_information?.full_name || ''}
                 </Typography>
-                {/* Date - MOVED HERE, aligned to the left under the name by default */}
                 <Box sx={{ mt: 1 }}>
                   <Typography sx={{ color: '#555', fontSize: '0.9rem' }}>
                     {new Date().toLocaleDateString('en-US', {

@@ -14,9 +14,9 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import Grid from '@mui/material/Grid';
 import type React from 'react';
 import { Link as RouterLink } from 'react-router-dom';
-import Grid from '../../mui/Grid';
 import { PagePrimaryButton } from '../common/PagePrimaryButton';
 import WebsiteThemeSelector, { WEBSITE_THEMES } from './WebsiteThemeSelector';
 
@@ -124,7 +124,7 @@ export const WebsiteSetupPanel: React.FC<WebsiteSetupPanelProps> = ({
           </>
         ) : (
           <Grid container spacing={3}>
-            <Grid item xs={12} md={7}>
+            <Grid size={{ xs: 12, md: 7 }}>
               <TextField
                 fullWidth
                 autoFocus
@@ -243,7 +243,7 @@ export const WebsiteSetupPanel: React.FC<WebsiteSetupPanelProps> = ({
                 </PagePrimaryButton>
               </Stack>
             </Grid>
-            <Grid item xs={12} md={5}>
+            <Grid size={{ xs: 12, md: 5 }}>
               <Paper variant="outlined" sx={{ p: 2.5, bgcolor: 'action.hover' }}>
                 <Typography
                   variant="subtitle2"
