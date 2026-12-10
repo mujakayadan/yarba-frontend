@@ -1,9 +1,9 @@
-export { PortfolioEditTabPanel } from './PortfolioEditTabPanel';
+export { AwardsEditTab } from './AwardsEditTab';
 export { CareerSummaryEditTab } from './CareerSummaryEditTab';
+export { CertificationsEditTab } from './CertificationsEditTab';
+export { EducationEditTab } from './EducationEditTab';
+export { PortfolioEditTabPanel } from './PortfolioEditTabPanel';
+export { ProjectsEditTab } from './ProjectsEditTab';
+export { PublicationsEditTab } from './PublicationsEditTab';
 export { SkillsEditTab } from './SkillsEditTab';
 export { WorkExperienceEditTab } from './WorkExperienceEditTab';
-export { EducationEditTab } from './EducationEditTab';
-export { ProjectsEditTab } from './ProjectsEditTab';
-export { AwardsEditTab } from './AwardsEditTab';
-export { PublicationsEditTab } from './PublicationsEditTab';
-export { CertificationsEditTab } from './CertificationsEditTab';

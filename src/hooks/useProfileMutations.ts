@@ -11,7 +11,7 @@ import {
   uploadProfilePicture,
   uploadSignature,
 } from '../services/profileService';
-import { Profile } from '../types/models';
+import type { Profile } from '../types/models';
 
 const invalidateProfile = () => {
   queryClient.invalidateQueries({ queryKey: profileKeys.all });

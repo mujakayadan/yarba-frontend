@@ -1,4 +1,4 @@
-import { WorkExperienceFormItem } from '../types/portfolioEdit';
+import type { WorkExperienceFormItem } from '../types/portfolioEdit';
 
 const MONTH_VALUE_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 const RANGE_SEPARATOR_PATTERN = /\s+(?:-|–|—|to)\s+/i;

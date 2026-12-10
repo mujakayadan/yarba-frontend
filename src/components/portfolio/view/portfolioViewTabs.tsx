@@ -1,14 +1,14 @@
-import { lazy, type ComponentType } from 'react';
 import {
-  Summarize as SummarizeIcon,
+  EmojiEvents as AwardsIcon,
   Category as CategoryIcon,
-  WorkHistory as WorkHistoryIcon,
+  Badge as CertificationsIcon,
   School as EducationIcon,
   Code as ProjectsIcon,
-  EmojiEvents as AwardsIcon,
   MenuBook as PublicationsIcon,
-  Badge as CertificationsIcon,
+  Summarize as SummarizeIcon,
+  WorkHistory as WorkHistoryIcon,
 } from '@mui/icons-material';
+import { type ComponentType, lazy } from 'react';
 import type { PortfolioViewTabProps } from '../../../types/portfolioView';
 
 export interface PortfolioViewTabItem {

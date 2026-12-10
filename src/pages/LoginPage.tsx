@@ -1,8 +1,8 @@
-import React from 'react';
 import { Box } from '@mui/material';
+import type React from 'react';
 import AuthForm from '../components/auth/auth';
-import Footer from '../components/layout/Footer';
 import BrandedAuthAppBar from '../components/layout/BrandedAuthAppBar';
+import Footer from '../components/layout/Footer';
 import { SAFE_AREA } from '../theme/safeArea';
 
 interface LoginPageProps {

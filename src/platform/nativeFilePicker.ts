@@ -1,8 +1,8 @@
 import { Capacitor } from '@capacitor/core';
-import { FilePicker, type PickedFile } from '@capawesome/capacitor-file-picker';
 import { Filesystem } from '@capacitor/filesystem';
-import { isNativeRuntime } from './nativeRuntime';
+import { FilePicker, type PickedFile } from '@capawesome/capacitor-file-picker';
 import { validateDocumentFile, validateImageFile } from '../utils/uploadFiles';
+import { isNativeRuntime } from './nativeRuntime';
 
 export class FilePickCanceledError extends Error {
   constructor() {

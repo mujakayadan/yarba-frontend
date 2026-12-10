@@ -9,16 +9,10 @@ updates:
       - dependency-name: typescript
         update-types:
           - version-update:semver-major
-      - dependency-name: '@typescript/native'
-        update-types:
-          - version-update:semver-major
-      - dependency-name: eslint
-        update-types:
-          - version-update:semver-major
-      - dependency-name: '@eslint/js'
-        update-types:
-          - version-update:semver-major
     groups:
+      capacitor:
+        patterns:
+          - "@capacitor/*"
       production-dependencies:
         dependency-type: production
         update-types:

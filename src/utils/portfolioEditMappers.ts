@@ -1,5 +1,5 @@
-import { Portfolio } from '../types/models';
-import {
+import type { Portfolio } from '../types/models';
+import type {
   CareerSummaryFormState,
   CertificationFormItem,
   PortfolioEditFormState,

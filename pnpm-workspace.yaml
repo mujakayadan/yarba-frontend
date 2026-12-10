@@ -1,0 +1,3 @@
+engineStrict: true
+nodeLinker: hoisted
+saveExact: true

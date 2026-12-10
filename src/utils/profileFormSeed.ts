@@ -1,6 +1,6 @@
+import { resolveAppearanceMode } from '../theme/appearance';
 import type { Profile } from '../types/models';
 import type { ProfilePreferencesForm } from '../types/profileEdit';
-import { resolveAppearanceMode } from '../theme/appearance';
 
 export const emptyPersonalInfo = () => ({
   full_name: '',

@@ -1,5 +1,5 @@
-import MuiGrid from '@mui/material/Grid';
 import type { GridProps as MuiGridProps } from '@mui/material/Grid';
+import MuiGrid from '@mui/material/Grid';
 
 type BreakpointSize = 'auto' | 'grow' | number | false | undefined;
 

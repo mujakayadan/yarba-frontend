@@ -1,5 +1,5 @@
+import type { Preamble, TexHeader } from '../types/models';
 import api from './api';
-import { Preamble, TexHeader } from '../types/models';
 
 // Get all templates (preambles)
 export const getPreambles = async (): Promise<Preamble[]> => {

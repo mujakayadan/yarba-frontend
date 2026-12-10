@@ -1,4 +1,3 @@
-import React, { useState } from 'react';
 import {
   Alert,
   Box,
@@ -14,6 +13,8 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import type React from 'react';
+import { useState } from 'react';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { submitAbuseReport } from '../../services/abuseReportService';
 import type { AbuseReportCategory, AbuseReportResponse } from '../../types/models';

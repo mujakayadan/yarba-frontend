@@ -1,50 +1,51 @@
-import Grid from '../../mui/Grid';
-import React, { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
-import { env } from '../../config/env';
-import { useParams, useNavigate } from 'react-router-dom';
 import {
-  Box,
-  Typography,
-  Paper,
-  Divider,
-  Button,
-  CircularProgress,
-  Chip,
-  Stack,
+  ArrowBack as ArrowBackIcon,
+  Close as CloseIcon,
+  Delete as DeleteIcon,
+  Edit as EditIcon,
+  PictureAsPdf as PdfIcon,
+} from '@mui/icons-material';
+import {
   Alert,
+  Box,
   Breadcrumbs,
-  Link as MuiLink,
+  Button,
+  Chip,
+  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
   DialogContentText,
   DialogTitle,
+  Divider,
   IconButton,
+  Link as MuiLink,
+  Paper,
+  Stack,
+  Typography,
 } from '@mui/material';
-import {
-  Edit as EditIcon,
-  ArrowBack as ArrowBackIcon,
-  PictureAsPdf as PdfIcon,
-  Delete as DeleteIcon,
-  Close as CloseIcon,
-} from '@mui/icons-material';
-import {
-  downloadCoverLetterPdf,
-  generateCoverLetterPdf,
-  deleteCoverLetter,
-} from '../../services/coverLetterService';
-import { CoverLetter } from '../../types/models';
+import { useMutation } from '@tanstack/react-query';
+import type React from 'react';
+import { useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { PdfPreviewDialog } from '../../components/common/PdfPreviewDialog';
 import { useCompactDialogProps } from '../../components/common/useCompactDialog';
-import { usePdfPreview } from '../../hooks/usePdfPreview';
+import { env } from '../../config/env';
 import { useCoverLetter } from '../../hooks/useCoverLetter';
-import { useUserProfile } from '../../hooks/useUserProfile';
+import { usePdfPreview } from '../../hooks/usePdfPreview';
 import { useResume } from '../../hooks/useResume';
+import { useUserProfile } from '../../hooks/useUserProfile';
 import { coverLetterKeys } from '../../lib/queryKeys';
+import Grid from '../../mui/Grid';
 import { queryClient } from '../../providers/QueryProvider';
-import { exportPdfBlob, pdfExportActionLabel, resolvePdfBlob } from '../../utils/pdfDownload';
+import {
+  deleteCoverLetter,
+  downloadCoverLetterPdf,
+  generateCoverLetterPdf,
+} from '../../services/coverLetterService';
+import { CoverLetter } from '../../types/models';
 import { safeExternalHref } from '../../utils/openUrl';
+import { exportPdfBlob, pdfExportActionLabel, resolvePdfBlob } from '../../utils/pdfDownload';
 
 const CoverLetterViewPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();

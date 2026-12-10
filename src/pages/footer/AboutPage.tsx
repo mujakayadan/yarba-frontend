@@ -1,23 +1,23 @@
-import Grid from '../../mui/Grid';
-import React from 'react';
 import {
-  Container,
-  Typography,
+  Email as EmailIcon,
+  GitHub as GitHubIcon,
+  LinkedIn as LinkedInIcon,
+  Language as WebIcon,
+} from '@mui/icons-material';
+import {
   Box,
   Card,
   CardContent,
-  Divider,
-  Paper,
-  Link,
   Chip,
+  Container,
+  Divider,
+  Link,
+  Paper,
   Stack,
+  Typography,
 } from '@mui/material';
-import {
-  Language as WebIcon,
-  LinkedIn as LinkedInIcon,
-  GitHub as GitHubIcon,
-  Email as EmailIcon,
-} from '@mui/icons-material';
+import type React from 'react';
+import Grid from '../../mui/Grid';
 
 const AboutPage: React.FC = () => {
   return (

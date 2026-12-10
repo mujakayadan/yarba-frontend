@@ -1,17 +1,16 @@
-import React from 'react';
-import { Box, Typography, Paper } from '@mui/material';
-import { ParsedPortfolioData } from '../../../types/portfolio';
+import { Box, Paper, Typography } from '@mui/material';
+import type React from 'react';
+import type { ParsedPortfolioData } from '../../../types/portfolio';
 import { sortByDateDesc } from '../../../utils/dateSort';
-
-import ParsedCareerSummaryDisplay from './ParsedCareerSummaryDisplay';
-import ParsedSkillsDisplay from './ParsedSkillsDisplay';
-import ParsedWorkExperienceDisplay from './ParsedWorkExperienceDisplay';
-import ParsedEducationDisplay from './ParsedEducationDisplay';
-import ParsedProjectsDisplay from './ParsedProjectsDisplay';
 import ParsedAwardsDisplay from './ParsedAwardsDisplay';
-import ParsedPublicationsDisplay from './ParsedPublicationsDisplay';
+import ParsedCareerSummaryDisplay from './ParsedCareerSummaryDisplay';
 import ParsedCertificationsDisplay from './ParsedCertificationsDisplay';
 import ParsedCustomSectionsDisplay from './ParsedCustomSectionsDisplay';
+import ParsedEducationDisplay from './ParsedEducationDisplay';
+import ParsedProjectsDisplay from './ParsedProjectsDisplay';
+import ParsedPublicationsDisplay from './ParsedPublicationsDisplay';
+import ParsedSkillsDisplay from './ParsedSkillsDisplay';
+import ParsedWorkExperienceDisplay from './ParsedWorkExperienceDisplay';
 
 interface ParsedPortfolioDisplayProps {
   portfolioData: ParsedPortfolioData;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import type { WorkExperienceFormItem } from '../types/portfolioEdit';
 import { sortByDateDesc } from './dateSort';
 import { getWorkExperienceDateErrors, parseWorkExperiencePeriod } from './workExperienceDates';
-import type { WorkExperienceFormItem } from '../types/portfolioEdit';
 
 const makeExperience = (
   overrides: Partial<WorkExperienceFormItem> = {}

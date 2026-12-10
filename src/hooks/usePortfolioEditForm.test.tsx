@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
+import type React from 'react';
 import { MemoryRouter } from 'react-router-dom';
-import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Portfolio } from '../types/models';
 

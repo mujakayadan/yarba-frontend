@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { DeleteForever, Download, Undo } from '@mui/icons-material';
 import {
   Alert,
   Button,
@@ -18,9 +18,14 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
-import { Download, DeleteForever, Undo } from '@mui/icons-material';
-import { Link as RouterLink } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type React from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
+import { LEGAL_NAV_ITEMS } from '../../content/legalDocuments';
+import { useAuth } from '../../contexts/AuthContext';
+import { usePrivacyPreferences } from '../../contexts/PrivacyPreferencesContext';
+import { accountKeys } from '../../lib/queryKeys';
 import {
   cancelAccountDeletion,
   getAccountDeletionStatus,
@@ -28,13 +33,9 @@ import {
   requestAccountDeletion,
   requestAccountExport,
 } from '../../services/accountService';
-import { accountKeys } from '../../lib/queryKeys';
-import { usePrivacyPreferences } from '../../contexts/PrivacyPreferencesContext';
-import { extractApiErrorMessage } from '../../utils/apiErrors';
-import { useAuth } from '../../contexts/AuthContext';
-import { LEGAL_NAV_ITEMS } from '../../content/legalDocuments';
-import { openUrl } from '../../utils/openUrl';
 import { SAFE_AREA } from '../../theme/safeArea';
+import { extractApiErrorMessage } from '../../utils/apiErrors';
+import { openUrl } from '../../utils/openUrl';
 
 const SETTINGS_LEGAL_LINKS = LEGAL_NAV_ITEMS.filter(
   (item) =>

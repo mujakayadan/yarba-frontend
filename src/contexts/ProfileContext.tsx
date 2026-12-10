@@ -1,10 +1,11 @@
-import React, { createContext, useContext, useCallback } from 'react';
-import { useAuth } from './AuthContext';
+import type React from 'react';
+import { createContext, useCallback, useContext } from 'react';
 import { useUserProfile } from '../hooks/useUserProfile';
 import { profileKeys } from '../lib/queryKeys';
 import { queryClient } from '../providers/QueryProvider';
 import { getUserProfile } from '../services/profileService';
-import { Profile } from '../types/models';
+import type { Profile } from '../types/models';
+import { useAuth } from './AuthContext';
 
 interface ProfileContextType {
   profile: Profile | null;

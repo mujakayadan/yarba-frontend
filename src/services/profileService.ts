@@ -1,5 +1,3 @@
-import api from './api';
-import { Profile } from '../types/models';
 import type {
   ApplicationPreferences,
   ApplyCredentialsStatus,
@@ -7,6 +5,8 @@ import type {
   LogisticsPreferences,
   WorkEligibility,
 } from '../types/application';
+import type { Profile } from '../types/models';
+import api from './api';
 
 // Define a type specifically for the Personal Information response
 export type PersonalInformation = Profile['personal_information'];

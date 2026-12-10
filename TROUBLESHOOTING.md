@@ -4,10 +4,10 @@ Common issues when running the Yarba frontend locally or against a deployed back
 
 ## Quick checks
 
-1. **Node.js 24+** — see `engines` in `package.json`.
+1. **Node.js 24 & pnpm 10+** — see `engines` in `package.json`.
 2. **Environment file** — copy `.env.example` to `.env.local` and fill in values. See [SECURITY.md](./SECURITY.md).
 3. **Backend running** — `VITE_API_URL` must point at a live Yarba backend (default `http://localhost:8000/api/v1`).
-4. **Dev server** — `npm run dev` or `npm start` (both run Vite on port 3000).
+4. **Dev server** — `pnpm run dev` or `pnpm start` (both run Vite on port 3000).
 5. **Browser console** — open DevTools (F12) → Console for runtime errors and debug output.
 
 After changing `.env.local`, restart the dev server. Vite reads `VITE_*` variables at startup.
@@ -81,7 +81,7 @@ Enable verbose, namespaced logs:
 VITE_DEBUG=true
 ```
 
-Then run `npm run dev` and filter the browser console by namespace:
+Then run `pnpm run dev` and filter the browser console by namespace:
 
 | Namespace     | Area                                  |
 | ------------- | ------------------------------------- |
@@ -95,15 +95,16 @@ For auth details, look for `[Auth]` groups around password login and OAuth token
 
 ## Build & type errors
 
-`npm run build` runs `tsc --noEmit` before the Vite production bundle. TypeScript errors block the build — fix reported file/line issues locally.
+`pnpm run build` runs `tsc --noEmit` before the Vite production bundle. TypeScript errors block the build — fix reported file/line issues locally.
 
 Useful commands:
 
 ```bash
-npm run lint          # ESLint
-npm run format:check  # Prettier
-npm test              # Vitest
-npm run preview       # Serve production build locally
+pnpm run check        # Biome + TypeScript (app and node configs)
+pnpm run lint         # Biome lint
+pnpm run format:check # Biome format check
+pnpm test             # Vitest
+pnpm run preview      # Serve production build locally
 ```
 
 ## PDF preview issues

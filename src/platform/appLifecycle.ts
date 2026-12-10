@@ -1,5 +1,5 @@
-import type { PluginListenerHandle } from '@capacitor/core';
 import { App } from '@capacitor/app';
+import type { PluginListenerHandle } from '@capacitor/core';
 import { isNativeRuntime } from './nativeRuntime';
 
 export const subscribeToAppResume = (onResume: () => void): (() => void) => {

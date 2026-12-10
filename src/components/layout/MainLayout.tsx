@@ -1,53 +1,52 @@
-import React, { ReactNode, useState, useEffect } from 'react';
 import {
-  AppBar,
-  Toolbar,
-  Typography,
-  Box,
-  IconButton,
-  Drawer,
-  List,
-  ListItemIcon,
-  ListItemText,
-  Divider,
-  useMediaQuery,
-  useTheme,
-  ListItemButton,
-  Tooltip,
-  Avatar,
-  Fab,
-  Menu,
-  MenuItem,
-  Button,
-  Alert,
-} from '@mui/material';
-import {
-  Menu as MenuIcon,
+  Assignment as ApplicationsIcon,
   ChevronLeft as ChevronLeftIcon,
   ChevronRight as ChevronRightIcon,
-  Dashboard as DashboardIcon,
-  Description as ResumeIcon,
   Mail as CoverLetterIcon,
-  Work as PortfolioIcon,
-  Assignment as ApplicationsIcon,
-  Settings as SettingsIcon,
-  ExitToApp as LogoutIcon,
-  Login as LoginIcon,
+  Dashboard as DashboardIcon,
   Language as LanguageIcon,
+  Login as LoginIcon,
+  ExitToApp as LogoutIcon,
+  Menu as MenuIcon,
+  Work as PortfolioIcon,
+  Description as ResumeIcon,
+  Settings as SettingsIcon,
 } from '@mui/icons-material';
+import {
+  Alert,
+  AppBar,
+  Avatar,
+  Box,
+  Button,
+  Divider,
+  Drawer,
+  Fab,
+  IconButton,
+  List,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  Menu,
+  MenuItem,
+  Toolbar,
+  Tooltip,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import { useAuth } from '../../contexts/AuthContext';
-import { useAppearance } from '../../contexts/AppearanceContext';
-import { Link as RouterLink, Outlet, useLocation } from 'react-router-dom';
+import type React from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
+import { Outlet, Link as RouterLink, useLocation } from 'react-router-dom';
 import { env, isDev, isNonLocalDevApiUrl } from '../../config/env';
-import { useUserProfile } from '../../hooks/useUserProfile';
+import { useAppearance } from '../../contexts/AppearanceContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { useKeyboardInset } from '../../hooks/useKeyboardInset';
+import { useUserProfile } from '../../hooks/useUserProfile';
 import { DISPLAY_FONT_FAMILY } from '../../theme/fonts';
-import { headerGradient } from '../../theme/tokens';
-import { brandedAppBarHeight, SAFE_AREA } from '../../theme/safeArea';
 import { touchTargetSx } from '../../theme/mobileUi';
-import Footer from './Footer';
-import { ProfileMenuAppearance } from './ProfileMenuAppearance';
+import { brandedAppBarHeight, SAFE_AREA } from '../../theme/safeArea';
+import { headerGradient } from '../../theme/tokens';
 import {
   getDrawerDividerSx,
   getDrawerNavIconSx,
@@ -56,6 +55,8 @@ import {
   getDrawerNavPrimaryTypographySx,
   getDrawerPaperSx,
 } from './drawerNavStyles';
+import Footer from './Footer';
+import { ProfileMenuAppearance } from './ProfileMenuAppearance';
 
 // Define navigation items
 const navItems = [

@@ -1,6 +1,6 @@
-import React from 'react';
-import { Box, Typography, Chip } from '@mui/material';
+import { Box, Chip, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
+import type React from 'react';
 import type { PortfolioViewTabProps } from '../../../../types/portfolioView';
 
 export const CareerSummaryViewTab: React.FC<PortfolioViewTabProps> = ({ portfolio }) => (

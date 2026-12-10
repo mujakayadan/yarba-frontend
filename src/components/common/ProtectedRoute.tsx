@@ -1,13 +1,13 @@
-import React from 'react';
-import { Link as RouterLink, Navigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext';
-import CircularProgress from '@mui/material/CircularProgress';
+import { Alert, Button, Stack, Typography } from '@mui/material';
 import Box from '@mui/material/Box';
-import { Typography, Alert, Button, Stack } from '@mui/material';
+import CircularProgress from '@mui/material/CircularProgress';
 import { useQuery } from '@tanstack/react-query';
-import LegalAcceptanceGate from '../legal/LegalAcceptanceGate';
-import { getLegalAcceptanceStatus } from '../../services/legalService';
+import type React from 'react';
+import { Navigate, Link as RouterLink, useLocation } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext';
 import { legalKeys } from '../../lib/queryKeys';
+import { getLegalAcceptanceStatus } from '../../services/legalService';
+import LegalAcceptanceGate from '../legal/LegalAcceptanceGate';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import { EventAvailable, Forum } from '@mui/icons-material';
 import {
   Alert,
   Box,
@@ -19,13 +19,14 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
-import { EventAvailable, Forum } from '@mui/icons-material';
-import {
+import type React from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { getChatConversation, listChatConversations } from '../../services/websiteService';
+import type {
   PortfolioChatConversationDetailResponse,
   PortfolioChatConversationSummary,
   PortfolioChatStats,
 } from '../../types/models';
-import { getChatConversation, listChatConversations } from '../../services/websiteService';
 
 interface WebsiteChatInsightsProps {
   enabled: boolean;

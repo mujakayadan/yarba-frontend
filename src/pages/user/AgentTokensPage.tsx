@@ -1,4 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import {
+  Add as AddIcon,
+  ContentCopy as CopyIcon,
+  Delete as DeleteIcon,
+  VpnKey as KeyIcon,
+} from '@mui/icons-material';
 import {
   Alert,
   Box,
@@ -27,26 +32,22 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import {
-  Add as AddIcon,
-  ContentCopy as CopyIcon,
-  Delete as DeleteIcon,
-  VpnKey as KeyIcon,
-} from '@mui/icons-material';
+import type React from 'react';
+import { useMemo, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
-import { ViewPageHeader } from '../../components/common/ViewPageHeader';
+import { MobileRecordCard, ResponsiveRecordList } from '../../components/common';
+import { EmptyState } from '../../components/common/EmptyState';
 import { PagePrimaryButton } from '../../components/common/PagePrimaryButton';
 import { PageLoadingState } from '../../components/common/PageState';
-import { EmptyState } from '../../components/common/EmptyState';
-import { MobileRecordCard, ResponsiveRecordList } from '../../components/common';
+import { ViewPageHeader } from '../../components/common/ViewPageHeader';
 import { useToast } from '../../contexts/ToastContext';
 import { useAgentTokenMutations, useAgentTokens } from '../../hooks/useAgentTokens';
-import { extractApiErrorMessage } from '../../utils/apiErrors';
 import {
   AGENT_TOKEN_SCOPES,
-  DEFAULT_AGENT_TOKEN_SCOPES,
   type AgentTokenScope,
+  DEFAULT_AGENT_TOKEN_SCOPES,
 } from '../../types/application';
+import { extractApiErrorMessage } from '../../utils/apiErrors';
 
 const formatDate = (value: string | null) => {
   if (!value) {

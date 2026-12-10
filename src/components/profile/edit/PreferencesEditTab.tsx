@@ -1,24 +1,24 @@
-import React from 'react';
+import { ExpandMore as ExpandMoreIcon } from '@mui/icons-material';
 import {
-  Box,
-  Typography,
-  TextField,
-  Stack,
-  Switch,
-  FormControlLabel,
-  FormGroup,
-  MenuItem,
-  Select,
-  InputLabel,
-  FormControl,
-  FormHelperText,
   Accordion,
   AccordionDetails,
   AccordionSummary,
+  Box,
+  FormControl,
+  FormControlLabel,
+  FormGroup,
+  FormHelperText,
+  InputLabel,
+  MenuItem,
+  Select,
+  Stack,
+  Switch,
+  TextField,
+  Typography,
 } from '@mui/material';
-import { ExpandMore as ExpandMoreIcon } from '@mui/icons-material';
-import type { ProfileEditTabProps } from '../../../types/profileEdit';
+import type React from 'react';
 import { APPEARANCE_MODE_LABELS, type AppearanceMode } from '../../../theme/appearance';
+import type { ProfileEditTabProps } from '../../../types/profileEdit';
 import { EditSectionHeader } from './EditSectionHeader';
 
 const FeatureToggle: React.FC<{

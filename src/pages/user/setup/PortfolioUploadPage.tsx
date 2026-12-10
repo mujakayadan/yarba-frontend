@@ -1,19 +1,25 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { CloudUpload as CloudUploadIcon, InsertDriveFile as FileIcon } from '@mui/icons-material';
 import {
-  Button,
-  Container,
-  Typography,
-  Box,
-  CircularProgress,
   Alert,
+  Box,
+  Button,
+  CircularProgress,
+  Container,
+  Divider,
   Paper,
   styled,
-  Divider,
+  Typography,
   useMediaQuery,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
-import { CloudUpload as CloudUploadIcon, InsertDriveFile as FileIcon } from '@mui/icons-material';
+import type React from 'react';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  SetupStepHeader,
+  setupActionBarSx,
+  setupPageContainerSx,
+} from '../../../components/user/setup/SetupStepHeader';
 import { useAuth } from '../../../contexts/AuthContext';
 import { pickPortfolioDocument } from '../../../platform/nativeFilePicker';
 import { isNativeRuntime } from '../../../platform/nativeRuntime';
@@ -21,11 +27,6 @@ import { parsePortfolioDocument } from '../../../services/portfolioService';
 import { extractApiErrorMessage } from '../../../utils/apiErrors';
 import { storeParsedPortfolioDraft } from '../../../utils/onboardingDraft';
 import { validateDocumentFile } from '../../../utils/uploadFiles';
-import {
-  SetupStepHeader,
-  setupActionBarSx,
-  setupPageContainerSx,
-} from '../../../components/user/setup/SetupStepHeader';
 
 // Styled components for file upload area
 const UploadBox = styled(Box)(({ theme }) => ({

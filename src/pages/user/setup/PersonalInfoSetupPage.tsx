@@ -1,26 +1,27 @@
-import Grid from '../../../mui/Grid';
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
-  Button,
-  Container,
-  Typography,
-  Box,
-  TextField,
-  CircularProgress,
   Alert,
-  Paper,
+  Box,
+  Button,
+  CircularProgress,
+  Container,
   Divider,
+  Paper,
+  TextField,
+  Typography,
 } from '@mui/material';
+import type React from 'react';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ProfilePictureUploadSection } from '../../../components/profile/ProfilePictureUploadSection';
-import { useAuth } from '../../../contexts/AuthContext';
-import { useProfile } from '../../../contexts/ProfileContext';
-import { useProfileMutations } from '../../../hooks/useProfileMutations';
-import { extractApiErrorMessage } from '../../../utils/apiErrors';
 import {
   SetupStepHeader,
   setupPageContainerSx,
 } from '../../../components/user/setup/SetupStepHeader';
+import { useAuth } from '../../../contexts/AuthContext';
+import { useProfile } from '../../../contexts/ProfileContext';
+import { useProfileMutations } from '../../../hooks/useProfileMutations';
+import Grid from '../../../mui/Grid';
+import { extractApiErrorMessage } from '../../../utils/apiErrors';
 
 interface PersonalInfoFormData {
   fullName: string;

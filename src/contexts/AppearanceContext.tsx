@@ -1,16 +1,17 @@
-import React, { createContext, useContext, useEffect, useMemo } from 'react';
-import { ThemeProvider } from '@mui/material/styles';
 import { CssBaseline } from '@mui/material';
-import { createAppTheme } from '../theme/createAppTheme';
-import {
-  type AppearanceMode,
-  type NavVariant,
-  getNavVariant,
-  getPaletteMode,
-  resolveAppearanceMode,
-} from '../theme/appearance';
+import { ThemeProvider } from '@mui/material/styles';
+import type React from 'react';
+import { createContext, useContext, useEffect, useMemo } from 'react';
 import { useUserProfile } from '../hooks/useUserProfile';
 import { applyNativeShell } from '../platform/nativeShell';
+import {
+  type AppearanceMode,
+  getNavVariant,
+  getPaletteMode,
+  type NavVariant,
+  resolveAppearanceMode,
+} from '../theme/appearance';
+import { createAppTheme } from '../theme/createAppTheme';
 
 interface AppearanceContextValue {
   appearance: AppearanceMode;

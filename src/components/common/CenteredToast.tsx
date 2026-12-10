@@ -1,5 +1,5 @@
-import React from 'react';
-import { Button, Box, Typography } from '@mui/material';
+import { Box, Button, Typography } from '@mui/material';
+import type React from 'react';
 import { useToast } from '../../contexts/ToastContext';
 
 export const CenteredToast: React.FC = () => {

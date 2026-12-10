@@ -1,6 +1,6 @@
-import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -77,11 +77,11 @@ vi.mock('@react-oauth/google', () => ({
   ),
 }));
 
-import NativeOAuthButtons from './NativeOAuthButtons';
-import { ProviderPopupCancelledError } from '../../services/appleOAuthAdapter';
 import { ACCOUNT_RECOVERY_TEXT } from '../../content/accountRecovery';
+import { ProviderPopupCancelledError } from '../../services/appleOAuthAdapter';
 import { buildLegalAcceptance } from '../../services/legalService';
 import { ApiRequestError } from '../../utils/apiErrors';
+import NativeOAuthButtons from './NativeOAuthButtons';
 
 const defaultProps = () => ({
   disabled: false,

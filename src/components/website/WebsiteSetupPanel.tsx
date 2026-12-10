@@ -1,4 +1,4 @@
-import React from 'react';
+import { CheckCircleOutlined, ErrorOutlined, Language } from '@mui/icons-material';
 import {
   Alert,
   Box,
@@ -14,7 +14,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { CheckCircleOutlined, ErrorOutlined, Language } from '@mui/icons-material';
+import type React from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import Grid from '../../mui/Grid';
 import { PagePrimaryButton } from '../common/PagePrimaryButton';

@@ -1,30 +1,31 @@
-import React, { useState, useEffect } from 'react';
-import { styled } from '@mui/material/styles';
 import {
-  Box,
-  Typography,
-  Tabs,
-  Tab,
-  Paper,
-  Button,
-  CircularProgress,
-  Alert,
-  Divider,
-  Chip,
-  Stack,
-} from '@mui/material';
-import {
-  Save as SaveIcon,
-  Person as PersonIcon,
-  Work as WorkIcon,
-  School as EducationIcon,
-  Code as ProjectsIcon,
   EmojiEvents as AwardsIcon,
-  MenuBook as PublicationsIcon,
-  Badge as CertificationsIcon,
   VerifiedUser as Badge,
+  Badge as CertificationsIcon,
+  School as EducationIcon,
+  Person as PersonIcon,
+  Code as ProjectsIcon,
+  MenuBook as PublicationsIcon,
+  Save as SaveIcon,
+  Work as WorkIcon,
 } from '@mui/icons-material';
-import { getUserPortfolio, createPortfolio } from '../../services/portfolioService';
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  CircularProgress,
+  Divider,
+  Paper,
+  Stack,
+  Tab,
+  Tabs,
+  Typography,
+} from '@mui/material';
+import { styled } from '@mui/material/styles';
+import type React from 'react';
+import { useEffect, useState } from 'react';
+import { createPortfolio, getUserPortfolio } from '../../services/portfolioService';
 import { Portfolio } from '../../types/models';
 
 // Define the actual API response structure

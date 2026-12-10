@@ -34,14 +34,14 @@ vi.mock('../services/oauthService', () => ({
   exchangeAppleIdToken: mocks.appleExchange,
 }));
 
-import { AuthProvider, useAuth } from './AuthContext';
 import { buildLegalAcceptance } from '../services/legalService';
 import {
   AUTH_TOKEN_KEY,
-  SESSION_MARKER_KEY,
   resetAuthStorageForTests,
+  SESSION_MARKER_KEY,
   storeToken,
 } from '../utils/auth';
+import { AuthProvider, useAuth } from './AuthContext';
 
 const authResponse = {
   user: {
@@ -77,8 +77,11 @@ const AuthHarness = () => {
     <div>
       <span>{loading ? 'loading' : isAuthenticated ? 'authenticated' : 'signed-out'}</span>
       <span>{profileLoading ? 'profile-loading' : 'profile-idle'}</span>
-      <button onClick={() => void login('user@example.com', 'password')}>Log in</button>
+      <button type="button" onClick={() => void login('user@example.com', 'password')}>
+        Log in
+      </button>
       <button
+        type="button"
         onClick={() =>
           void register(
             'user@example.com',
@@ -89,14 +92,17 @@ const AuthHarness = () => {
       >
         Register
       </button>
-      <button onClick={() => void signOut()}>Log out</button>
-      <button onClick={() => void updateProfile({ full_name: 'Updated User' })}>
+      <button type="button" onClick={() => void signOut()}>
+        Log out
+      </button>
+      <button type="button" onClick={() => void updateProfile({ full_name: 'Updated User' })}>
         Update profile
       </button>
-      <button onClick={() => void updateUserSetupProgress({ current_setup_step: 5 })}>
+      <button type="button" onClick={() => void updateUserSetupProgress({ current_setup_step: 5 })}>
         Update setup
       </button>
       <button
+        type="button"
         onClick={() =>
           void completeGoogleProviderSignIn('google-id-token', buildLegalAcceptance('google_oauth'))
         }
@@ -104,6 +110,7 @@ const AuthHarness = () => {
         Direct Google
       </button>
       <button
+        type="button"
         onClick={() =>
           void completeAppleProviderSignIn(
             'apple-id-token',

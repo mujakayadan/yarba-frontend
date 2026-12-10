@@ -1,6 +1,6 @@
-import React from 'react';
-import { Box, Typography, Chip, List, ListItem, IconButton } from '@mui/material';
 import { Link as LinkIcon } from '@mui/icons-material';
+import { Box, Chip, IconButton, List, ListItem, Typography } from '@mui/material';
+import type React from 'react';
 import type { PortfolioViewTabProps } from '../../../../types/portfolioView';
 import { safeExternalHref } from '../../../../utils/openUrl';
 

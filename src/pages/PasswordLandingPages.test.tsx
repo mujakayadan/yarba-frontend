@@ -1,14 +1,14 @@
-import { StrictMode } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { StrictMode } from 'react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ACCOUNT_RECOVERY_TEXT } from '../content/accountRecovery';
 import {
   confirmEmailVerification,
   requestEmailVerification,
   resetPassword,
 } from '../services/authService';
-import { ACCOUNT_RECOVERY_TEXT } from '../content/accountRecovery';
 import { ApiRequestError } from '../utils/apiErrors';
 import ResetPasswordPage from './ResetPasswordPage';
 import VerifyEmailPage from './VerifyEmailPage';

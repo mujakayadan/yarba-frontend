@@ -1,6 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { useMutation } from '@tanstack/react-query';
+import {
+  ArrowBack as ArrowBackIcon,
+  AutoFixHigh as GenerateIcon,
+  Visibility as VisibilityIcon,
+} from '@mui/icons-material';
 import {
   Alert,
   Box,
@@ -11,20 +13,19 @@ import {
   Stack,
   TextField,
 } from '@mui/material';
-import {
-  ArrowBack as ArrowBackIcon,
-  AutoFixHigh as GenerateIcon,
-  Visibility as VisibilityIcon,
-} from '@mui/icons-material';
-import { generateCoverLetterContent, updateCoverLetter } from '../../services/coverLetterService';
-import { CoverLetter } from '../../types/models';
+import { useMutation } from '@tanstack/react-query';
+import type React from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { EditPageActionBar } from '../../components/common/EditPageActionBar';
+import { ViewPageHeader } from '../../components/common/ViewPageHeader';
 import { useToast } from '../../contexts/ToastContext';
 import { useCoverLetter } from '../../hooks/useCoverLetter';
 import { useResume } from '../../hooks/useResume';
 import { coverLetterKeys } from '../../lib/queryKeys';
 import { queryClient } from '../../providers/QueryProvider';
-import { EditPageActionBar } from '../../components/common/EditPageActionBar';
-import { ViewPageHeader } from '../../components/common/ViewPageHeader';
+import { generateCoverLetterContent, updateCoverLetter } from '../../services/coverLetterService';
+import type { CoverLetter } from '../../types/models';
 
 const contentToEditableText = (content: CoverLetter['content']): string => {
   if (typeof content === 'string') {

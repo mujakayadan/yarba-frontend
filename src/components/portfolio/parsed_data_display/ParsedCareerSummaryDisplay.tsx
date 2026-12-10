@@ -1,6 +1,6 @@
-import React from 'react';
-import { Typography, Box, Chip, Paper } from '@mui/material';
-import { CareerSummary } from '../../../types/portfolio';
+import { Box, Chip, Paper, Typography } from '@mui/material';
+import type React from 'react';
+import type { CareerSummary } from '../../../types/portfolio';
 
 interface ParsedCareerSummaryDisplayProps {
   careerSummary: CareerSummary;

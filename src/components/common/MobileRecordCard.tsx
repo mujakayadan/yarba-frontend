@@ -1,5 +1,5 @@
-import React from 'react';
 import { Box, ButtonBase, IconButton, Paper, Typography } from '@mui/material';
+import type React from 'react';
 import { touchTargetSx } from '../../theme/mobileUi';
 
 const CardCopy: React.FC<{

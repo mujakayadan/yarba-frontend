@@ -1,9 +1,9 @@
-import api from './api';
 import type {
   AccountDeletionRequest,
   AccountDeletionStatus,
   AccountExportStatus,
 } from '../types/models';
+import api from './api';
 
 export const getAccountExportStatus = async (): Promise<AccountExportStatus> => {
   const response = await api.get<AccountExportStatus>('/account/exports/latest');

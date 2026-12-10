@@ -1,32 +1,33 @@
-import React, { useState, useEffect, useMemo } from 'react';
 import {
-  Paper,
-  Typography,
+  Add as AddIcon,
+  Mail as CoverLetterIcon,
+  Person as PersonIcon,
+  Description as ResumeIcon,
+} from '@mui/icons-material';
+import {
+  Alert,
   Box,
   Button,
   Card,
-  CardContent,
   CardActions,
+  CardContent,
   CircularProgress,
   Divider,
+  Paper,
   Stack,
-  Alert,
+  Typography,
 } from '@mui/material';
-import {
-  Description as ResumeIcon,
-  Mail as CoverLetterIcon,
-  Add as AddIcon,
-  Person as PersonIcon,
-} from '@mui/icons-material';
-import { useAuth } from '../contexts/AuthContext';
+import type React from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Resume, CoverLetter } from '../types/models';
-import { useUserProfile } from '../hooks/useUserProfile';
-import { useUserPortfolio } from '../hooks/usePortfolio';
-import { useResumes, useResumesForSelection } from '../hooks/useResumes';
-import { useCoverLetters } from '../hooks/useCoverLetters';
 import { EmptyState } from '../components/common/EmptyState';
 import { GettingStartedCard } from '../components/dashboard/GettingStartedCard';
+import { useAuth } from '../contexts/AuthContext';
+import { useCoverLetters } from '../hooks/useCoverLetters';
+import { useUserPortfolio } from '../hooks/usePortfolio';
+import { useResumes, useResumesForSelection } from '../hooks/useResumes';
+import { useUserProfile } from '../hooks/useUserProfile';
+import type { CoverLetter, Resume } from '../types/models';
 
 // Define a unified type for recent items
 interface RecentItem {

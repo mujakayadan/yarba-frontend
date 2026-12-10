@@ -1,6 +1,6 @@
-import React from 'react';
 import EmailIcon from '@mui/icons-material/Email';
 import { Box, Button, Container, Divider, Paper, Typography } from '@mui/material';
+import type React from 'react';
 
 const CONTACT_EMAIL = 'admin@yarba.app';
 

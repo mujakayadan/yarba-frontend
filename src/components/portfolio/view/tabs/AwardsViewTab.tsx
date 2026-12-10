@@ -1,6 +1,6 @@
+import { Box, Divider, Paper, Typography } from '@mui/material';
+import type React from 'react';
 import Grid from '../../../../mui/Grid';
-import React from 'react';
-import { Box, Typography, Paper, Divider } from '@mui/material';
 import type { PortfolioViewTabProps } from '../../../../types/portfolioView';
 
 export const AwardsViewTab: React.FC<PortfolioViewTabProps> = ({ sorted }) => {

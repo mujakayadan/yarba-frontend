@@ -1,14 +1,14 @@
-import api from './api';
-import {
+import { LEGAL_VERSION } from '../content/legalDocuments';
+import type {
+  DeploymentStatus,
   PortfolioChatConversationDetailResponse,
   PortfolioChatConversationListResponse,
   PortfolioWebsiteConfig,
   PortfolioWebsiteResponse,
   SubdomainAvailabilityResponse,
-  DeploymentStatus,
   WebsitePublicationAcknowledgement,
 } from '../types/models';
-import { LEGAL_VERSION } from '../content/legalDocuments';
+import api from './api';
 
 const API_BASE_URL = '/portfolio-websites';
 

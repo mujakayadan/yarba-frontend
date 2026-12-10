@@ -1,22 +1,22 @@
-import React from 'react';
-import {
-  Box,
-  Divider,
-  ListItemIcon,
-  ListItemText,
-  MenuItem,
-  Typography,
-  CircularProgress,
-} from '@mui/material';
 import {
   Check as CheckIcon,
   Palette as PaletteIcon,
   Settings as SettingsIcon,
 } from '@mui/icons-material';
+import {
+  Box,
+  CircularProgress,
+  Divider,
+  ListItemIcon,
+  ListItemText,
+  MenuItem,
+  Typography,
+} from '@mui/material';
+import type React from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { useAppearance } from '../../contexts/AppearanceContext';
-import { useUserProfile } from '../../hooks/useUserProfile';
 import { useUpdateAppearanceMode } from '../../hooks/useUpdateAppearanceMode';
+import { useUserProfile } from '../../hooks/useUserProfile';
 import { APPEARANCE_MODE_LABELS, type AppearanceMode } from '../../theme/appearance';
 
 const APPEARANCE_MODES: AppearanceMode[] = ['default', 'light', 'dark'];

@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ParsedPortfolioData } from '../types/portfolio';
 import {
+  clearParsedPortfolioDraft,
   MAX_ONBOARDING_DRAFT_BYTES,
   PARSED_PORTFOLIO_DRAFT_KEY,
-  clearParsedPortfolioDraft,
   readParsedPortfolioDraft,
   resetOnboardingDraftForTests,
   storeParsedPortfolioDraft,

@@ -1,5 +1,5 @@
-import api from './api';
 import type { JobApplication, PaginatedJobApplications } from '../types/application';
+import api from './api';
 
 export type ApplicationListParams = {
   skip?: number;

@@ -1,13 +1,14 @@
-import React, { Suspense } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Box, Paper } from '@mui/material';
-import { usePortfolioEditForm } from '../../hooks/usePortfolioEditForm';
+import type React from 'react';
+import { Suspense } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { TAB_PANEL_MIN_HEIGHT, TabPanelFallback } from '../../components/common/DeferredTabPanel';
+import { EditPageActionBar } from '../../components/common/EditPageActionBar';
+import { PageErrorState, PageLoadingState } from '../../components/common/PageState';
+import { ViewPageHeader } from '../../components/common/ViewPageHeader';
 import { PORTFOLIO_EDIT_TABS } from '../../components/portfolio/edit/portfolioEditTabs';
 import { PortfolioTabBar } from '../../components/portfolio/PortfolioTabBar';
-import { EditPageActionBar } from '../../components/common/EditPageActionBar';
-import { ViewPageHeader } from '../../components/common/ViewPageHeader';
-import { PageLoadingState, PageErrorState } from '../../components/common/PageState';
-import { TabPanelFallback, TAB_PANEL_MIN_HEIGHT } from '../../components/common/DeferredTabPanel';
+import { usePortfolioEditForm } from '../../hooks/usePortfolioEditForm';
 
 const PortfolioEditPage: React.FC = () => {
   const navigate = useNavigate();

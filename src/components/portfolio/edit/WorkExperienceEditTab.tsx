@@ -1,18 +1,18 @@
-import Grid from '../../../mui/Grid';
-import React from 'react';
+import { Add as AddIcon, Delete as DeleteIcon } from '@mui/icons-material';
 import {
-  Typography,
-  Divider,
-  Paper,
   Box,
   Button,
-  TextField,
-  IconButton,
   Checkbox,
+  Divider,
   FormControlLabel,
+  IconButton,
+  Paper,
+  TextField,
+  Typography,
 } from '@mui/material';
-import { Delete as DeleteIcon, Add as AddIcon } from '@mui/icons-material';
+import type React from 'react';
 import type { PortfolioEditForm } from '../../../hooks/usePortfolioEditForm';
+import Grid from '../../../mui/Grid';
 import { currentMonthValue, getWorkExperienceDateErrors } from '../../../utils/workExperienceDates';
 
 interface WorkExperienceEditTabProps {

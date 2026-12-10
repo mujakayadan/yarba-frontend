@@ -1,6 +1,7 @@
-import React, { useRef, useState } from 'react';
-import { Avatar, Box, Button, CircularProgress, Typography } from '@mui/material';
 import { Delete as DeleteIcon, PhotoCamera as PhotoCameraIcon } from '@mui/icons-material';
+import { Avatar, Box, Button, CircularProgress, Typography } from '@mui/material';
+import type React from 'react';
+import { useRef, useState } from 'react';
 import { env } from '../../config/env';
 import { pickProfileImage } from '../../platform/nativeFilePicker';
 import { isNativeRuntime } from '../../platform/nativeRuntime';

@@ -1,9 +1,9 @@
-import api from './api';
 import type {
-  AgentTokenCreateRequest,
   AgentTokenCreated,
+  AgentTokenCreateRequest,
   AgentTokenInfo,
 } from '../types/application';
+import api from './api';
 
 export const listAgentTokens = async (): Promise<AgentTokenInfo[]> => {
   const response = await api.get('/auth/agent-tokens');

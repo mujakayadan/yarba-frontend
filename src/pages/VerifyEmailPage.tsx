@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, Container, Link, Paper, TextField, Typography } from '@mui/material';
+import type React from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import BrandedAuthAppBar from '../components/layout/BrandedAuthAppBar';
 import { confirmEmailVerification, requestEmailVerification } from '../services/authService';

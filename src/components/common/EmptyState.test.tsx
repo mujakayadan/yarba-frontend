@@ -1,6 +1,6 @@
+import { Button } from '@mui/material';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { Button } from '@mui/material';
 import { EmptyState } from './EmptyState';
 
 describe('EmptyState', () => {

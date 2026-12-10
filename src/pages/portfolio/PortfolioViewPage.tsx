@@ -1,18 +1,19 @@
-import React, { Suspense, useMemo } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { Box, Typography, Paper, Alert } from '@mui/material';
-import { Edit as EditIcon, Add as AddIcon } from '@mui/icons-material';
-import { ViewPortfolio } from '../../types/portfolioView';
-import { getPortfolioViewSortedData } from '../../utils/portfolioViewSorted';
+import { Add as AddIcon, Edit as EditIcon } from '@mui/icons-material';
+import { Alert, Box, Paper, Typography } from '@mui/material';
+import type React from 'react';
+import { Suspense, useMemo } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { TAB_PANEL_MIN_HEIGHT, TabPanelFallback } from '../../components/common/DeferredTabPanel';
+import { PagePrimaryButton } from '../../components/common/PagePrimaryButton';
+import { PageErrorState, PageLoadingState } from '../../components/common/PageState';
+import { ViewPageHeader } from '../../components/common/ViewPageHeader';
+import { PortfolioTabBar } from '../../components/portfolio/PortfolioTabBar';
+import { PORTFOLIO_VIEW_TABS } from '../../components/portfolio/view/portfolioViewTabs';
 import { useDeferredTabs } from '../../hooks/useDeferredTabs';
 import { usePortfolioById, useUserPortfolio } from '../../hooks/usePortfolio';
-import { TabPanelFallback, TAB_PANEL_MIN_HEIGHT } from '../../components/common/DeferredTabPanel';
-import { PagePrimaryButton } from '../../components/common/PagePrimaryButton';
-import { ViewPageHeader } from '../../components/common/ViewPageHeader';
-import { PageLoadingState, PageErrorState } from '../../components/common/PageState';
-import { PORTFOLIO_VIEW_TABS } from '../../components/portfolio/view/portfolioViewTabs';
-import { PortfolioTabBar } from '../../components/portfolio/PortfolioTabBar';
+import type { ViewPortfolio } from '../../types/portfolioView';
 import { parsePortfolioTabIndex, portfolioTabSearchParam } from '../../utils/portfolioTabUrl';
+import { getPortfolioViewSortedData } from '../../utils/portfolioViewSorted';
 
 const PortfolioViewPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();

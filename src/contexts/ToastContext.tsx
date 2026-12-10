@@ -1,5 +1,6 @@
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import type { AlertProps } from '@mui/material';
+import type React from 'react';
+import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { Toast } from '../components/common/Toast';
 
 export type ToastSeverity = NonNullable<AlertProps['severity']>;

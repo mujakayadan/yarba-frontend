@@ -12,7 +12,12 @@ export const LEGAL_DOCUMENT_BACKEND_TYPES = {
 } as const;
 
 export type LegalDocumentKey =
-  'terms' | 'privacy' | 'acceptable-use' | 'copyright' | 'ai-data-use' | 'site-privacy';
+  | 'terms'
+  | 'privacy'
+  | 'acceptable-use'
+  | 'copyright'
+  | 'ai-data-use'
+  | 'site-privacy';
 
 export interface LegalSection {
   title: string;

@@ -1,71 +1,72 @@
-import Grid from '../../mui/Grid';
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
 import {
-  Box,
-  Typography,
-  Paper,
-  Divider,
-  Button,
-  CircularProgress,
-  Chip,
-  Stack,
+  ArrowBack as ArrowBackIcon,
+  AutoFixHigh as AutoFixHighIcon,
+  EmojiEvents as AwardIcon,
+  Business as BusinessIcon,
+  CalendarToday as CalendarIcon,
+  Close as CloseIcon,
+  Code as CodeIcon,
+  Delete as DeleteIcon,
+  Description as DescriptionIcon,
+  Edit as EditIcon,
+  KeyboardArrowDown as KeyboardArrowDownIcon,
+  KeyboardArrowUp as KeyboardArrowUpIcon,
+  Link as LinkIcon,
+  LocationOn as LocationIcon,
+  PictureAsPdf as PdfIcon,
+  Person as PersonIcon,
+  Refresh as RefreshIcon,
+  School as SchoolIcon,
+  Visibility as VisibilityIcon,
+  Work as WorkIcon,
+} from '@mui/icons-material';
+import {
   Alert,
+  Avatar,
+  Box,
   Breadcrumbs,
-  Link,
-  Tooltip,
+  Button,
+  Card,
+  CardContent,
+  Chip,
+  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
   DialogContentText,
   DialogTitle,
+  Divider,
+  IconButton,
+  Link,
   List,
   ListItem,
   ListItemText,
-  Card,
-  CardContent,
-  Avatar,
-  IconButton,
+  Paper,
+  Stack,
+  Tooltip,
+  Typography,
 } from '@mui/material';
-import {
-  Edit as EditIcon,
-  ArrowBack as ArrowBackIcon,
-  PictureAsPdf as PdfIcon,
-  Delete as DeleteIcon,
-  KeyboardArrowDown as KeyboardArrowDownIcon,
-  KeyboardArrowUp as KeyboardArrowUpIcon,
-  Work as WorkIcon,
-  School as SchoolIcon,
-  Code as CodeIcon,
-  EmojiEvents as AwardIcon,
-  Business as BusinessIcon,
-  Person as PersonIcon,
-  Description as DescriptionIcon,
-  Link as LinkIcon,
-  LocationOn as LocationIcon,
-  CalendarToday as CalendarIcon,
-  Visibility as VisibilityIcon,
-  Close as CloseIcon,
-  Refresh as RefreshIcon,
-  AutoFixHigh as AutoFixHighIcon,
-} from '@mui/icons-material';
-import {
-  getResumeById,
-  getResumePdf,
-  downloadResumePdf,
-  deleteResume,
-  regenerateResumeContent,
-} from '../../services/resumeService';
-import { Resume } from '../../types/models';
+import type React from 'react';
+import { useEffect, useState } from 'react';
+import ReactMarkdown from 'react-markdown';
+import { useNavigate, useParams } from 'react-router-dom';
 import { PdfPreviewDialog } from '../../components/common';
 import { useCompactDialogProps } from '../../components/common/useCompactDialog';
 import { useToast } from '../../contexts/ToastContext';
 import { usePdfPreview } from '../../hooks/usePdfPreview';
-import { exportPdfBlob, pdfExportActionLabel, resolvePdfBlob } from '../../utils/pdfDownload';
-import { safeExternalHref } from '../../utils/openUrl';
 import { resumeKeys } from '../../lib/queryKeys';
+import Grid from '../../mui/Grid';
 import { queryClient } from '../../providers/QueryProvider';
-import ReactMarkdown from 'react-markdown';
+import {
+  deleteResume,
+  downloadResumePdf,
+  getResumeById,
+  getResumePdf,
+  regenerateResumeContent,
+} from '../../services/resumeService';
+import type { Resume } from '../../types/models';
+import { safeExternalHref } from '../../utils/openUrl';
+import { exportPdfBlob, pdfExportActionLabel, resolvePdfBlob } from '../../utils/pdfDownload';
 
 const ViewResumePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -445,7 +446,7 @@ const ViewResumePage: React.FC = () => {
 
   const renderCareerSummary = (data: any) => {
     // Career summary can be a nested JSON string
-    let summary;
+    let summary: any = {};
     try {
       if (typeof data === 'string') {
         summary = JSON.parse(data);
@@ -578,7 +579,7 @@ const ViewResumePage: React.FC = () => {
 
   const renderSkills = (data: any) => {
     // Skills can be a nested JSON string
-    let skills;
+    let skills: any = [];
     try {
       if (typeof data === 'string') {
         const parsed = JSON.parse(data);
@@ -650,7 +651,7 @@ const ViewResumePage: React.FC = () => {
 
   const renderWorkExperience = (data: any) => {
     // Work experience can be a nested JSON string
-    let experiences;
+    let experiences: any = [];
     try {
       if (typeof data === 'string') {
         const parsed = JSON.parse(data);
@@ -784,7 +785,7 @@ const ViewResumePage: React.FC = () => {
 
   const renderEducation = (data: any) => {
     // Education can be a nested JSON string
-    let education;
+    let education: any = [];
     try {
       if (typeof data === 'string') {
         const parsed = JSON.parse(data);

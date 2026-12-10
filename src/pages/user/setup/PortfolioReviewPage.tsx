@@ -1,42 +1,43 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import {
-  Button,
-  Container,
-  Typography,
-  Box,
-  CircularProgress,
-  Alert,
-  Paper,
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
-  Divider,
-  Chip,
-  List,
-  ListItem,
-  ListItemText,
-} from '@mui/material';
+import CodeIcon from '@mui/icons-material/Code';
+import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import SchoolIcon from '@mui/icons-material/School';
 import WorkIcon from '@mui/icons-material/Work';
-import CodeIcon from '@mui/icons-material/Code';
-import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
-import { useAuth } from '../../../contexts/AuthContext';
-import { sortByDateDesc } from '../../../utils/dateSort';
-import type { ParsedPortfolioData } from '../../../types/portfolio';
-import { createPortfolioFromParsedData } from '../../../services/portfolioService';
-import { extractApiErrorMessage } from '../../../utils/apiErrors';
-import { safeExternalHref } from '../../../utils/openUrl';
 import {
-  clearParsedPortfolioDraft,
-  readParsedPortfolioDraft,
-} from '../../../utils/onboardingDraft';
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
+  Alert,
+  Box,
+  Button,
+  Chip,
+  CircularProgress,
+  Container,
+  Divider,
+  List,
+  ListItem,
+  ListItemText,
+  Paper,
+  Typography,
+} from '@mui/material';
+import type React from 'react';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   SetupStepHeader,
   setupActionBarSx,
   setupPageContainerSx,
 } from '../../../components/user/setup/SetupStepHeader';
+import { useAuth } from '../../../contexts/AuthContext';
+import { createPortfolioFromParsedData } from '../../../services/portfolioService';
+import type { ParsedPortfolioData } from '../../../types/portfolio';
+import { extractApiErrorMessage } from '../../../utils/apiErrors';
+import { sortByDateDesc } from '../../../utils/dateSort';
+import {
+  clearParsedPortfolioDraft,
+  readParsedPortfolioDraft,
+} from '../../../utils/onboardingDraft';
+import { safeExternalHref } from '../../../utils/openUrl';
 
 const PortfolioReviewPage: React.FC = () => {
   const navigate = useNavigate();

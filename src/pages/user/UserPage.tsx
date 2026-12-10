@@ -1,31 +1,32 @@
-import Grid from '../../mui/Grid';
-import React, { useState } from 'react';
 import {
-  Box,
-  Typography,
-  Paper,
-  TextField,
-  Button,
-  Divider,
-  Alert,
-  CircularProgress,
-  Stack,
-  IconButton,
-  InputAdornment,
-} from '@mui/material';
-import {
-  Visibility,
-  VisibilityOff,
+  DeleteForever,
   Key as KeyIcon,
   Save as SaveIcon,
   VpnKey as TokenIcon,
-  DeleteForever,
+  Visibility,
+  VisibilityOff,
 } from '@mui/icons-material';
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  Divider,
+  IconButton,
+  InputAdornment,
+  Paper,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material';
+import type React from 'react';
+import { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
+import { ViewPageHeader } from '../../components/common/ViewPageHeader';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
+import Grid from '../../mui/Grid';
 import { changePassword } from '../../services/authService';
-import { ViewPageHeader } from '../../components/common/ViewPageHeader';
 import { extractApiErrorMessage } from '../../utils/apiErrors';
 import { NATIVE_PASSWORD_POLICY_MESSAGE, validateNativePassword } from '../../utils/passwordPolicy';
 

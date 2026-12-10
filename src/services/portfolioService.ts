@@ -1,7 +1,7 @@
-import api from './api';
 import { isDev } from '../config/env';
-import { Portfolio } from '../types/models';
-import { ParsedPortfolioData } from '../types/portfolio';
+import type { Portfolio } from '../types/models';
+import type { ParsedPortfolioData } from '../types/portfolio';
+import api from './api';
 
 // Get user's portfolio
 export const getUserPortfolio = async (): Promise<Portfolio> => {

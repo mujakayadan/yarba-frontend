@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
+import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
+import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import {
   Alert,
   Box,
@@ -11,14 +13,13 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
-import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
-import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
+import type React from 'react';
+import { useEffect, useState } from 'react';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
-import Grid from '../mui/Grid';
-import BrandedAuthAppBar from '../components/layout/BrandedAuthAppBar';
 import AccountRecoveryHelp from '../components/auth/AccountRecoveryHelp';
+import BrandedAuthAppBar from '../components/layout/BrandedAuthAppBar';
 import { ACCOUNT_RECOVERY_TEXT } from '../content/accountRecovery';
+import Grid from '../mui/Grid';
 import { resetPassword } from '../services/authService';
 import { AUTH_ERROR_MESSAGES, extractApiErrorMessage } from '../utils/apiErrors';
 import { NATIVE_PASSWORD_POLICY_MESSAGE, validateNativePassword } from '../utils/passwordPolicy';

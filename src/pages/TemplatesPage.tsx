@@ -1,24 +1,25 @@
-import React, { useState, useMemo } from 'react';
 import {
+  Mail as CoverLetterIcon,
+  Code as PreambleIcon,
+  Description as ResumeIcon,
+} from '@mui/icons-material';
+import {
+  Alert,
   Box,
-  Typography,
-  Tabs,
-  Tab,
-  Paper,
+  Button,
   Card,
   CardContent,
   CardMedia,
-  Stack,
-  Divider,
-  Button,
   CircularProgress,
-  Alert,
+  Divider,
+  Paper,
+  Stack,
+  Tab,
+  Tabs,
+  Typography,
 } from '@mui/material';
-import {
-  Description as ResumeIcon,
-  Mail as CoverLetterIcon,
-  Code as PreambleIcon,
-} from '@mui/icons-material';
+import type React from 'react';
+import { useMemo, useState } from 'react';
 import { useCoverLetterTemplates, usePreambles, useResumeTemplates } from '../hooks/useTemplates';
 import { Preamble, TexHeader } from '../types/models';
 

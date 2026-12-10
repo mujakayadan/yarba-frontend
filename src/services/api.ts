@@ -1,4 +1,9 @@
-import axios, { AxiosError, AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
+import axios, {
+  type AxiosError,
+  type AxiosInstance,
+  type AxiosResponse,
+  type InternalAxiosRequestConfig,
+} from 'axios';
 import { env } from '../config/env';
 import { getToken, removeToken } from '../utils/auth';
 import { emitUnauthorized } from '../utils/authEvents';

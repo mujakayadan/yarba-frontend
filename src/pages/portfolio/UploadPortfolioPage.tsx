@@ -1,10 +1,11 @@
-import React, { useState, useCallback } from 'react';
-import { parsePortfolioDocument } from '../../services/portfolioService';
-import { ParsedPortfolioData } from '../../types/portfolio';
+import { Alert, Box, Button, CircularProgress, Paper, Stack, Typography } from '@mui/material';
+import type React from 'react';
+import { useCallback, useState } from 'react';
 import { ParsedPortfolioDisplay } from '../../components/portfolio/parsed_data_display';
-import { Button, Box, CircularProgress, Alert, Paper, Typography, Stack } from '@mui/material';
 import { pickPortfolioDocument } from '../../platform/nativeFilePicker';
 import { isNativeRuntime } from '../../platform/nativeRuntime';
+import { parsePortfolioDocument } from '../../services/portfolioService';
+import type { ParsedPortfolioData } from '../../types/portfolio';
 import { extractApiErrorMessage } from '../../utils/apiErrors';
 import { validateDocumentFile } from '../../utils/uploadFiles';
 

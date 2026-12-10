@@ -3,7 +3,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { portfolioKeys } from '../lib/queryKeys';
 import { queryClient } from '../providers/QueryProvider';
 import { getPortfolioById, getUserPortfolio } from '../services/portfolioService';
-import { Portfolio } from '../types/models';
+import type { Portfolio } from '../types/models';
 
 const PORTFOLIO_STALE_TIME = 2 * 60 * 1000;
 
