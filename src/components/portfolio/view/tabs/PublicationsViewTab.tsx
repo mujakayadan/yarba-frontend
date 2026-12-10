@@ -2,6 +2,7 @@ import Grid from '../../../../mui/Grid';
 import React from 'react';
 import { Box, Typography, Paper, Divider } from '@mui/material';
 import type { PortfolioViewTabProps } from '../../../../types/portfolioView';
+import { safeExternalHref } from '../../../../utils/openUrl';
 
 export const PublicationsViewTab: React.FC<PortfolioViewTabProps> = ({ sorted }) => {
   const { sortedPublications } = sorted;
@@ -112,7 +113,7 @@ export const PublicationsViewTab: React.FC<PortfolioViewTabProps> = ({ sorted })
                 {/* Link/URL if available */}
                 {(pub.link || pub.url) &&
                   (() => {
-                    const url = pub.link || pub.url;
+                    const url = safeExternalHref(pub.link || pub.url);
                     if (!url) return null;
 
                     return (

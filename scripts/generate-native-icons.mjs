@@ -117,3 +117,7 @@ writePng('ios/App/App/Assets.xcassets/Splash.imageset/splash-2732x2732.png', ios
 writePng('ios/App/App/Assets.xcassets/Splash.imageset/splash-2732x2732-1.png', iosSplash);
 writePng('ios/App/App/Assets.xcassets/Splash.imageset/splash-2732x2732-2.png', iosSplash);
 writePng('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', renderLogo(1024));
+
+writePng('public/icon-192.png', renderLogo(192));
+writePng('public/icon-512.png', renderLogo(512));
+writePng('public/apple-touch-icon.png', renderLogo(180));

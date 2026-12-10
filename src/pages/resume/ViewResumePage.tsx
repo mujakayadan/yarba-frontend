@@ -62,9 +62,11 @@ import { useCompactDialogProps } from '../../components/common/useCompactDialog'
 import { useToast } from '../../contexts/ToastContext';
 import { usePdfPreview } from '../../hooks/usePdfPreview';
 import { exportPdfBlob, pdfExportActionLabel, resolvePdfBlob } from '../../utils/pdfDownload';
+import { safeExternalHref } from '../../utils/openUrl';
+import { resumeKeys } from '../../lib/queryKeys';
+import { queryClient } from '../../providers/QueryProvider';
 import ReactMarkdown from 'react-markdown';
 
-// Set up the worker for PDF.js
 const ViewResumePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -194,6 +196,8 @@ const ViewResumePage: React.FC = () => {
     setDeletingResume(true);
     try {
       await deleteResume(id);
+      queryClient.removeQueries({ queryKey: resumeKeys.detail(id) });
+      await queryClient.invalidateQueries({ queryKey: resumeKeys.all });
       navigate('/resumes');
     } catch (err: any) {
       console.error('Failed to delete resume:', err);
@@ -230,6 +234,8 @@ const ViewResumePage: React.FC = () => {
     try {
       const updatedResume = await regenerateResumeContent(id, true);
       setResume(updatedResume);
+      queryClient.setQueryData(resumeKeys.detail(id), updatedResume);
+      await queryClient.invalidateQueries({ queryKey: resumeKeys.all });
       showSuccess('Resume content regenerated successfully!');
     } catch (err: any) {
       console.error('Failed to regenerate content:', err);
@@ -248,11 +254,6 @@ const ViewResumePage: React.FC = () => {
 
       setGenerationErrorMessage(regenerationErrorMsg);
       setGenerationErrorDialogOpen(true);
-      // Keep existing toast for partial success/alternative error display if not a PDF issue handled by dialog
-      // setError(err.message || 'Failed to regenerate content');
-      // setToastMessage('Failed to regenerate content. Please try again.');
-      // setToastSeverity('error');
-      // setToastOpen(true);
     } finally {
       setRegeneratingContent(false);
     }
@@ -371,13 +372,21 @@ const ViewResumePage: React.FC = () => {
                   Website
                 </Typography>
                 <Typography variant="body2">
-                  <Link href={info.website} target="_blank" rel="noopener noreferrer">
-                    {info.website}
-                  </Link>
+                  {safeExternalHref(info.website) ? (
+                    <Link
+                      href={safeExternalHref(info.website)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {info.website}
+                    </Link>
+                  ) : (
+                    info.website
+                  )}
                 </Typography>
               </Box>
             )}
-            {(info.linkedin || info.github) && (
+            {(safeExternalHref(info.linkedin) || safeExternalHref(info.github)) && (
               <Box>
                 <Typography
                   variant="subtitle2"
@@ -388,23 +397,25 @@ const ViewResumePage: React.FC = () => {
                   Profiles
                 </Typography>
                 <Stack direction="row" spacing={1}>
-                  {info.linkedin && (
+                  {safeExternalHref(info.linkedin) && (
                     <Chip
                       size="small"
                       label="LinkedIn"
                       component="a"
-                      href={info.linkedin}
+                      href={safeExternalHref(info.linkedin)}
                       target="_blank"
+                      rel="noopener noreferrer"
                       clickable
                     />
                   )}
-                  {info.github && (
+                  {safeExternalHref(info.github) && (
                     <Chip
                       size="small"
                       label="GitHub"
                       component="a"
-                      href={info.github}
+                      href={safeExternalHref(info.github)}
                       target="_blank"
+                      rel="noopener noreferrer"
                       clickable
                     />
                   )}
@@ -947,18 +958,12 @@ const ViewResumePage: React.FC = () => {
                       >
                         {project.name}
                       </Typography>
-                      {projectLink && (
-                        <Tooltip
-                          title={projectLink.startsWith('http') ? 'View Project' : projectLink}
-                        >
+                      {safeExternalHref(projectLink) && (
+                        <Tooltip title="View Project">
                           <IconButton
                             size="small"
                             component="a"
-                            href={
-                              projectLink.startsWith('http')
-                                ? projectLink
-                                : `https://${projectLink}`
-                            }
+                            href={safeExternalHref(projectLink)}
                             target="_blank"
                             rel="noopener noreferrer"
                             sx={{ ml: 1 }}
@@ -1094,9 +1099,9 @@ const ViewResumePage: React.FC = () => {
                       })}
                     </Typography>
                   </Box>
-                  {cert.url && (
+                  {safeExternalHref(cert.url) && (
                     <Link
-                      href={cert.url}
+                      href={safeExternalHref(cert.url)}
                       target="_blank"
                       rel="noopener noreferrer"
                       sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5 }}
@@ -1291,12 +1296,13 @@ const ViewResumePage: React.FC = () => {
               primary={
                 <Typography variant="subtitle2">
                   {pub.title || pub.name}
-                  {(pub.url || pub.link) && (
+                  {safeExternalHref(pub.url || pub.link) && (
                     <IconButton
                       size="small"
                       component="a"
-                      href={pub.url || pub.link}
+                      href={safeExternalHref(pub.url || pub.link)}
                       target="_blank"
+                      rel="noopener noreferrer"
                       sx={{ ml: 1 }}
                     >
                       <LinkIcon
@@ -1662,9 +1668,17 @@ const ViewResumePage: React.FC = () => {
               >
                 Job Description URL
               </Typography>
-              <Link href={resume.job_description_url} target="_blank" rel="noopener noreferrer">
-                {resume.job_description_url}
-              </Link>
+              {safeExternalHref(resume.job_description_url) ? (
+                <Link
+                  href={safeExternalHref(resume.job_description_url)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {resume.job_description_url}
+                </Link>
+              ) : (
+                <Typography variant="body2">{resume.job_description_url}</Typography>
+              )}
             </Box>
           )}
 

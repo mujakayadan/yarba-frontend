@@ -4,7 +4,8 @@ import { Box, CircularProgress } from '@mui/material';
 import { ProtectedRoute } from '../components/common/ProtectedRoute';
 import MainLayout from '../components/layout/MainLayout';
 import { useAuth } from '../contexts/AuthContext';
-import SettingsPage from '../pages/settings/SettingsPage';
+
+const SettingsPage = lazy(() => import('../pages/settings/SettingsPage'));
 
 const PortfolioEditLegacyRedirect = () => {
   const { search } = useLocation();

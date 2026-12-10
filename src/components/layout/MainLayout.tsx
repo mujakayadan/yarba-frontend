@@ -19,6 +19,7 @@ import {
   Menu,
   MenuItem,
   Button,
+  Alert,
 } from '@mui/material';
 import {
   Menu as MenuIcon,
@@ -38,7 +39,7 @@ import { alpha } from '@mui/material/styles';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAppearance } from '../../contexts/AppearanceContext';
 import { Link as RouterLink, Outlet, useLocation } from 'react-router-dom';
-import { env } from '../../config/env';
+import { env, isDev, isNonLocalDevApiUrl } from '../../config/env';
 import { useUserProfile } from '../../hooks/useUserProfile';
 import { useKeyboardInset } from '../../hooks/useKeyboardInset';
 import { DISPLAY_FONT_FAMILY } from '../../theme/fonts';
@@ -84,11 +85,12 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, hideDrawer = false })
   const drawerNavItemSx = getDrawerNavItemSx(navVariant);
   const drawerNavLabelSx = getDrawerNavLabelSx(navVariant);
   const [drawerOpen, setDrawerOpen] = useState(!isMobile && !hideDrawer);
-  const { data: profile } = useUserProfile();
-  const [imageVersion, setImageVersion] = useState<number>(Date.now());
+  const { data: profile, dataUpdatedAt } = useUserProfile();
+  const [imageVersion, setImageVersion] = useState<number>(() => Date.now());
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
   const [imageError, setImageError] = useState(false);
+  const showNonLocalApiWarning = isNonLocalDevApiUrl(env.apiUrl, isDev);
   useKeyboardInset();
 
   useEffect(() => {
@@ -100,17 +102,9 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, hideDrawer = false })
   useEffect(() => {
     if (profile?.profile_picture_key) {
       setImageError(false);
-      setImageVersion(Date.now());
+      setImageVersion(dataUpdatedAt || Date.now());
     }
-  }, [profile?.profile_picture_key]);
-
-  useEffect(() => {
-    const refreshInterval = setInterval(() => {
-      setImageVersion(Date.now());
-    }, 60000);
-
-    return () => clearInterval(refreshInterval);
-  }, []);
+  }, [profile?.profile_picture_key, dataUpdatedAt]);
 
   const toggleDrawer = () => {
     if (!hideDrawer) {
@@ -567,7 +561,15 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, hideDrawer = false })
           pb: 'var(--keyboard-inset, 0px)',
         }}
       >
-        <Box sx={{ flexGrow: 1 }}>{children ?? <Outlet />}</Box>
+        <Box sx={{ flexGrow: 1 }}>
+          {showNonLocalApiWarning && (
+            <Alert severity="warning" sx={{ borderRadius: 0 }}>
+              Development mode is targeting a non-local API ({env.apiUrl}). Changes may affect live
+              data.
+            </Alert>
+          )}
+          {children ?? <Outlet />}
+        </Box>
         <Footer />
       </Box>
 

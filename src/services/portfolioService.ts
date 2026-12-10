@@ -31,7 +31,9 @@ export const getPortfolioByProfileId = async (profileId: string): Promise<Portfo
 };
 
 // Create a new portfolio
-export const createPortfolio = async (data: { profile_id?: string }): Promise<Portfolio> => {
+export const createPortfolio = async (
+  data: { profile_id?: string; portfolio_name?: string } & Record<string, unknown>
+): Promise<Portfolio> => {
   const response = await api.post('/portfolios/', data);
   return response.data;
 };

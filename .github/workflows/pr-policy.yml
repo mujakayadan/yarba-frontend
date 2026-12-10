@@ -1,0 +1,65 @@
+name: pr-policy
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  pr-policy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enforce PR policy
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          set -euo pipefail
+
+          is_promotion_branch=false
+          case "$HEAD_REF" in
+            dev|qa|staging)
+              is_promotion_branch=true
+              ;;
+          esac
+
+          is_dependabot=false
+          if [[ "$HEAD_REF" == dependabot/* ]]; then
+            is_dependabot=true
+          fi
+
+          if [[ "$BASE_REF" == "main" ]]; then
+            if [[ "$is_promotion_branch" != "true" && "$is_dependabot" != "true" ]]; then
+              echo "::error::PRs into main must come from dev, qa, staging, or dependabot/* (got '$HEAD_REF')."
+              exit 1
+            fi
+          fi
+
+          if [[ "$is_dependabot" == "true" ]]; then
+            exit 0
+          fi
+
+          if [[ "$is_promotion_branch" != "true" ]]; then
+            branch_regex='^([a-z0-9-]+)/(feat|fix|chore|docs|refactor|test|ci|build|perf|style|revert)/([a-z0-9]+(-[a-z0-9]+)*)$'
+            if [[ ! "$HEAD_REF" =~ $branch_regex ]]; then
+              echo "::error::Branch '$HEAD_REF' must match <github-user>/<type>/<kebab-name>."
+              exit 1
+            fi
+
+            branch_user="${BASH_REMATCH[1]}"
+            expected_user="${PR_AUTHOR,,}"
+            if [[ "$branch_user" != "$expected_user" ]]; then
+              echo "::error::Branch owner '$branch_user' must match PR author '$expected_user'."
+              exit 1
+            fi
+          fi
+
+          title_regex='^(feat|fix|chore|docs|refactor|test|ci|build|perf|style|revert)(\([a-z0-9._/-]+\))?!?: .+$'
+          if [[ ! "$PR_TITLE" =~ $title_regex ]]; then
+            echo "::error::PR title '$PR_TITLE' must follow Conventional Commits (e.g. 'feat(scope): summary')."
+            exit 1
+          fi

@@ -56,5 +56,23 @@ export const env = {
   },
 } as const;
 
+const LOCAL_DEV_HOSTNAMES = new Set(['localhost', '127.0.0.1', '::1', '[::1]', '10.0.2.2']);
+
+export const isNonLocalDevApiUrl = (
+  rawUrl: string | undefined,
+  dev: boolean = import.meta.env.DEV
+): boolean => {
+  if (!dev || !rawUrl) {
+    return false;
+  }
+
+  try {
+    const parsed = new URL(rawUrl);
+    return !LOCAL_DEV_HOSTNAMES.has(parsed.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+};
+
 export const isDev = import.meta.env.DEV;
 export const isProd = import.meta.env.PROD;

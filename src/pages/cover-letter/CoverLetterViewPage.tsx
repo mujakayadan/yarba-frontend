@@ -31,7 +31,7 @@ import {
 } from '@mui/icons-material';
 import {
   downloadCoverLetterPdf,
-  getCoverLetterPdf,
+  generateCoverLetterPdf,
   deleteCoverLetter,
 } from '../../services/coverLetterService';
 import { CoverLetter } from '../../types/models';
@@ -44,6 +44,7 @@ import { useResume } from '../../hooks/useResume';
 import { coverLetterKeys } from '../../lib/queryKeys';
 import { queryClient } from '../../providers/QueryProvider';
 import { exportPdfBlob, pdfExportActionLabel, resolvePdfBlob } from '../../utils/pdfDownload';
+import { safeExternalHref } from '../../utils/openUrl';
 
 const CoverLetterViewPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -146,7 +147,7 @@ const CoverLetterViewPage: React.FC = () => {
 
     setGeneratingPdf(true);
     try {
-      const blob = await resolvePdfBlob(await getCoverLetterPdf(id), () =>
+      const blob = await resolvePdfBlob(await generateCoverLetterPdf(id), () =>
         downloadCoverLetterPdf(id)
       );
       pdfPreview.openPreviewFromBlob(blob);
@@ -163,7 +164,9 @@ const CoverLetterViewPage: React.FC = () => {
 
     setGeneratingPdf(true);
     try {
-      const blob = await downloadCoverLetterPdf(id);
+      const blob = coverLetter.has_pdf
+        ? await downloadCoverLetterPdf(id)
+        : await resolvePdfBlob(await generateCoverLetterPdf(id), () => downloadCoverLetterPdf(id));
       const filename = coverLetterTitle ? `${coverLetterTitle}.pdf` : `cover-letter-${id}.pdf`;
       await exportPdfBlob(blob, filename);
     } catch (err: any) {
@@ -449,48 +452,69 @@ const CoverLetterViewPage: React.FC = () => {
                       `${profileData.personal_information.email}`}
                     {profileData.personal_information.phone &&
                       ` | ${profileData.personal_information.phone}`}
-                    {profileData.personal_information.website && (
-                      <>
-                        {' '}
-                        |{' '}
-                        <MuiLink
-                          href={profileData.personal_information.website}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          color="inherit"
-                        >
-                          Website
-                        </MuiLink>
-                      </>
-                    )}
-                    {profileData.personal_information.linkedin && (
-                      <>
-                        {' '}
-                        |{' '}
-                        <MuiLink
-                          href={profileData.personal_information.linkedin}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          color="inherit"
-                        >
-                          LinkedIn
-                        </MuiLink>
-                      </>
-                    )}
-                    {profileData.personal_information.github && (
-                      <>
-                        {' '}
-                        |{' '}
-                        <MuiLink
-                          href={profileData.personal_information.github}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          color="inherit"
-                        >
-                          GitHub
-                        </MuiLink>
-                      </>
-                    )}
+                    {(() => {
+                      const safeWebsiteHref = safeExternalHref(
+                        profileData.personal_information.website
+                      );
+                      return (
+                        safeWebsiteHref && (
+                          <>
+                            {' '}
+                            |{' '}
+                            <MuiLink
+                              href={safeWebsiteHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              color="inherit"
+                            >
+                              Website
+                            </MuiLink>
+                          </>
+                        )
+                      );
+                    })()}
+                    {(() => {
+                      const safeLinkedinHref = safeExternalHref(
+                        profileData.personal_information.linkedin
+                      );
+                      return (
+                        safeLinkedinHref && (
+                          <>
+                            {' '}
+                            |{' '}
+                            <MuiLink
+                              href={safeLinkedinHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              color="inherit"
+                            >
+                              LinkedIn
+                            </MuiLink>
+                          </>
+                        )
+                      );
+                    })()}
+                    {(() => {
+                      const safeGithubHref = safeExternalHref(
+                        profileData.personal_information.github
+                      );
+                      return (
+                        safeGithubHref && (
+                          <>
+                            {' '}
+                            |{' '}
+                            <MuiLink
+                              href={safeGithubHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              color="inherit"
+                            >
+                              GitHub
+                            </MuiLink>
+                          </>
+                        )
+                      );
+                    })()}
                   </Typography>
                 </Box>
               ) : (

@@ -18,7 +18,13 @@ vi.mock('@capacitor/app-launcher', () => ({
   AppLauncher: { openUrl: mocks.openAppUrl },
 }));
 
-import { classifyUrl, openUrl, resolvePostAuthPath, toInAppPath } from './openUrl';
+import {
+  classifyUrl,
+  openUrl,
+  resolvePostAuthPath,
+  safeExternalHref,
+  toInAppPath,
+} from './openUrl';
 
 describe('openUrl', () => {
   const origin = 'https://localhost';
@@ -85,5 +91,20 @@ describe('openUrl', () => {
     expect(mocks.openBrowser).toHaveBeenCalledWith({ url: 'https://jobs.example.com/role' });
     expect(mocks.openAppUrl).toHaveBeenCalledWith({ url: 'mailto:admin@yarba.app' });
     expect(toInAppPath(classifyUrl('https://jobs.example.com/role', origin))).toBeNull();
+  });
+
+  it('allows only http, https, and mailto in safeExternalHref', () => {
+    expect(safeExternalHref('https://example.com/path?a=1')).toBe('https://example.com/path?a=1');
+    expect(safeExternalHref('  http://example.com  ')).toBe('http://example.com/');
+    expect(safeExternalHref('mailto:admin@yarba.app')).toBe('mailto:admin@yarba.app');
+
+    expect(safeExternalHref('javascript:alert(1)')).toBeUndefined();
+    expect(safeExternalHref('data:text/html,<script>alert(1)</script>')).toBeUndefined();
+    expect(safeExternalHref('vbscript:msgbox(1)')).toBeUndefined();
+    expect(safeExternalHref('/relative/path')).toBeUndefined();
+    expect(safeExternalHref('//evil.example/path')).toBeUndefined();
+    expect(safeExternalHref('')).toBeUndefined();
+    expect(safeExternalHref(null)).toBeUndefined();
+    expect(safeExternalHref(undefined)).toBeUndefined();
   });
 });

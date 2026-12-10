@@ -36,6 +36,8 @@ import {
 } from '@mui/icons-material';
 import { useCompactDialogProps } from '../../components/common/useCompactDialog';
 import { touchTargetSx } from '../../theme/mobileUi';
+import { coverLetterKeys } from '../../lib/queryKeys';
+import { queryClient } from '../../providers/QueryProvider';
 
 const CoverLetterNewPage: React.FC = () => {
   const navigate = useNavigate();
@@ -120,6 +122,8 @@ const CoverLetterNewPage: React.FC = () => {
       };
 
       const newCoverLetter = await createCoverLetter(coverLetterData);
+      queryClient.setQueryData(coverLetterKeys.detail(newCoverLetter.id), newCoverLetter);
+      await queryClient.invalidateQueries({ queryKey: coverLetterKeys.all });
 
       // Navigate to the cover letter view page
       navigate(`/cover-letters/${newCoverLetter.id}`);

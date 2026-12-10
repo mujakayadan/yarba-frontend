@@ -20,11 +20,10 @@ import {
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { getResumeById } from '../services/resumeService';
 import { Resume, CoverLetter } from '../types/models';
 import { useUserProfile } from '../hooks/useUserProfile';
 import { useUserPortfolio } from '../hooks/usePortfolio';
-import { useResumes } from '../hooks/useResumes';
+import { useResumes, useResumesForSelection } from '../hooks/useResumes';
 import { useCoverLetters } from '../hooks/useCoverLetters';
 import { EmptyState } from '../components/common/EmptyState';
 import { GettingStartedCard } from '../components/dashboard/GettingStartedCard';
@@ -41,7 +40,6 @@ const DashboardPage: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
-  const [resumeTitles, setResumeTitles] = useState<Record<string, string>>({});
 
   const { data: profile } = useUserProfile();
   const { data: portfolio, isError: portfolioError } = useUserPortfolio();
@@ -50,6 +48,7 @@ const DashboardPage: React.FC = () => {
     isLoading: resumesLoading,
     isError: resumesError,
   } = useResumes({ skip: 0, limit: 10, sort_by: 'updated_desc' });
+  const { data: resumesSelectionData } = useResumesForSelection();
   const {
     data: coverLettersData,
     isLoading: coverLettersLoading,
@@ -64,36 +63,16 @@ const DashboardPage: React.FC = () => {
     }
   }, [resumesError, coverLettersError]);
 
-  useEffect(() => {
-    const items = coverLettersData?.items ?? [];
-    const resumeIds = Array.from(new Set(items.map((cl) => cl.resume_id)));
-    const fromList: Record<string, string> = {};
-    resumesData?.items.forEach((r) => {
-      fromList[r.id] = r.title;
-    });
-
-    const missingIds = resumeIds.filter((id) => !fromList[id]);
-    if (missingIds.length === 0) {
-      setResumeTitles(fromList);
-      return;
+  const resumeTitles = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const resume of resumesSelectionData?.resumes ?? []) {
+      map[resume.id] = resume.resume_name;
     }
-
-    const loadMissing = async () => {
-      const map = { ...fromList };
-      await Promise.all(
-        missingIds.map(async (resumeId) => {
-          try {
-            const resume = await getResumeById(resumeId);
-            map[resumeId] = resume.title;
-          } catch {
-            // resume may have been deleted
-          }
-        })
-      );
-      setResumeTitles(map);
-    };
-    loadMissing();
-  }, [coverLettersData?.items, resumesData?.items]);
+    for (const resume of resumesData?.items ?? []) {
+      map[resume.id] = resume.title;
+    }
+    return map;
+  }, [resumesSelectionData?.resumes, resumesData?.items]);
 
   const resumeCount = resumesData?.total ?? 0;
   const coverLetterCount = coverLettersData?.total ?? 0;

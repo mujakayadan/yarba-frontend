@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   getStatus: vi.fn(),
+  isAuthenticated: true,
   isOfflineMode: false,
   setupRoute: null as string | null,
   refreshConnectivity: vi.fn(),
@@ -12,7 +13,9 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../../contexts/AuthContext', () => ({
   useAuth: () => ({
-    isAuthenticated: true,
+    get isAuthenticated() {
+      return mocks.isAuthenticated;
+    },
     loading: false,
     get isOfflineMode() {
       return mocks.isOfflineMode;
@@ -52,6 +55,7 @@ const renderProtectedRoute = (path = '/dashboard') => {
 describe('ProtectedRoute legal acceptance', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.isAuthenticated = true;
     mocks.isOfflineMode = false;
     mocks.setupRoute = null;
   });
@@ -106,5 +110,16 @@ describe('ProtectedRoute legal acceptance', () => {
     screen.getByRole('button', { name: 'Try again' }).click();
 
     expect(mocks.refreshConnectivity).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the offline alert and actions when unauthenticated offline', () => {
+    mocks.isAuthenticated = false;
+    mocks.isOfflineMode = true;
+
+    renderProtectedRoute();
+
+    expect(screen.getByText('Authentication Required')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
   });
 });

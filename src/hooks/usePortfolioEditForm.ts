@@ -78,6 +78,38 @@ export const usePortfolioEditForm = () => {
     setCertifications(form.certifications);
   }, []);
 
+  const syncSavedTabState = useCallback((savedTab: number, updatedPortfolio: Portfolio) => {
+    const mapped = mapPortfolioToEditForm(updatedPortfolio);
+    switch (savedTab) {
+      case 0:
+        setCareerSummary(mapped.careerSummary);
+        break;
+      case 1:
+        setSkills(mapped.skills);
+        break;
+      case 2:
+        setWorkExperience(mapped.workExperience);
+        break;
+      case 3:
+        setEducation(mapped.education);
+        break;
+      case 4:
+        setProjects(mapped.projects);
+        break;
+      case 5:
+        setCertifications(mapped.certifications);
+        break;
+      case 6:
+        setAwards(mapped.awards);
+        break;
+      case 7:
+        setPublications(mapped.publications);
+        break;
+      default:
+        break;
+    }
+  }, []);
+
   useEffect(() => {
     if (portfolio && !formSeeded) {
       applyFormState(portfolio);
@@ -94,31 +126,30 @@ export const usePortfolioEditForm = () => {
   }, [isError, queryError]);
 
   const handleAddSkill = () => {
-    if (!newSkill.trim()) {
+    const trimmed = newSkill.trim();
+    if (!trimmed) {
       return;
     }
 
-    setSkills((prevSkills) => {
-      const updatedSkills = [...prevSkills];
-      const category = updatedSkills[selectedCategoryIndex];
-      if (category && !category.skills.includes(newSkill.trim())) {
-        category.skills = [...category.skills, newSkill.trim()];
-      }
-      return updatedSkills;
-    });
+    setSkills((prevSkills) =>
+      prevSkills.map((category, index) =>
+        index === selectedCategoryIndex && !category.skills.includes(trimmed)
+          ? { ...category, skills: [...category.skills, trimmed] }
+          : category
+      )
+    );
 
     setNewSkill('');
   };
 
   const handleDeleteSkill = (categoryIndex: number, skillIndex: number) => {
-    setSkills((prevSkills) => {
-      const updatedSkills = [...prevSkills];
-      const category = updatedSkills[categoryIndex];
-      if (category) {
-        category.skills = category.skills.filter((_, index) => index !== skillIndex);
-      }
-      return updatedSkills;
-    });
+    setSkills((prevSkills) =>
+      prevSkills.map((category, index) =>
+        index === categoryIndex
+          ? { ...category, skills: category.skills.filter((_, index) => index !== skillIndex) }
+          : category
+      )
+    );
   };
 
   const handleAddCategory = () => {
@@ -223,7 +254,7 @@ export const usePortfolioEditForm = () => {
       }
 
       if (updated) {
-        applyFormState(updated);
+        syncSavedTabState(tabValue, updated);
       }
     } catch (err: unknown) {
       console.error('Failed to update portfolio:', err);

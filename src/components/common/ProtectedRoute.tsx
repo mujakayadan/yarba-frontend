@@ -1,9 +1,9 @@
 import React from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Link as RouterLink, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import CircularProgress from '@mui/material/CircularProgress';
 import Box from '@mui/material/Box';
-import { Typography, Alert, Button } from '@mui/material';
+import { Typography, Alert, Button, Stack } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import LegalAcceptanceGate from '../legal/LegalAcceptanceGate';
 import { getLegalAcceptanceStatus } from '../../services/legalService';
@@ -57,17 +57,23 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
             <Typography variant="h6" gutterBottom>
               Authentication Required
             </Typography>
-            <Typography variant="body1">
+            <Typography variant="body1" sx={{ maxWidth: 500, textAlign: 'center' }}>
               This page requires authentication, but we can&apos;t connect to our servers. Please
               check your internet connection and try again.
             </Typography>
-            <Box
-              sx={{
-                mt: 2,
-              }}
-            >
-              <Navigate to="/login" state={{ from: location, offline: true }} replace />
-            </Box>
+            <Stack direction="row" spacing={2} sx={{ mt: 2 }}>
+              <Button variant="contained" onClick={() => void refreshConnectivity()}>
+                Try again
+              </Button>
+              <Button
+                component={RouterLink}
+                to="/login"
+                state={{ from: location, offline: true }}
+                variant="outlined"
+              >
+                Sign in
+              </Button>
+            </Stack>
           </>
         ) : (
           <>

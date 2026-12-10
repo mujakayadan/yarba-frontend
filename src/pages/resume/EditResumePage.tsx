@@ -31,6 +31,8 @@ import { ViewPageHeader } from '../../components/common/ViewPageHeader';
 import { EditPageActionBar } from '../../components/common/EditPageActionBar';
 import { PageLoadingState, PageErrorState } from '../../components/common/PageState';
 import { generateResumeTitle } from '../../utils/resumeTitle';
+import { resumeKeys } from '../../lib/queryKeys';
+import { queryClient } from '../../providers/QueryProvider';
 
 // Helpers placed outside the component to avoid initialization order issues
 const getEmptyResumeContentSkeleton = () => ({
@@ -74,10 +76,8 @@ const EditResumePage: React.FC = () => {
   const [title, setTitle] = useState<string>('');
   const [jobTitle, setJobTitle] = useState<string>('');
   const [companyName, setCompanyName] = useState<string>('');
-  // Removed templateId editing per request
   const [jobDescription, setJobDescription] = useState<string>('');
   const [jobDescriptionUrl, setJobDescriptionUrl] = useState<string>('');
-  // Removed portfolioId editing per request
   const [content, setContent] = useState<any | null>(null);
   const [jobDescriptionExpanded, setJobDescriptionExpanded] = useState<boolean>(false);
 
@@ -155,6 +155,8 @@ const EditResumePage: React.FC = () => {
       const updated = await updateResume(id, payload);
       setInitialResume(updated);
       setContent(normalizeResumeContent(updated.content));
+      queryClient.setQueryData(resumeKeys.detail(id), updated);
+      await queryClient.invalidateQueries({ queryKey: resumeKeys.all });
       showSuccess('Resume updated successfully');
       // Navigate back to view page after successful save
       navigate(`/resumes/${id}`);

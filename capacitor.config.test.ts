@@ -9,8 +9,8 @@ describe('capacitor config', () => {
     expect(config.webDir).toBe('build');
     expect(config.backgroundColor).toBe('#F7FAFC');
     expect(config.server?.androidScheme).toBe('https');
-    expect(config.server?.cleartext).toBe(true);
-    expect(config.android?.allowMixedContent).toBe(true);
+    expect(config.server?.cleartext).toBe(false);
+    expect(config.android?.allowMixedContent).toBe(false);
     expect(config.android?.backgroundColor).toBe('#F7FAFC');
     expect(config.plugins?.CapacitorHttp).toEqual({ enabled: true });
     expect(config.plugins?.SplashScreen).toMatchObject({
@@ -42,6 +42,8 @@ describe('capacitor config', () => {
     expect(gradle).toContain('targetSdkVersion = 36');
     expect(xcode).toContain('IPHONEOS_DEPLOYMENT_TARGET = 16.0');
     expect(xcode).not.toContain('IPHONEOS_DEPLOYMENT_TARGET = 15.0');
+    expect(xcode).toContain('TARGETED_DEVICE_FAMILY = "1"');
+    expect(xcode).not.toContain('TARGETED_DEVICE_FAMILY = "1,2"');
   });
 
   it('ships a branded splash, portrait lock, and light status-bar content', () => {
@@ -57,6 +59,8 @@ describe('capacitor config', () => {
     expect(styles).toContain('windowSplashScreenBackground');
     expect(styles).toContain('@drawable/splash_icon');
     expect(manifest).toContain('android:screenOrientation="portrait"');
+    expect(manifest).toContain('android:allowBackup="false"');
+    expect(manifest).not.toContain('android:usesCleartextTraffic="true"');
     expect(manifest).not.toContain('CAMERA');
     expect(manifest).not.toContain('READ_MEDIA');
     expect(manifest).not.toContain('READ_EXTERNAL_STORAGE');
@@ -65,6 +69,9 @@ describe('capacitor config', () => {
     expect(plist).toContain('CFBundleURLSchemes');
     expect(plist).toContain('LSApplicationQueriesSchemes');
     expect(plist).toContain('mailto');
+    expect(plist).toContain('<string>arm64</string>');
+    expect(plist).not.toContain('<string>armv7</string>');
+    expect(plist).not.toContain('UISupportedInterfaceOrientations~ipad');
     expect(plist).not.toContain('NSCameraUsageDescription');
     expect(plist).not.toContain('NSPhotoLibraryUsageDescription');
     expect(manifest).toContain('android:scheme="com.yarba.app"');
@@ -78,6 +85,8 @@ describe('capacitor config', () => {
     const settings = readFileSync('android/capacitor.settings.gradle', 'utf8');
     const gradle = readFileSync('android/app/capacitor.build.gradle', 'utf8');
     const spm = readFileSync('ios/App/CapApp-SPM/Package.swift', 'utf8');
+
+    expect(spm).toContain('exact: "8.6.2"');
 
     expect(settings).toContain("include ':capacitor-splash-screen'");
     expect(settings).toContain('aparajita-capacitor-secure-storage');

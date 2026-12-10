@@ -48,12 +48,18 @@ const CoverLetterEditPage: React.FC = () => {
   const [formSeeded, setFormSeeded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [generating, setGenerating] = useState(false);
+
   useEffect(() => {
-    if (initialCoverLetter && !formSeeded) {
+    setFormSeeded(false);
+    setContent('');
+  }, [id]);
+
+  useEffect(() => {
+    if (initialCoverLetter && initialCoverLetter.id === id && !formSeeded) {
       setContent(contentToEditableText(initialCoverLetter.content));
       setFormSeeded(true);
     }
-  }, [initialCoverLetter, formSeeded]);
+  }, [id, initialCoverLetter, formSeeded]);
 
   const updateMutation = useMutation({
     mutationFn: (newContent: string) => updateCoverLetter(id!, { content: newContent }),

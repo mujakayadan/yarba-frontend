@@ -1,6 +1,8 @@
 /// <reference types="@capacitor/splash-screen" />
 import type { CapacitorConfig } from '@capacitor/cli';
 
+const allowCleartext = process.env.CAPACITOR_ALLOW_CLEARTEXT === 'true';
+
 const config: CapacitorConfig = {
   appId: 'com.yarba.app',
   appName: 'Yarba',
@@ -8,10 +10,10 @@ const config: CapacitorConfig = {
   backgroundColor: '#F7FAFC',
   server: {
     androidScheme: 'https',
-    cleartext: true,
+    cleartext: allowCleartext,
   },
   android: {
-    allowMixedContent: true,
+    allowMixedContent: allowCleartext,
     backgroundColor: '#F7FAFC',
   },
   plugins: {
