@@ -29,6 +29,10 @@ import {
   readParsedPortfolioDraft,
 } from '../../../utils/onboardingDraft';
 
+const normalizeCertificationItems = (
+  items?: Array<string | { name?: string; issuer?: string; date?: string }>
+) => (items ?? []).map((item) => (typeof item === 'string' ? { name: item } : item));
+
 const PortfolioReviewPage: React.FC = () => {
   const navigate = useNavigate();
   const { updateUserSetupProgress } = useAuth();
@@ -108,6 +112,14 @@ const PortfolioReviewPage: React.FC = () => {
     );
   }
 
+  const normalizedCertifications = normalizeCertificationItems(
+    parsedData.certifications as Array<string | { name?: string }> | undefined
+  );
+  const totalCourses = (parsedData.education ?? []).reduce(
+    (sum, edu) => sum + (edu.transcript?.length ?? 0),
+    0
+  );
+
   const sections: CareerSectionItem[] = [
     {
       key: 'career_summary',
@@ -123,9 +135,35 @@ const PortfolioReviewPage: React.FC = () => {
     },
     { key: 'education', title: 'Education', data: parsedData.education ?? [] },
     { key: 'projects', title: 'Projects', data: parsedData.projects ?? [] },
+    ...(normalizedCertifications.length > 0
+      ? [
+          {
+            key: 'certifications' as const,
+            title: 'Certifications',
+            data: normalizedCertifications,
+          },
+        ]
+      : []),
     ...(parsedData.awards && parsedData.awards.length > 0
       ? [{ key: 'awards' as const, title: 'Awards', data: parsedData.awards }]
       : []),
+    ...(parsedData.publications && parsedData.publications.length > 0
+      ? [
+          {
+            key: 'publications' as const,
+            title: 'Publications',
+            data: parsedData.publications,
+          },
+        ]
+      : []),
+  ];
+
+  const summaryParts = [
+    `${parsedData.work_experience?.length ?? 0} roles`,
+    `${parsedData.skills?.length ?? 0} skill categories`,
+    `${parsedData.education?.length ?? 0} education entries`,
+    ...(totalCourses > 0 ? [`${totalCourses} courses`] : []),
+    `${parsedData.projects?.length ?? 0} projects`,
   ];
 
   return (
@@ -144,6 +182,10 @@ const PortfolioReviewPage: React.FC = () => {
           title="Review your portfolio"
           description="Check the information Yarba extracted before completing setup. You can edit every section later from Portfolio."
         />
+
+        <Alert severity="success" sx={{ mb: 3 }}>
+          Extracted {summaryParts.join(' • ')}.
+        </Alert>
 
         {error && (
           <Alert severity="error" sx={{ mb: 3 }}>
