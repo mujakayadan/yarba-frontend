@@ -142,4 +142,39 @@ describe('password session response interceptor', () => {
     expect(mocks.refresh).not.toHaveBeenCalled();
     expect(mocks.removeToken).not.toHaveBeenCalled();
   });
+
+  it('preserves FormData instead of JSON-stringifying when sending multipart payloads', async () => {
+    let seenContentType: unknown;
+    let seenData: unknown;
+    api.defaults.adapter = vi.fn(async (config: InternalAxiosRequestConfig) => {
+      seenContentType =
+        typeof config.headers?.get === 'function'
+          ? config.headers.get('Content-Type')
+          : config.headers?.['Content-Type'];
+      seenData = config.data;
+      return successResponse(config);
+    });
+
+    const formData = new FormData();
+    formData.append('file', new Blob(['hello'], { type: 'application/pdf' }), 'resume.pdf');
+    await api.post('/portfolios/parse-document', formData);
+
+    expect(seenData).toBeInstanceOf(FormData);
+    expect(seenContentType).not.toBe('application/json');
+  });
+
+  it('keeps application/json Content-Type for plain JSON requests', async () => {
+    let seenContentType: unknown;
+    api.defaults.adapter = vi.fn(async (config: InternalAxiosRequestConfig) => {
+      seenContentType =
+        typeof config.headers?.get === 'function'
+          ? config.headers.get('Content-Type')
+          : config.headers?.['Content-Type'];
+      return successResponse(config);
+    });
+
+    await api.post('/portfolios/', { skills: [] });
+
+    expect(seenContentType).toBe('application/json');
+  });
 });

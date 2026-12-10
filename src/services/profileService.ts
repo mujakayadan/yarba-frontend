@@ -51,9 +51,7 @@ export const uploadProfilePicture = async (
 ): Promise<{ profile_picture_key: string }> => {
   const formData = new FormData();
   formData.append('file', file);
-  const response = await api.post('/profiles/me/profile-picture', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  });
+  const response = await api.post('/profiles/me/profile-picture', formData);
   return response.data;
 };
 
@@ -65,9 +63,7 @@ export const deleteProfilePicture = async (): Promise<{ profile_picture_key: nul
 export const uploadSignature = async (file: File): Promise<{ signature_key: string }> => {
   const formData = new FormData();
   formData.append('file', file);
-  const response = await api.post('/profiles/me/signature', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  });
+  const response = await api.post('/profiles/me/signature', formData);
   return response.data;
 };
 

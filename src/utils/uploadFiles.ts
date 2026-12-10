@@ -1,4 +1,6 @@
 export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
+export const DOCUMENT_TOTAL_MAX_BYTES = 25 * 1024 * 1024;
+export const MAX_PORTFOLIO_UPLOAD_FILES = 10;
 export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
 const DOCUMENT_MIME_TYPES = new Set([
@@ -46,6 +48,54 @@ export const validateDocumentFile = (file: Pick<File, 'name' | 'type' | 'size'>)
     return 'That file is larger than 10 MB. Please choose a smaller PDF or DOCX.';
   }
   return null;
+};
+
+export interface DocumentBatchValidationResult {
+  valid: File[];
+  errors: string[];
+}
+
+export const validateDocumentFiles = (
+  files: File[],
+  existingFiles: File[] = []
+): DocumentBatchValidationResult => {
+  const errors: string[] = [];
+  const valid: File[] = [...existingFiles];
+  const seenKeys = new Set(
+    existingFiles.map((file) => `${file.name}:${file.size}:${file.lastModified}`)
+  );
+  let totalBytes = existingFiles.reduce((sum, file) => sum + file.size, 0);
+
+  for (const file of files) {
+    const fileError = validateDocumentFile(file);
+    if (fileError) {
+      errors.push(`${file.name}: ${fileError}`);
+      continue;
+    }
+
+    const key = `${file.name}:${file.size}:${file.lastModified}`;
+    if (seenKeys.has(key)) {
+      continue;
+    }
+
+    if (valid.length >= MAX_PORTFOLIO_UPLOAD_FILES) {
+      errors.push(
+        `You can upload up to ${MAX_PORTFOLIO_UPLOAD_FILES} documents at once. Extra files were skipped.`
+      );
+      break;
+    }
+
+    if (totalBytes + file.size > DOCUMENT_TOTAL_MAX_BYTES) {
+      errors.push(`${file.name}: Adding this file would exceed the 25 MB total upload limit.`);
+      continue;
+    }
+
+    seenKeys.add(key);
+    totalBytes += file.size;
+    valid.push(file);
+  }
+
+  return { valid, errors };
 };
 
 export const validateImageFile = (file: Pick<File, 'name' | 'type' | 'size'>): string | null => {

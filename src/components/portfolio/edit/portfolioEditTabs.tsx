@@ -1,6 +1,8 @@
-import { Divider, Typography } from '@mui/material';
+import { School as SchoolIcon } from '@mui/icons-material';
+import { Box, Button, Divider, Typography } from '@mui/material';
 import type React from 'react';
 import type { ComponentType } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type { PortfolioEditForm } from '../../../hooks/usePortfolioEditForm';
 import {
   AwardsEditor,
@@ -18,18 +20,65 @@ export interface PortfolioEditTabConfig extends PortfolioViewTabItem {
   Tab: ComponentType<{ form: PortfolioEditForm }>;
 }
 
-const SectionHeading: React.FC<{ title: string; children: React.ReactNode }> = ({
-  title,
-  children,
-}) => (
+const SectionHeading: React.FC<{
+  title: string;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}> = ({ title, action, children }) => (
   <>
-    <Typography variant="h6" gutterBottom>
-      {title}
-    </Typography>
+    <Box
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 1,
+        flexWrap: 'wrap',
+        mb: 1,
+      }}
+    >
+      <Typography variant="h6">{title}</Typography>
+      {action}
+    </Box>
     <Divider sx={{ mb: 3 }} />
     {children}
   </>
 );
+
+const EducationEditTabContent: React.FC<{ form: PortfolioEditForm }> = ({ form }) => {
+  const navigate = useNavigate();
+  return (
+    <SectionHeading
+      title="Education"
+      action={
+        <Button
+          size="small"
+          variant="outlined"
+          startIcon={<SchoolIcon />}
+          onClick={() => navigate('/portfolio/transcript')}
+        >
+          Import from Transcript
+        </Button>
+      }
+    >
+      <EducationEditor
+        items={form.education.map((edu) => ({ ...edu, courses: [] }))}
+        onChange={(next) =>
+          form.setEducation(
+            next.map((edu) => ({
+              degree_type: edu.degree_type ?? '',
+              degree: edu.degree ?? '',
+              university_name: edu.university_name ?? '',
+              time: edu.time ?? '',
+              location: edu.location ?? '',
+              GPA: edu.GPA ?? '',
+              transcript: edu.transcript,
+            }))
+          )
+        }
+      />
+    </SectionHeading>
+  );
+};
 
 export const PORTFOLIO_EDIT_TABS: readonly PortfolioEditTabConfig[] = [
   {
@@ -85,26 +134,7 @@ export const PORTFOLIO_EDIT_TABS: readonly PortfolioEditTabConfig[] = [
   },
   {
     ...PORTFOLIO_VIEW_TAB_ITEMS[3],
-    Tab: ({ form }) => (
-      <SectionHeading title="Education">
-        <EducationEditor
-          items={form.education.map((edu) => ({ ...edu, courses: [] }))}
-          onChange={(next) =>
-            form.setEducation(
-              next.map((edu) => ({
-                degree_type: edu.degree_type ?? '',
-                degree: edu.degree ?? '',
-                university_name: edu.university_name ?? '',
-                time: edu.time ?? '',
-                location: edu.location ?? '',
-                GPA: edu.GPA ?? '',
-                transcript: edu.transcript,
-              }))
-            )
-          }
-        />
-      </SectionHeading>
-    ),
+    Tab: EducationEditTabContent,
   },
   {
     ...PORTFOLIO_VIEW_TAB_ITEMS[4],
