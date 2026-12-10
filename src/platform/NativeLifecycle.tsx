@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from 'react';
+import type React from 'react';
+import { useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { queryClient } from '../providers/QueryProvider';
 import { subscribeToAppResume } from './appLifecycle';

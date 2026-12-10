@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACCOUNT_RECOVERY_TEXT } from '../../content/accountRecovery';
-import { NATIVE_PASSWORD_POLICY_MESSAGE } from '../../utils/passwordPolicy';
 import { buildLegalAcceptance } from '../../services/legalService';
+import { NATIVE_PASSWORD_POLICY_MESSAGE } from '../../utils/passwordPolicy';
 
 const mocks = vi.hoisted(() => ({
   nativeRuntime: false,

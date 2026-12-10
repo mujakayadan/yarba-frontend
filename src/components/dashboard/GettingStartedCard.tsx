@@ -1,4 +1,8 @@
-import React, { useState } from 'react';
+import {
+  CheckCircle as CompleteIcon,
+  ExpandMore as ExpandMoreIcon,
+  RadioButtonUnchecked as IncompleteIcon,
+} from '@mui/icons-material';
 import {
   Box,
   Button,
@@ -9,11 +13,8 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import {
-  CheckCircle as CompleteIcon,
-  ExpandMore as ExpandMoreIcon,
-  RadioButtonUnchecked as IncompleteIcon,
-} from '@mui/icons-material';
+import type React from 'react';
+import { useState } from 'react';
 
 export interface GettingStartedItem {
   label: string;

@@ -1,41 +1,222 @@
-import React from 'react';
+import { ExpandMore as ExpandMoreIcon } from '@mui/icons-material';
 import {
-  Box,
-  Typography,
-  TextField,
-  Stack,
-  Switch,
-  FormControlLabel,
-  FormGroup,
-  MenuItem,
-  Select,
-  InputLabel,
-  FormControl,
-  FormHelperText,
   Accordion,
   AccordionDetails,
   AccordionSummary,
+  Box,
+  FormControl,
+  FormControlLabel,
+  FormGroup,
+  FormHelperText,
+  InputLabel,
+  MenuItem,
+  Select,
+  Stack,
+  Switch,
+  TextField,
+  Typography,
 } from '@mui/material';
-import { ExpandMore as ExpandMoreIcon } from '@mui/icons-material';
-import type { ProfileEditTabProps } from '../../../types/profileEdit';
+import Grid from '@mui/material/Grid';
+import type React from 'react';
 import { APPEARANCE_MODE_LABELS, type AppearanceMode } from '../../../theme/appearance';
+import type { ProfileEditTabProps, ProfilePreferencesForm } from '../../../types/profileEdit';
 import { EditSectionHeader } from './EditSectionHeader';
 
-const FeatureToggle: React.FC<{
-  name: string;
+interface LimitFieldConfig {
+  name: keyof ProfilePreferencesForm;
+  label: string;
+  helperText: string;
+  max: number;
+}
+
+const LIMIT_GROUPS: Array<{
+  title: string;
+  description: string;
+  fields: LimitFieldConfig[];
+}> = [
+  {
+    title: 'Career Summary',
+    description: 'Controls the length of the professional summary at the top of tailored resumes.',
+    fields: [
+      {
+        name: 'career_summary_min_words',
+        label: 'Minimum Words',
+        helperText: 'Shortest summary the AI should write',
+        max: 100,
+      },
+      {
+        name: 'career_summary_max_words',
+        label: 'Maximum Words',
+        helperText: 'Longest summary the AI should write',
+        max: 500,
+      },
+    ],
+  },
+  {
+    title: 'Work Experience',
+    description:
+      'Limits how many jobs and bullet points the AI includes when tailoring work history for a specific role.',
+    fields: [
+      {
+        name: 'work_experience_max_jobs',
+        label: 'Maximum Jobs',
+        helperText: 'Most recent roles to include on a tailored resume',
+        max: 10,
+      },
+      {
+        name: 'work_experience_bullet_points_per_job',
+        label: 'Bullet Points Per Job',
+        helperText: 'Achievements listed under each job entry',
+        max: 10,
+      },
+    ],
+  },
+  {
+    title: 'Projects',
+    description: 'Sets how many projects and details appear when generating resume content.',
+    fields: [
+      {
+        name: 'project_max_projects',
+        label: 'Maximum Projects',
+        helperText: 'Number of projects to highlight on a tailored resume',
+        max: 10,
+      },
+      {
+        name: 'project_bullet_points_per_project',
+        label: 'Bullet Points Per Project',
+        helperText: 'Details listed under each project',
+        max: 10,
+      },
+    ],
+  },
+  {
+    title: 'Skills',
+    description:
+      'Guides how the AI organizes your skills into categories and trims the list to fit the page.',
+    fields: [
+      {
+        name: 'skills_max_categories',
+        label: 'Maximum Categories',
+        helperText: 'Skill groups such as Languages or Frameworks',
+        max: 10,
+      },
+      {
+        name: 'skills_min_per_category',
+        label: 'Minimum Skills Per Category',
+        helperText: 'Floor for skills kept in each category',
+        max: 10,
+      },
+      {
+        name: 'skills_max_per_category',
+        label: 'Maximum Skills Per Category',
+        helperText: 'Ceiling for skills listed in each category',
+        max: 20,
+      },
+    ],
+  },
+  {
+    title: 'Education',
+    description: 'Caps education entries and relevant coursework included in generated documents.',
+    fields: [
+      {
+        name: 'education_max_entries',
+        label: 'Maximum Entries',
+        helperText: 'Degrees or programs to include',
+        max: 5,
+      },
+      {
+        name: 'education_max_courses',
+        label: 'Maximum Courses',
+        helperText: 'Relevant courses listed per education entry',
+        max: 10,
+      },
+    ],
+  },
+  {
+    title: 'Cover Letter',
+    description: 'Shapes the structure and reading level of AI-written cover letters.',
+    fields: [
+      {
+        name: 'cover_letter_paragraphs',
+        label: 'Number of Paragraphs',
+        helperText: 'Body paragraphs in the generated letter',
+        max: 10,
+      },
+      {
+        name: 'cover_letter_target_age',
+        label: 'Target Age',
+        helperText: 'Reading level for the letter (e.g. 18 = simpler, 25 = professional)',
+        max: 100,
+      },
+    ],
+  },
+  {
+    title: 'Other Sections',
+    description: 'Limits for awards and publications when those sections are included in a resume.',
+    fields: [
+      {
+        name: 'awards_max_awards',
+        label: 'Maximum Awards',
+        helperText: 'Awards to include on a tailored resume',
+        max: 10,
+      },
+      {
+        name: 'publications_max_publications',
+        label: 'Maximum Publications',
+        helperText: 'Publications to include on a tailored resume',
+        max: 10,
+      },
+    ],
+  },
+];
+
+const FEATURE_TOGGLES: Array<{
+  name: keyof ProfilePreferencesForm;
   label: string;
   description: string;
-  checked: boolean;
-  onChange: ProfileEditTabProps['onSwitchChange'];
-}> = ({ name, label, description, checked, onChange }) => (
-  <Box sx={{ mb: 1.5 }}>
-    <FormControlLabel
-      control={<Switch checked={checked} onChange={onChange} name={name} />}
-      label={label}
-    />
-    <FormHelperText sx={{ ml: 4.5, mt: -0.5 }}>{description}</FormHelperText>
-  </Box>
-);
+}> = [
+  {
+    name: 'feature_check_clearance',
+    label: 'Check Clearance',
+    description:
+      'Scan job descriptions for security clearance requirements before generating a resume.',
+  },
+  {
+    name: 'feature_auto_save',
+    label: 'Auto Save',
+    description: 'Automatically save your work as you edit resumes and cover letters.',
+  },
+];
+
+const TEMPLATE_SELECTS: Array<{
+  name: 'default_resume_template_id' | 'default_cover_letter_template_id';
+  label: string;
+  helperText: string;
+  options: Array<{ value: string; label: string }>;
+}> = [
+  {
+    name: 'default_resume_template_id',
+    label: 'Default Resume Template',
+    helperText: 'Layout and styling for newly created resumes',
+    options: [
+      { value: 'classic', label: 'Classic' },
+      { value: 'modern', label: 'Modern' },
+      { value: 'professional', label: 'Professional' },
+      { value: 'elegant', label: 'Elegant' },
+    ],
+  },
+  {
+    name: 'default_cover_letter_template_id',
+    label: 'Default Cover Letter Template',
+    helperText: 'Layout and styling for newly created cover letters',
+    options: [
+      { value: 'standard', label: 'Standard' },
+      { value: 'formal', label: 'Formal' },
+      { value: 'creative', label: 'Creative' },
+      { value: 'modern', label: 'Modern' },
+    ],
+  },
+];
 
 export const PreferencesEditTab: React.FC<ProfileEditTabProps> = ({
   preferences,
@@ -44,13 +225,7 @@ export const PreferencesEditTab: React.FC<ProfileEditTabProps> = ({
   onSwitchChange,
 }) => (
   <>
-    <Typography
-      variant="body2"
-      sx={{
-        color: 'text.secondary',
-        marginBottom: '16px',
-      }}
-    >
+    <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
       These settings control how AI generates and tailors your resumes and cover letters from your
       portfolio. Adjust the limits below to match the roles you apply for.
     </Typography>
@@ -58,364 +233,38 @@ export const PreferencesEditTab: React.FC<ProfileEditTabProps> = ({
     <Accordion variant="outlined" sx={{ mb: 3 }}>
       <AccordionSummary expandIcon={<ExpandMoreIcon />}>
         <Box>
-          <Typography
-            sx={{
-              fontWeight: 600,
-            }}
-          >
-            Advanced generation limits
-          </Typography>
-          <Typography
-            variant="body2"
-            sx={{
-              color: 'text.secondary',
-            }}
-          >
+          <Typography sx={{ fontWeight: 600 }}>Advanced generation limits</Typography>
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
             Optional controls for section length and density. Yarba defaults work for most users.
           </Typography>
         </Box>
       </AccordionSummary>
       <AccordionDetails>
-        <EditSectionHeader
-          first
-          title="Career Summary"
-          description="Controls the length of the professional summary at the top of tailored resumes."
-        />
-
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{
-            flexWrap: 'wrap',
-            mb: 3,
-          }}
-        >
-          <Box sx={{ width: { xs: '100%', sm: 'calc(50% - 4px)' } }}>
-            <TextField
-              fullWidth
-              type="number"
-              label="Minimum Words"
-              name="career_summary_min_words"
-              value={preferences.career_summary_min_words}
-              onChange={onNumberInputChange}
-              margin="normal"
-              helperText="Shortest summary the AI should write"
-              slotProps={{
-                htmlInput: { min: 0, max: 100 },
-              }}
+        {LIMIT_GROUPS.map((group, index) => (
+          <Box key={group.title} sx={{ mb: index === LIMIT_GROUPS.length - 1 ? 0 : 2 }}>
+            <EditSectionHeader
+              first={index === 0}
+              title={group.title}
+              description={group.description}
             />
+            <Grid container spacing={2}>
+              {group.fields.map((field) => (
+                <Grid size={{ xs: 12, sm: 6 }} key={field.name}>
+                  <TextField
+                    fullWidth
+                    type="number"
+                    label={field.label}
+                    name={field.name}
+                    value={preferences[field.name]}
+                    onChange={onNumberInputChange}
+                    helperText={field.helperText}
+                    slotProps={{ htmlInput: { min: 0, max: field.max } }}
+                  />
+                </Grid>
+              ))}
+            </Grid>
           </Box>
-          <Box sx={{ width: { xs: '100%', sm: 'calc(50% - 4px)' } }}>
-            <TextField
-              fullWidth
-              type="number"
-              label="Maximum Words"
-              name="career_summary_max_words"
-              value={preferences.career_summary_max_words}
-              onChange={onNumberInputChange}
-              margin="normal"
-              helperText="Longest summary the AI should write"
-              slotProps={{
-                htmlInput: { min: 0, max: 500 },
-              }}
-            />
-          </Box>
-        </Stack>
-
-        <EditSectionHeader
-          title="Work Experience"
-          description="Limits how many jobs and bullet points the AI includes when tailoring work history for a specific role."
-        />
-
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{
-            flexWrap: 'wrap',
-            mb: 3,
-          }}
-        >
-          <Box sx={{ width: { xs: '100%', sm: 'calc(50% - 4px)' } }}>
-            <TextField
-              fullWidth
-              type="number"
-              label="Maximum Jobs"
-              name="work_experience_max_jobs"
-              value={preferences.work_experience_max_jobs}
-              onChange={onNumberInputChange}
-              margin="normal"
-              helperText="Most recent roles to include on a tailored resume"
-              slotProps={{
-                htmlInput: { min: 0, max: 10 },
-              }}
-            />
-          </Box>
-          <Box sx={{ width: { xs: '100%', sm: 'calc(50% - 4px)' } }}>
-            <TextField
-              fullWidth
-              type="number"
-              label="Bullet Points Per Job"
-              name="work_experience_bullet_points_per_job"
-              value={preferences.work_experience_bullet_points_per_job}
-              onChange={onNumberInputChange}
-              margin="normal"
-              helperText="Achievements listed under each job entry"
-              slotProps={{
-                htmlInput: { min: 0, max: 10 },
-              }}
-            />
-          </Box>
-        </Stack>
-
-        <EditSectionHeader
-          title="Projects"
-          description="Sets how many projects and details appear when generating resume content."
-        />
-
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{
-            flexWrap: 'wrap',
-            mb: 3,
-          }}
-        >
-          <Box sx={{ width: { xs: '100%', sm: 'calc(50% - 4px)' } }}>
-            <TextField
-              fullWidth
-              type="number"
-              label="Maximum Projects"
-              name="project_max_projects"
-              value={preferences.project_max_projects}
-              onChange={onNumberInputChange}
-              margin="normal"
-              helperText="Number of projects to highlight on a tailored resume"
-              slotProps={{
-                htmlInput: { min: 0, max: 10 },
-              }}
-            />
-          </Box>
-          <Box sx={{ width: { xs: '100%', sm: 'calc(50% - 4px)' } }}>
-            <TextField
-              fullWidth
-              type="number"
-              label="Bullet Points Per Project"
-              name="project_bullet_points_per_project"
-              value={preferences.project_bullet_points_per_project}
-              onChange={onNumberInputChange}
-              margin="normal"
-              helperText="Details listed under each project"
-              slotProps={{
-                htmlInput: { min: 0, max: 10 },
-              }}
-            />
-          </Box>
-        </Stack>
-
-        <EditSectionHeader
-          title="Skills"
-          description="Guides how the AI organizes your skills into categories and trims the list to fit the page."
-        />
-
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{
-            flexWrap: 'wrap',
-            mb: 2,
-          }}
-        >
-          <Box sx={{ width: { xs: '100%', sm: 'calc(50% - 4px)' } }}>
-            <TextField
-              fullWidth
-              type="number"
-              label="Maximum Categories"
-              name="skills_max_categories"
-              value={preferences.skills_max_categories}
-              onChange={onNumberInputChange}
-              margin="normal"
-              helperText="Skill groups such as Languages or Frameworks"
-              slotProps={{
-                htmlInput: { min: 0, max: 10 },
-              }}
-            />
-          </Box>
-          <Box sx={{ width: { xs: '100%', sm: 'calc(50% - 4px)' } }}>
-            <TextField
-              fullWidth
-              type="number"
-              label="Minimum Skills Per Category"
-              name="skills_min_per_category"
-              value={preferences.skills_min_per_category}
-              onChange={onNumberInputChange}
-              margin="normal"
-              helperText="Floor for skills kept in each category"
-              slotProps={{
-                htmlInput: { min: 0, max: 10 },
-              }}
-            />
-          </Box>
-        </Stack>
-
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{
-            flexWrap: 'wrap',
-            mb: 3,
-          }}
-        >
-          <Box sx={{ width: { xs: '100%', sm: 'calc(50% - 4px)' } }}>
-            <TextField
-              fullWidth
-              type="number"
-              label="Maximum Skills Per Category"
-              name="skills_max_per_category"
-              value={preferences.skills_max_per_category}
-              onChange={onNumberInputChange}
-              margin="normal"
-              helperText="Ceiling for skills listed in each category"
-              slotProps={{
-                htmlInput: { min: 0, max: 20 },
-              }}
-            />
-          </Box>
-        </Stack>
-
-        <EditSectionHeader
-          title="Education"
-          description="Caps education entries and relevant coursework included in generated documents."
-        />
-
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{
-            flexWrap: 'wrap',
-            mb: 3,
-          }}
-        >
-          <Box sx={{ width: { xs: '100%', sm: 'calc(50% - 4px)' } }}>
-            <TextField
-              fullWidth
-              type="number"
-              label="Maximum Entries"
-              name="education_max_entries"
-              value={preferences.education_max_entries}
-              onChange={onNumberInputChange}
-              margin="normal"
-              helperText="Degrees or programs to include"
-              slotProps={{
-                htmlInput: { min: 0, max: 5 },
-              }}
-            />
-          </Box>
-          <Box sx={{ width: { xs: '100%', sm: 'calc(50% - 4px)' } }}>
-            <TextField
-              fullWidth
-              type="number"
-              label="Maximum Courses"
-              name="education_max_courses"
-              value={preferences.education_max_courses}
-              onChange={onNumberInputChange}
-              margin="normal"
-              helperText="Relevant courses listed per education entry"
-              slotProps={{
-                htmlInput: { min: 0, max: 10 },
-              }}
-            />
-          </Box>
-        </Stack>
-
-        <EditSectionHeader
-          title="Cover Letter"
-          description="Shapes the structure and reading level of AI-written cover letters."
-        />
-
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{
-            flexWrap: 'wrap',
-            mb: 3,
-          }}
-        >
-          <Box sx={{ width: { xs: '100%', sm: 'calc(50% - 4px)' } }}>
-            <TextField
-              fullWidth
-              type="number"
-              label="Number of Paragraphs"
-              name="cover_letter_paragraphs"
-              value={preferences.cover_letter_paragraphs}
-              onChange={onNumberInputChange}
-              margin="normal"
-              helperText="Body paragraphs in the generated letter"
-              slotProps={{
-                htmlInput: { min: 0, max: 10 },
-              }}
-            />
-          </Box>
-          <Box sx={{ width: { xs: '100%', sm: 'calc(50% - 4px)' } }}>
-            <TextField
-              fullWidth
-              type="number"
-              label="Target Age"
-              name="cover_letter_target_age"
-              value={preferences.cover_letter_target_age}
-              onChange={onNumberInputChange}
-              margin="normal"
-              helperText="Reading level for the letter (e.g. 18 = simpler, 25 = professional)"
-              slotProps={{
-                htmlInput: { min: 0, max: 100 },
-              }}
-            />
-          </Box>
-        </Stack>
-
-        <EditSectionHeader
-          title="Other Sections"
-          description="Limits for awards and publications when those sections are included in a resume."
-        />
-
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{
-            flexWrap: 'wrap',
-            mb: 3,
-          }}
-        >
-          <Box sx={{ width: { xs: '100%', sm: 'calc(50% - 4px)' } }}>
-            <TextField
-              fullWidth
-              type="number"
-              label="Maximum Awards"
-              name="awards_max_awards"
-              value={preferences.awards_max_awards}
-              onChange={onNumberInputChange}
-              margin="normal"
-              helperText="Awards to include on a tailored resume"
-              slotProps={{
-                htmlInput: { min: 0, max: 10 },
-              }}
-            />
-          </Box>
-          <Box sx={{ width: { xs: '100%', sm: 'calc(50% - 4px)' } }}>
-            <TextField
-              fullWidth
-              type="number"
-              label="Maximum Publications"
-              name="publications_max_publications"
-              value={preferences.publications_max_publications}
-              onChange={onNumberInputChange}
-              margin="normal"
-              helperText="Publications to include on a tailored resume"
-              slotProps={{
-                htmlInput: { min: 0, max: 10 },
-              }}
-            />
-          </Box>
-        </Stack>
+        ))}
       </AccordionDetails>
     </Accordion>
 
@@ -425,20 +274,21 @@ export const PreferencesEditTab: React.FC<ProfileEditTabProps> = ({
     />
 
     <FormGroup>
-      <FeatureToggle
-        name="feature_check_clearance"
-        label="Check Clearance"
-        description="Scan job descriptions for security clearance requirements before generating a resume."
-        checked={preferences.feature_check_clearance}
-        onChange={onSwitchChange}
-      />
-      <FeatureToggle
-        name="feature_auto_save"
-        label="Auto Save"
-        description="Automatically save your work as you edit resumes and cover letters."
-        checked={preferences.feature_auto_save}
-        onChange={onSwitchChange}
-      />
+      {FEATURE_TOGGLES.map((toggle) => (
+        <Box key={toggle.name} sx={{ mb: 1.5 }}>
+          <FormControlLabel
+            control={
+              <Switch
+                checked={Boolean(preferences[toggle.name])}
+                onChange={onSwitchChange}
+                name={toggle.name}
+              />
+            }
+            label={toggle.label}
+          />
+          <FormHelperText sx={{ ml: 4.5, mt: -0.5 }}>{toggle.description}</FormHelperText>
+        </Box>
+      ))}
     </FormGroup>
 
     <FormControl fullWidth sx={{ mb: 3 }}>
@@ -467,38 +317,25 @@ export const PreferencesEditTab: React.FC<ProfileEditTabProps> = ({
       description="Pre-selected LaTeX templates when creating new resumes or cover letters."
     />
 
-    <Stack spacing={1} sx={{ mb: 3 }}>
-      <FormControl fullWidth>
-        <InputLabel>Default Resume Template</InputLabel>
-        <Select
-          name="default_resume_template_id"
-          value={preferences.default_resume_template_id}
-          label="Default Resume Template"
-          onChange={onPreferenceChange}
-        >
-          <MenuItem value="classic">Classic</MenuItem>
-          <MenuItem value="modern">Modern</MenuItem>
-          <MenuItem value="professional">Professional</MenuItem>
-          <MenuItem value="elegant">Elegant</MenuItem>
-        </Select>
-        <FormHelperText>Layout and styling for newly created resumes</FormHelperText>
-      </FormControl>
-
-      <FormControl fullWidth>
-        <InputLabel>Default Cover Letter Template</InputLabel>
-        <Select
-          name="default_cover_letter_template_id"
-          value={preferences.default_cover_letter_template_id}
-          label="Default Cover Letter Template"
-          onChange={onPreferenceChange}
-        >
-          <MenuItem value="standard">Standard</MenuItem>
-          <MenuItem value="formal">Formal</MenuItem>
-          <MenuItem value="creative">Creative</MenuItem>
-          <MenuItem value="modern">Modern</MenuItem>
-        </Select>
-        <FormHelperText>Layout and styling for newly created cover letters</FormHelperText>
-      </FormControl>
+    <Stack spacing={2} sx={{ mb: 3 }}>
+      {TEMPLATE_SELECTS.map((select) => (
+        <FormControl fullWidth key={select.name}>
+          <InputLabel>{select.label}</InputLabel>
+          <Select
+            name={select.name}
+            value={preferences[select.name]}
+            label={select.label}
+            onChange={onPreferenceChange}
+          >
+            {select.options.map((opt) => (
+              <MenuItem key={opt.value} value={opt.value}>
+                {opt.label}
+              </MenuItem>
+            ))}
+          </Select>
+          <FormHelperText>{select.helperText}</FormHelperText>
+        </FormControl>
+      ))}
     </Stack>
   </>
 );

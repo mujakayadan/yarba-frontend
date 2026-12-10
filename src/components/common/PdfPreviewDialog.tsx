@@ -1,4 +1,4 @@
-import React, { ReactNode, useEffect, useMemo, useState } from 'react';
+import { Close as CloseIcon } from '@mui/icons-material';
 import {
   Alert,
   Box,
@@ -13,10 +13,11 @@ import {
   useMediaQuery,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
-import { Close as CloseIcon } from '@mui/icons-material';
-import { ensurePdfWorkerConfigured } from '../../utils/pdfConfig';
-import { SAFE_AREA } from '../../theme/safeArea';
+import type React from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { touchTargetSx } from '../../theme/mobileUi';
+import { SAFE_AREA } from '../../theme/safeArea';
+import { ensurePdfWorkerConfigured } from '../../utils/pdfConfig';
 
 interface PdfPreviewDialogProps {
   open: boolean;

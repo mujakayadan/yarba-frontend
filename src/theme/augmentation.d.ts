@@ -8,5 +8,3 @@ declare module '@mui/material/styles' {
     accent?: PaletteOptions['primary'];
   }
 }
-
-export {};

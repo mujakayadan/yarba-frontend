@@ -1,26 +1,28 @@
-import Grid from '../../../mui/Grid';
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
-  Button,
-  Container,
-  Typography,
-  Box,
-  TextField,
-  CircularProgress,
   Alert,
-  Paper,
+  Box,
+  Button,
+  CircularProgress,
+  Container,
   Divider,
+  Paper,
+  TextField,
+  Typography,
 } from '@mui/material';
+import Grid from '@mui/material/Grid';
+import type React from 'react';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ProfilePictureUploadSection } from '../../../components/profile/ProfilePictureUploadSection';
-import { useAuth } from '../../../contexts/AuthContext';
-import { useProfile } from '../../../contexts/ProfileContext';
-import { useProfileMutations } from '../../../hooks/useProfileMutations';
-import { extractApiErrorMessage } from '../../../utils/apiErrors';
 import {
   SetupStepHeader,
   setupPageContainerSx,
 } from '../../../components/user/setup/SetupStepHeader';
+import { useAuth } from '../../../contexts/AuthContext';
+import { useProfileMutations, useUserProfile } from '../../../hooks/useUserProfile';
+import { profileKeys } from '../../../lib/queryKeys';
+import { queryClient } from '../../../providers/QueryProvider';
+import { extractApiErrorMessage } from '../../../utils/apiErrors';
 
 interface PersonalInfoFormData {
   fullName: string;
@@ -34,8 +36,11 @@ interface PersonalInfoFormData {
 const PersonalInfoSetupPage: React.FC = () => {
   const navigate = useNavigate();
   const { user, updateProfile, updateUserSetupProgress } = useAuth();
-  const { profile, loading: profileLoading, refreshProfile } = useProfile();
+  const { data: profile, isLoading: profileLoading } = useUserProfile();
   const { uploadPicture, deletePicture } = useProfileMutations();
+  const refreshProfile = async () => {
+    await queryClient.invalidateQueries({ queryKey: profileKeys.me(user?.id) });
+  };
   const [formData, setFormData] = useState<PersonalInfoFormData>({
     fullName: user?.full_name || user?.username || '',
     phone: '',
@@ -182,7 +187,7 @@ const PersonalInfoSetupPage: React.FC = () => {
 
         <Box component="form" noValidate autoComplete="off" sx={{ mt: 1 }}>
           <Grid container spacing={3}>
-            <Grid item xs={12}>
+            <Grid size={12}>
               <TextField
                 name="fullName"
                 required
@@ -194,7 +199,7 @@ const PersonalInfoSetupPage: React.FC = () => {
                 disabled={isFormBusy}
               />
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <TextField
                 name="email"
                 fullWidth
@@ -209,7 +214,7 @@ const PersonalInfoSetupPage: React.FC = () => {
                 }}
               />
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <TextField
                 name="phone"
                 fullWidth
@@ -220,7 +225,7 @@ const PersonalInfoSetupPage: React.FC = () => {
                 disabled={isFormBusy}
               />
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <TextField
                 name="address"
                 fullWidth
@@ -231,7 +236,7 @@ const PersonalInfoSetupPage: React.FC = () => {
                 disabled={isFormBusy}
               />
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <TextField
                 name="website"
                 fullWidth
@@ -242,7 +247,7 @@ const PersonalInfoSetupPage: React.FC = () => {
                 disabled={isFormBusy}
               />
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <TextField
                 name="linkedin"
                 fullWidth
@@ -253,7 +258,7 @@ const PersonalInfoSetupPage: React.FC = () => {
                 disabled={isFormBusy}
               />
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <TextField
                 name="github"
                 fullWidth
@@ -264,7 +269,7 @@ const PersonalInfoSetupPage: React.FC = () => {
                 disabled={isFormBusy}
               />
             </Grid>
-            <Grid item xs={12}>
+            <Grid size={12}>
               <Divider sx={{ my: 1 }} />
               <ProfilePictureUploadSection
                 profilePictureKey={profile?.profile_picture_key}

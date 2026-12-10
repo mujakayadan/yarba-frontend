@@ -13,6 +13,7 @@
     "url": "https://github.com/mujakayadan/yarba-frontend/issues"
   },
   "type": "module",
+  "packageManager": "pnpm@12.26.0",
   "dependencies": {
     "@aparajita/capacitor-secure-storage": "8.0.1",
     "@capacitor/android": "8.6.2",
@@ -27,51 +28,45 @@
     "@capacitor/splash-screen": "8.0.2",
     "@capawesome/capacitor-file-picker": "8.1.1",
     "@capgo/capacitor-social-login": "8.7.13",
-    "@emotion/react": "^11.14.0",
-    "@emotion/styled": "^11.14.1",
-    "@mui/icons-material": "^9.5.0",
-    "@mui/material": "^9.3.1",
-    "@mui/x-data-grid": "^9.18.0",
+    "@emotion/react": "11.14.0",
+    "@emotion/styled": "11.14.1",
+    "@mui/icons-material": "9.5.0",
+    "@mui/material": "9.5.0",
     "@react-oauth/google": "0.13.5",
-    "@tanstack/react-query": "^5.108.2",
-    "@vercel/analytics": "^2.0.1",
-    "animated-backgrounds": "^2.0.0",
-    "axios": "^1.21.1",
-    "lodash": "^4.17.21",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-markdown": "^10.1.0",
-    "react-pdf": "^11.1.0",
-    "react-router-dom": "^7.18.6",
-    "web-vitals": "^6.2.3"
+    "@tanstack/react-query": "5.108.2",
+    "@vercel/analytics": "2.0.1",
+    "axios": "1.21.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-markdown": "10.1.0",
+    "react-pdf": "11.1.0",
+    "react-router-dom": "7.18.6"
   },
   "scripts": {
     "start": "vite",
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "build:native:staging": "tsc --noEmit && vite build --mode native-staging",
-    "build:native:production": "tsc --noEmit && vite build --mode native-production",
+    "build": "pnpm exec tsc --noEmit && pnpm exec vite build",
+    "build:native:staging": "node scripts/verify-env.mjs --mode native-staging && pnpm exec tsc --noEmit && pnpm exec vite build --mode native-staging",
+    "build:native:production": "node scripts/verify-env.mjs --mode native-production && pnpm exec tsc --noEmit && pnpm exec vite build --mode native-production",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "eslint src",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "cap:sync": "npm run build && npx cap sync",
-    "cap:sync:staging": "npm run build:native:staging && npx cap sync",
-    "cap:sync:production": "npm run build:native:production && npx cap sync",
-    "cap:android": "npm run cap:sync && npx cap open android",
-    "cap:ios": "npm run cap:sync && npx cap open ios",
+    "lint": "pnpm exec biome lint .",
+    "format": "pnpm exec biome format --write .",
+    "format:check": "pnpm exec biome format .",
+    "check": "pnpm exec biome check . && pnpm exec tsc --noEmit && pnpm exec tsc -p tsconfig.node.json --noEmit",
+    "gen:api": "pnpm exec openapi-typescript ../yarba-backend/openapi.json -o src/types/api.generated.ts",
+    "cap:sync": "pnpm exec tsc --noEmit && pnpm exec vite build --mode development && pnpm exec cap sync",
+    "cap:sync:staging": "pnpm run build:native:staging && pnpm exec cap sync",
+    "cap:sync:production": "pnpm run build:native:production && pnpm exec cap sync",
+    "cap:android": "pnpm run cap:sync && pnpm exec cap open android",
+    "cap:ios": "pnpm run cap:sync && pnpm exec cap open ios",
     "cap:icons": "node scripts/generate-native-icons.mjs",
     "prepare": "husky"
   },
   "lint-staged": {
-    "*.{ts,tsx}": [
-      "prettier --write",
-      "eslint --fix"
-    ],
-    "*.{json,md,css,yml,yaml}": [
-      "prettier --write"
+    "*.{ts,tsx,js,jsx,mjs,cjs,json,css}": [
+      "pnpm exec biome check --write --no-errors-on-unmatched"
     ]
   },
   "browserslist": {
@@ -87,47 +82,27 @@
     ]
   },
   "devDependencies": {
-    "@capacitor/cli": "8.5.2",
-    "@eslint/js": "9.39.5",
+    "@biomejs/biome": "2.6.10",
+    "@capacitor/cli": "8.6.2",
     "@resvg/resvg-js": "2.6.2",
-    "@testing-library/dom": "^10.4.2",
-    "@testing-library/jest-dom": "^7.0.1",
-    "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^14.6.14",
-    "@types/lodash": "^4.17.28",
-    "@types/node": "^26.6.11",
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
-    "@typescript/native": "npm:typescript@7.0.2",
-    "@vitejs/plugin-react": "^6.3.1",
-    "eslint": "9.39.5",
-    "eslint-config-prettier": "^10.1.9",
-    "eslint-plugin-jsx-a11y": "6.10.2",
-    "eslint-plugin-react": "7.37.5",
-    "eslint-plugin-react-hooks": "7.1.1",
-    "globals": "17.15.0",
-    "husky": "^9.1.7",
-    "jsdom": "^30.1.0",
-    "lint-staged": "^17.6.3",
-    "prettier": "^3.10.2",
-    "typescript": "npm:@typescript/typescript6@6.0.2",
-    "typescript-eslint": "8.74.0",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "7.0.1",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.14",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "husky": "9.1.7",
+    "jsdom": "30.1.0",
+    "lint-staged": "17.6.3",
+    "openapi-typescript": "6.7.6",
+    "typescript": "7.0.2",
     "vite": "8.4.1",
     "vitest": "5.1.2"
   },
-  "overrides": {
-    "brace-expansion": "1.1.21",
-    "follow-redirects": "1.16.3",
-    "glob": {
-      "minimatch": "11.0.1"
-    },
-    "source-map-js": "1.2.2",
-    "undici": "8.13.1",
-    "uuid": "11.1.1",
-    "zod": "4.6.7"
-  },
   "engines": {
     "node": "24.x",
-    "npm": ">=8.0.0"
+    "pnpm": ">=10.0.0"
   }
 }

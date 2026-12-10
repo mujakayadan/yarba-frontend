@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Container, Link, Paper, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Link, TextField } from '@mui/material';
+import type React from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
-import BrandedAuthAppBar from '../components/layout/BrandedAuthAppBar';
+import { AuthSplitCard } from '../components/auth/AuthSplitCard';
 import { confirmEmailVerification, requestEmailVerification } from '../services/authService';
 import { extractApiErrorMessage } from '../utils/apiErrors';
 
@@ -18,19 +19,14 @@ const VerifyEmailPage: React.FC = () => {
   const verificationInFlight = useRef(false);
 
   useEffect(() => {
-    if (!searchParams.has('token')) {
-      return;
-    }
-
+    if (!searchParams.has('token')) return;
     const redactedParams = new URLSearchParams(searchParams);
     redactedParams.delete('token');
     setSearchParams(redactedParams, { replace: true });
   }, [searchParams, setSearchParams]);
 
   const handleConfirm = async () => {
-    if (!token || verificationInFlight.current || success) {
-      return;
-    }
+    if (!token || verificationInFlight.current || success) return;
 
     verificationInFlight.current = true;
     setError(null);
@@ -73,81 +69,67 @@ const VerifyEmailPage: React.FC = () => {
   };
 
   return (
-    <Box sx={{ minHeight: '100dvh', bgcolor: 'background.default' }}>
-      <BrandedAuthAppBar />
-      <Container component="main" maxWidth="sm">
-        <Box sx={{ mt: { xs: 4, md: 6 }, px: 1 }}>
-          <Paper component="section" elevation={3} sx={{ p: 4 }}>
-            <Typography component="h1" variant="h4" gutterBottom>
-              Verify your email
-            </Typography>
-            {success ? (
-              <Alert severity="success" sx={{ mb: 2 }}>
-                {success}
-              </Alert>
-            ) : null}
-            {error ? (
-              <Alert severity="error" sx={{ mb: 2 }}>
-                {error}
-              </Alert>
-            ) : null}
+    <AuthSplitCard title="Verify your email">
+      {success ? (
+        <Alert severity="success" sx={{ mb: 2 }}>
+          {success}
+        </Alert>
+      ) : null}
+      {error ? (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {error}
+        </Alert>
+      ) : null}
 
-            {!token && !success ? (
-              <Box component="form" onSubmit={handleRequest} noValidate>
-                <TextField
-                  required
-                  fullWidth
-                  type="email"
-                  label="Email address"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  disabled={isRequesting}
-                />
-                <Button
-                  type="submit"
-                  fullWidth
-                  variant="contained"
-                  disabled={isRequesting}
-                  sx={{ mt: 3 }}
-                >
-                  {isRequesting ? 'Sending…' : 'Send a new verification link'}
-                </Button>
-              </Box>
-            ) : null}
-
-            {token && !success ? (
-              <Button
-                type="button"
-                onClick={() => void handleConfirm()}
-                variant="contained"
-                fullWidth
-                disabled={isConfirming}
-                sx={{ mt: 2 }}
-              >
-                {isConfirming ? 'Verifying…' : 'Verify email'}
-              </Button>
-            ) : null}
-            {token && success ? (
-              <Button
-                component={RouterLink}
-                to="/login"
-                variant="contained"
-                fullWidth
-                sx={{ mt: 2 }}
-              >
-                Continue to sign in
-              </Button>
-            ) : null}
-            <Box sx={{ mt: 3, textAlign: 'center' }}>
-              <Link component={RouterLink} to="/login">
-                Back to sign in
-              </Link>
-            </Box>
-          </Paper>
+      {!token && !success ? (
+        <Box component="form" onSubmit={handleRequest} noValidate>
+          <TextField
+            required
+            fullWidth
+            type="email"
+            label="Email address"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            disabled={isRequesting}
+          />
+          <Button
+            type="submit"
+            fullWidth
+            variant="contained"
+            disabled={isRequesting}
+            sx={{ mt: 3 }}
+          >
+            {isRequesting ? 'Sending…' : 'Send a new verification link'}
+          </Button>
         </Box>
-      </Container>
-    </Box>
+      ) : null}
+
+      {token && !success ? (
+        <Button
+          type="button"
+          onClick={() => void handleConfirm()}
+          variant="contained"
+          fullWidth
+          disabled={isConfirming}
+          sx={{ mt: 2 }}
+        >
+          {isConfirming ? 'Verifying…' : 'Verify email'}
+        </Button>
+      ) : null}
+
+      {token && success ? (
+        <Button component={RouterLink} to="/login" variant="contained" fullWidth sx={{ mt: 2 }}>
+          Continue to sign in
+        </Button>
+      ) : null}
+
+      <Box sx={{ mt: 3, textAlign: 'center' }}>
+        <Link component={RouterLink} to="/login">
+          Back to sign in
+        </Link>
+      </Box>
+    </AuthSplitCard>
   );
 };
 

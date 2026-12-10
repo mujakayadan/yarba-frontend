@@ -1,53 +1,62 @@
-import Grid from '../../mui/Grid';
-import React, { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
-import { env } from '../../config/env';
-import { useParams, useNavigate } from 'react-router-dom';
 import {
+  ArrowBack as ArrowBackIcon,
+  Delete as DeleteIcon,
+  ContentCopy as DuplicateIcon,
+  Edit as EditIcon,
+  PictureAsPdf as PdfIcon,
+  TrackChanges as TrackIcon,
+} from '@mui/icons-material';
+import {
+  Alert,
   Box,
-  Typography,
-  Paper,
-  Divider,
+  Breadcrumbs,
   Button,
   CircularProgress,
-  Chip,
-  Stack,
-  Alert,
-  Breadcrumbs,
-  Link as MuiLink,
   Dialog,
   DialogActions,
   DialogContent,
   DialogContentText,
   DialogTitle,
-  IconButton,
+  Divider,
+  Link as MuiLink,
+  Paper,
+  Stack,
+  Typography,
 } from '@mui/material';
-import {
-  Edit as EditIcon,
-  ArrowBack as ArrowBackIcon,
-  PictureAsPdf as PdfIcon,
-  Delete as DeleteIcon,
-  Close as CloseIcon,
-} from '@mui/icons-material';
-import {
-  downloadCoverLetterPdf,
-  getCoverLetterPdf,
-  deleteCoverLetter,
-} from '../../services/coverLetterService';
-import { CoverLetter } from '../../types/models';
+import Grid from '@mui/material/Grid';
+import { useMutation } from '@tanstack/react-query';
+import type React from 'react';
+import { useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { TrackApplicationDialog } from '../../components/applications/TrackApplicationDialog';
 import { PdfPreviewDialog } from '../../components/common/PdfPreviewDialog';
 import { useCompactDialogProps } from '../../components/common/useCompactDialog';
+import { env } from '../../config/env';
+import { useToast } from '../../contexts/ToastContext';
+import { useCoverLetter } from '../../hooks/useCoverLetters';
 import { usePdfPreview } from '../../hooks/usePdfPreview';
-import { useCoverLetter } from '../../hooks/useCoverLetter';
+import { useResume } from '../../hooks/useResumes';
 import { useUserProfile } from '../../hooks/useUserProfile';
-import { useResume } from '../../hooks/useResume';
 import { coverLetterKeys } from '../../lib/queryKeys';
 import { queryClient } from '../../providers/QueryProvider';
+import {
+  deleteCoverLetter,
+  downloadCoverLetterPdf,
+  duplicateCoverLetter,
+  generateCoverLetterPdf,
+} from '../../services/coverLetterService';
+import { extractApiErrorMessage } from '../../utils/apiErrors';
+import { formatDate } from '../../utils/date';
+import { createDebugger } from '../../utils/debug';
+import { safeExternalHref } from '../../utils/openUrl';
 import { exportPdfBlob, pdfExportActionLabel, resolvePdfBlob } from '../../utils/pdfDownload';
+
+const debug = createDebugger('CoverLetterViewPage');
 
 const CoverLetterViewPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { showSuccess, showError } = useToast();
   const {
     data: coverLetter,
     isLoading: loading,
@@ -63,6 +72,8 @@ const CoverLetterViewPage: React.FC = () => {
   const { data: resumeData } = useResume(coverLetter?.resume_id);
 
   const [generatingPdf, setGeneratingPdf] = useState(false);
+  const [duplicating, setDuplicating] = useState(false);
+  const [trackDialogOpen, setTrackDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deletingCoverLetter, setDeletingCoverLetter] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -103,6 +114,23 @@ const CoverLetterViewPage: React.FC = () => {
     }
   };
 
+  const handleDuplicate = async () => {
+    if (!id) return;
+    setDuplicating(true);
+    try {
+      const duplicated = await duplicateCoverLetter(id);
+      queryClient.setQueryData(coverLetterKeys.detail(duplicated.id), duplicated);
+      await queryClient.invalidateQueries({ queryKey: coverLetterKeys.all });
+      showSuccess('Cover letter duplicated');
+      navigate(`/cover-letters/${duplicated.id}`);
+    } catch (err: unknown) {
+      debug.error('Failed to duplicate cover letter:', err);
+      showError(extractApiErrorMessage(err, 'Failed to duplicate cover letter'));
+    } finally {
+      setDuplicating(false);
+    }
+  };
+
   const handleBack = () => {
     navigate('/cover-letters');
   };
@@ -124,7 +152,7 @@ const CoverLetterViewPage: React.FC = () => {
       await deleteMutation.mutateAsync(id);
       navigate('/cover-letters');
     } catch (err: unknown) {
-      console.error('Failed to delete cover letter:', err);
+      debug.error('Failed to delete cover letter:', err);
       setDeleteError('Failed to delete cover letter. Please try again.');
       setDeleteDialogOpen(false);
     } finally {
@@ -132,27 +160,18 @@ const CoverLetterViewPage: React.FC = () => {
     }
   };
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
-  };
-
   const handleViewPdf = async () => {
     if (!id || !coverLetter) return;
 
     setGeneratingPdf(true);
     try {
-      const blob = await resolvePdfBlob(await getCoverLetterPdf(id), () =>
+      const blob = await resolvePdfBlob(await generateCoverLetterPdf(id), () =>
         downloadCoverLetterPdf(id)
       );
       pdfPreview.openPreviewFromBlob(blob);
-    } catch (err: any) {
-      console.error('Failed to generate PDF:', err);
-      setPdfError('Failed to generate PDF. Please try again.');
+    } catch (err: unknown) {
+      debug.error('Failed to generate PDF:', err);
+      setPdfError(extractApiErrorMessage(err, 'Failed to generate PDF. Please try again.'));
     } finally {
       setGeneratingPdf(false);
     }
@@ -163,12 +182,14 @@ const CoverLetterViewPage: React.FC = () => {
 
     setGeneratingPdf(true);
     try {
-      const blob = await downloadCoverLetterPdf(id);
+      const blob = coverLetter.has_pdf
+        ? await downloadCoverLetterPdf(id)
+        : await resolvePdfBlob(await generateCoverLetterPdf(id), () => downloadCoverLetterPdf(id));
       const filename = coverLetterTitle ? `${coverLetterTitle}.pdf` : `cover-letter-${id}.pdf`;
       await exportPdfBlob(blob, filename);
-    } catch (err: any) {
-      console.error('Failed to download PDF:', err);
-      setPdfError('Failed to download PDF. Please try again.');
+    } catch (err: unknown) {
+      debug.error('Failed to download PDF:', err);
+      setPdfError(extractApiErrorMessage(err, 'Failed to download PDF. Please try again.'));
     } finally {
       setGeneratingPdf(false);
     }
@@ -246,23 +267,12 @@ const CoverLetterViewPage: React.FC = () => {
       <Box
         sx={{
           display: 'flex',
-          justifyContent: 'space-between',
+          justifyContent: 'flex-end',
           alignItems: 'flex-start',
           mb: 3,
-          flexDirection: { xs: 'column', md: 'row' },
           gap: 2,
         }}
       >
-        <Box sx={{ maxWidth: { xs: '100%', md: '60%' } }}>
-          {/* Removed H4 title and Chips stack in previous step */}
-          {/* Remove Last Updated Typography */}
-          {/* 
-          <Typography variant="body2" color="text.secondary">
-            Last updated: {formatDate(coverLetter.updated_at)}
-          </Typography>
-          */}
-        </Box>
-
         <Stack
           direction={{ xs: 'column', sm: 'row' }}
           spacing={1}
@@ -306,6 +316,21 @@ const CoverLetterViewPage: React.FC = () => {
             Edit
           </Button>
           <Button
+            startIcon={duplicating ? <CircularProgress size={16} /> : <DuplicateIcon />}
+            onClick={() => void handleDuplicate()}
+            variant="outlined"
+            disabled={duplicating || generatingPdf}
+          >
+            {duplicating ? 'Duplicating...' : 'Duplicate'}
+          </Button>
+          <Button
+            startIcon={<TrackIcon />}
+            onClick={() => setTrackDialogOpen(true)}
+            variant="outlined"
+          >
+            Track Application
+          </Button>
+          <Button
             startIcon={<DeleteIcon />}
             onClick={handleDelete}
             variant="outlined"
@@ -317,6 +342,20 @@ const CoverLetterViewPage: React.FC = () => {
       </Box>
 
       {/* Cover Letter Content */}
+      {(deleteError || pdfError) && (
+        <Stack spacing={1} sx={{ mb: 2 }}>
+          {deleteError && (
+            <Alert severity="error" onClose={() => setDeleteError(null)}>
+              {deleteError}
+            </Alert>
+          )}
+          {pdfError && (
+            <Alert severity="error" onClose={() => setPdfError(null)}>
+              {pdfError}
+            </Alert>
+          )}
+        </Stack>
+      )}
       <Box sx={{ width: '100%' }}>
         {/* Cover Letter Details */}
         <Paper elevation={0} sx={{ mb: 3, p: 2, bgcolor: 'grey.50' }}>
@@ -326,66 +365,20 @@ const CoverLetterViewPage: React.FC = () => {
           <Divider sx={{ mb: 2 }} />
 
           <Grid container spacing={2}>
-            <Grid item xs={12} sm={6} md={4}>
-              <Typography
-                variant="subtitle2"
-                sx={{
-                  color: 'text.secondary',
-                }}
-              >
-                Template
-              </Typography>
-              <Typography variant="body2">{coverLetter.template_id}</Typography>
-            </Grid>
-
-            <Grid item xs={12} sm={6} md={4}>
-              <Typography
-                variant="subtitle2"
-                sx={{
-                  color: 'text.secondary',
-                }}
-              >
-                Created
-              </Typography>
-              <Typography variant="body2">{formatDate(coverLetter.created_at)}</Typography>
-            </Grid>
-
-            <Grid item xs={12} sm={6} md={4}>
-              <Typography
-                variant="subtitle2"
-                sx={{
-                  color: 'text.secondary',
-                }}
-              >
-                Updated
-              </Typography>
-              <Typography variant="body2">{formatDate(coverLetter.updated_at)}</Typography>
-            </Grid>
-
-            <Grid item xs={12} sm={6} md={4}>
-              <Typography
-                variant="subtitle2"
-                sx={{
-                  color: 'text.secondary',
-                }}
-              >
-                Resume ID
-              </Typography>
-              <Typography variant="body2">{coverLetter.resume_id}</Typography>
-            </Grid>
-
-            <Grid item xs={12} sm={6} md={4}>
-              <Typography
-                variant="subtitle2"
-                sx={{
-                  color: 'text.secondary',
-                }}
-              >
-                Has PDF
-              </Typography>
-              {/* Reverted to check has_pdf */}
-              <Typography variant="body2">{coverLetter.has_pdf ? 'Yes' : 'No'}</Typography>
-            </Grid>
+            {[
+              { label: 'Template', value: coverLetter.template_id },
+              { label: 'Created', value: formatDate(coverLetter.created_at) },
+              { label: 'Updated', value: formatDate(coverLetter.updated_at) },
+              { label: 'Resume ID', value: coverLetter.resume_id },
+              { label: 'Has PDF', value: coverLetter.has_pdf ? 'Yes' : 'No' },
+            ].map(({ label, value }) => (
+              <Grid size={{ xs: 12, sm: 6, md: 4 }} key={label}>
+                <Typography variant="subtitle2" sx={{ color: 'text.secondary' }}>
+                  {label}
+                </Typography>
+                <Typography variant="body2">{value}</Typography>
+              </Grid>
+            ))}
           </Grid>
         </Paper>
 
@@ -439,58 +432,32 @@ const CoverLetterViewPage: React.FC = () => {
                   >
                     {profileData.personal_information.full_name}
                   </Typography>
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      color: 'text.secondary',
-                    }}
-                  >
-                    {profileData.personal_information.email &&
-                      `${profileData.personal_information.email}`}
+                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                    {profileData.personal_information.email || ''}
                     {profileData.personal_information.phone &&
                       ` | ${profileData.personal_information.phone}`}
-                    {profileData.personal_information.website && (
-                      <>
-                        {' '}
-                        |{' '}
-                        <MuiLink
-                          href={profileData.personal_information.website}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          color="inherit"
-                        >
-                          Website
-                        </MuiLink>
-                      </>
-                    )}
-                    {profileData.personal_information.linkedin && (
-                      <>
-                        {' '}
-                        |{' '}
-                        <MuiLink
-                          href={profileData.personal_information.linkedin}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          color="inherit"
-                        >
-                          LinkedIn
-                        </MuiLink>
-                      </>
-                    )}
-                    {profileData.personal_information.github && (
-                      <>
-                        {' '}
-                        |{' '}
-                        <MuiLink
-                          href={profileData.personal_information.github}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          color="inherit"
-                        >
-                          GitHub
-                        </MuiLink>
-                      </>
-                    )}
+                    {(
+                      [
+                        ['Website', profileData.personal_information.website],
+                        ['LinkedIn', profileData.personal_information.linkedin],
+                        ['GitHub', profileData.personal_information.github],
+                      ] as const
+                    ).map(([label, rawUrl]) => {
+                      const href = safeExternalHref(rawUrl);
+                      return href ? (
+                        <span key={label}>
+                          {' | '}
+                          <MuiLink
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            color="inherit"
+                          >
+                            {label}
+                          </MuiLink>
+                        </span>
+                      ) : null;
+                    })}
                   </Typography>
                 </Box>
               ) : (
@@ -549,10 +516,8 @@ const CoverLetterViewPage: React.FC = () => {
                     fontSize: '1.02rem',
                   }}
                 >
-                  {/* Get name from profileData state */}
                   {profileData?.personal_information?.full_name || ''}
                 </Typography>
-                {/* Date - MOVED HERE, aligned to the left under the name by default */}
                 <Box sx={{ mt: 1 }}>
                   <Typography sx={{ color: '#555', fontSize: '0.9rem' }}>
                     {new Date().toLocaleDateString('en-US', {
@@ -595,6 +560,19 @@ const CoverLetterViewPage: React.FC = () => {
           </Button>
         </DialogActions>
       </Dialog>
+
+      <TrackApplicationDialog
+        open={trackDialogOpen}
+        onClose={() => setTrackDialogOpen(false)}
+        initialValues={{
+          resume_id: coverLetter.resume_id,
+          cover_letter_id: coverLetter.id,
+          job_title: resumeData?.job_title ?? '',
+          company_name: resumeData?.company_name ?? '',
+          job_url: resumeData?.job_description_url ?? '',
+          status: 'applied',
+        }}
+      />
 
       <PdfPreviewDialog
         open={pdfPreview.open}

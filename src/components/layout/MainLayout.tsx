@@ -1,52 +1,52 @@
-import React, { ReactNode, useState, useEffect } from 'react';
 import {
-  AppBar,
-  Toolbar,
-  Typography,
-  Box,
-  IconButton,
-  Drawer,
-  List,
-  ListItemIcon,
-  ListItemText,
-  Divider,
-  useMediaQuery,
-  useTheme,
-  ListItemButton,
-  Tooltip,
-  Avatar,
-  Fab,
-  Menu,
-  MenuItem,
-  Button,
-} from '@mui/material';
-import {
-  Menu as MenuIcon,
+  Assignment as ApplicationsIcon,
   ChevronLeft as ChevronLeftIcon,
   ChevronRight as ChevronRightIcon,
-  Dashboard as DashboardIcon,
-  Description as ResumeIcon,
   Mail as CoverLetterIcon,
-  Work as PortfolioIcon,
-  Assignment as ApplicationsIcon,
-  Settings as SettingsIcon,
-  ExitToApp as LogoutIcon,
-  Login as LoginIcon,
+  Dashboard as DashboardIcon,
   Language as LanguageIcon,
+  Login as LoginIcon,
+  ExitToApp as LogoutIcon,
+  Menu as MenuIcon,
+  Work as PortfolioIcon,
+  Description as ResumeIcon,
+  Settings as SettingsIcon,
 } from '@mui/icons-material';
+import {
+  Alert,
+  AppBar,
+  Avatar,
+  Box,
+  Button,
+  Divider,
+  Drawer,
+  Fab,
+  IconButton,
+  List,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  Menu,
+  MenuItem,
+  Toolbar,
+  Tooltip,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import { useAuth } from '../../contexts/AuthContext';
+import type React from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
+import { Outlet, Link as RouterLink, useLocation } from 'react-router-dom';
+import { env, isDev, isNonLocalDevApiUrl } from '../../config/env';
 import { useAppearance } from '../../contexts/AppearanceContext';
-import { Link as RouterLink, Outlet, useLocation } from 'react-router-dom';
-import { env } from '../../config/env';
-import { useUserProfile } from '../../hooks/useUserProfile';
+import { useAuth } from '../../contexts/AuthContext';
 import { useKeyboardInset } from '../../hooks/useKeyboardInset';
+import { useUserProfile } from '../../hooks/useUserProfile';
 import { DISPLAY_FONT_FAMILY } from '../../theme/fonts';
-import { headerGradient } from '../../theme/tokens';
-import { brandedAppBarHeight, SAFE_AREA } from '../../theme/safeArea';
 import { touchTargetSx } from '../../theme/mobileUi';
-import Footer from './Footer';
-import { ProfileMenuAppearance } from './ProfileMenuAppearance';
+import { brandedAppBarHeight, SAFE_AREA } from '../../theme/safeArea';
+import { headerGradient } from '../../theme/tokens';
 import {
   getDrawerDividerSx,
   getDrawerNavIconSx,
@@ -55,6 +55,8 @@ import {
   getDrawerNavPrimaryTypographySx,
   getDrawerPaperSx,
 } from './drawerNavStyles';
+import Footer from './Footer';
+import { ProfileMenuAppearance } from './ProfileMenuAppearance';
 
 // Define navigation items
 const navItems = [
@@ -84,11 +86,12 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, hideDrawer = false })
   const drawerNavItemSx = getDrawerNavItemSx(navVariant);
   const drawerNavLabelSx = getDrawerNavLabelSx(navVariant);
   const [drawerOpen, setDrawerOpen] = useState(!isMobile && !hideDrawer);
-  const { data: profile } = useUserProfile();
-  const [imageVersion, setImageVersion] = useState<number>(Date.now());
+  const { data: profile, dataUpdatedAt } = useUserProfile();
+  const [imageVersion, setImageVersion] = useState<number>(() => Date.now());
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
   const [imageError, setImageError] = useState(false);
+  const showNonLocalApiWarning = isNonLocalDevApiUrl(env.apiUrl, isDev);
   useKeyboardInset();
 
   useEffect(() => {
@@ -100,17 +103,9 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, hideDrawer = false })
   useEffect(() => {
     if (profile?.profile_picture_key) {
       setImageError(false);
-      setImageVersion(Date.now());
+      setImageVersion(dataUpdatedAt || Date.now());
     }
-  }, [profile?.profile_picture_key]);
-
-  useEffect(() => {
-    const refreshInterval = setInterval(() => {
-      setImageVersion(Date.now());
-    }, 60000);
-
-    return () => clearInterval(refreshInterval);
-  }, []);
+  }, [profile?.profile_picture_key, dataUpdatedAt]);
 
   const toggleDrawer = () => {
     if (!hideDrawer) {
@@ -567,7 +562,15 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, hideDrawer = false })
           pb: 'var(--keyboard-inset, 0px)',
         }}
       >
-        <Box sx={{ flexGrow: 1 }}>{children ?? <Outlet />}</Box>
+        <Box sx={{ flexGrow: 1 }}>
+          {showNonLocalApiWarning && (
+            <Alert severity="warning" sx={{ borderRadius: 0 }}>
+              Development mode is targeting a non-local API ({env.apiUrl}). Changes may affect live
+              data.
+            </Alert>
+          )}
+          {children ?? <Outlet />}
+        </Box>
         <Footer />
       </Box>
 

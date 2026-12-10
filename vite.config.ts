@@ -1,15 +1,12 @@
-import { defineConfig } from 'vite';
+import path from 'node:path';
 import react from '@vitejs/plugin-react';
-import path from 'path';
+import { defineConfig } from 'vitest/config';
 
 const vendorChunk = (id: string): string | undefined => {
   if (!id.includes('node_modules')) {
     return undefined;
   }
 
-  if (id.includes('animated-backgrounds')) {
-    return 'animated-backgrounds';
-  }
   if (id.includes('react-pdf') || id.includes('pdfjs-dist')) {
     return 'pdf';
   }
@@ -27,7 +24,7 @@ const vendorChunk = (id: string): string | undefined => {
   ) {
     return 'react-vendor';
   }
-  if (id.includes('lodash') || id.includes('axios') || id.includes('react-markdown')) {
+  if (id.includes('axios') || id.includes('react-markdown')) {
     return 'utils';
   }
 
@@ -58,5 +55,7 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: './src/setupTests.ts',
+    testTimeout: 15000,
+    maxWorkers: 2,
   },
 });

@@ -1,4 +1,6 @@
-export const SUPPORT_EMAIL = 'admin@yarba.app';
+import { SUPPORT_EMAIL } from '../constants/contact';
+
+export { SUPPORT_EMAIL };
 
 export const ACCOUNT_RECOVERY_TEXT = {
   returningUserNotice:

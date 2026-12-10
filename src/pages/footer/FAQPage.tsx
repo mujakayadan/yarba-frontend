@@ -1,15 +1,15 @@
-import React from 'react';
-import {
-  Container,
-  Typography,
-  Box,
-  Divider,
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
-  Paper,
-} from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
+  Box,
+  Container,
+  Divider,
+  Paper,
+  Typography,
+} from '@mui/material';
+import type React from 'react';
 import { ACCOUNT_RECOVERY_TEXT } from '../../content/accountRecovery';
 
 const FAQPage: React.FC = () => {

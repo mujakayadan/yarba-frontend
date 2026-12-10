@@ -1,10 +1,10 @@
-import api from './api';
 import { LEGAL_VERSION } from '../content/legalDocuments';
 import type {
   LegalAcceptanceRequest,
   LegalAcceptanceStatus,
   LegalAcceptanceSurface,
 } from '../types/models';
+import api from './api';
 
 export const buildLegalAcceptance = (
   acceptanceSurface: LegalAcceptanceSurface

@@ -1,5 +1,6 @@
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import React, { ReactNode, useEffect } from 'react';
+import type React from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { subscribeToOnlineStatus } from '../platform/networkStatus';
 
 const queryClient = new QueryClient({

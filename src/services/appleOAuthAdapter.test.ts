@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  loadAppleJsSdk,
   OAuthStateMismatchError,
   ProviderPopupCancelledError,
-  loadAppleJsSdk,
   sha256Hex,
   signInWithApple,
 } from './appleOAuthAdapter';

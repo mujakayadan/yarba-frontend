@@ -1,8 +1,7 @@
-import React from 'react';
 import EmailIcon from '@mui/icons-material/Email';
 import { Box, Button, Container, Divider, Paper, Typography } from '@mui/material';
-
-const CONTACT_EMAIL = 'admin@yarba.app';
+import type React from 'react';
+import { SUPPORT_EMAIL } from '../../constants/contact';
 
 const ContactPage: React.FC = () => {
   return (
@@ -39,11 +38,11 @@ const ContactPage: React.FC = () => {
         </Typography>
         <Button
           component="a"
-          href={`mailto:${CONTACT_EMAIL}`}
+          href={`mailto:${SUPPORT_EMAIL}`}
           variant="contained"
           startIcon={<EmailIcon />}
         >
-          {CONTACT_EMAIL}
+          {SUPPORT_EMAIL}
         </Button>
       </Paper>
     </Container>

@@ -1,5 +1,6 @@
-import React, { type ComponentType } from 'react';
-import { Box, Tabs, Tab, useMediaQuery, useTheme } from '@mui/material';
+import { Box, Tab, Tabs, useMediaQuery, useTheme } from '@mui/material';
+import type React from 'react';
+import type { ComponentType } from 'react';
 
 export interface IconTabBarItem {
   label: string;

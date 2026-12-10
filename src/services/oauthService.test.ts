@@ -14,8 +14,8 @@ vi.mock('../utils/auth', () => ({
   storeToken: mocks.storeToken,
 }));
 
-import { exchangeAppleIdToken, exchangeGoogleIdToken, issueOAuthNonce } from './oauthService';
 import { buildLegalAcceptance } from './legalService';
+import { exchangeAppleIdToken, exchangeGoogleIdToken, issueOAuthNonce } from './oauthService';
 
 const authResponse = {
   user: {

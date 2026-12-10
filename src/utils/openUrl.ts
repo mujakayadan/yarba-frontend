@@ -104,6 +104,27 @@ export const toInAppPath = (classified: ClassifiedUrl): string | null => {
   return classified.path;
 };
 
+export const safeExternalHref = (url: string | null | undefined): string | undefined => {
+  if (typeof url !== 'string') {
+    return undefined;
+  }
+  const trimmed = url.trim();
+  if (!trimmed) {
+    return undefined;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    const protocol = parsed.protocol.toLowerCase();
+    if (protocol === 'http:' || protocol === 'https:' || protocol === 'mailto:') {
+      return parsed.href;
+    }
+    return undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 export const isSafeInAppPath = (path: string | null | undefined): path is string =>
   Boolean(path && path.startsWith('/') && !path.startsWith('//'));
 

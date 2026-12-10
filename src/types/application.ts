@@ -1,8 +1,13 @@
-export type GenderIdentity = 'decline_to_answer' | 'male' | 'female' | 'nonbinary';
+import type { components } from './api.generated';
 
-export type VeteranStatus = 'decline_to_answer' | 'not_a_veteran' | 'veteran';
+type Schemas = components['schemas'];
 
-export type DisabilityStatus = 'decline_to_answer' | 'no' | 'yes';
+export type GenderIdentity = Schemas['GenderIdentity'];
+export type VeteranStatus = Schemas['VeteranStatus'];
+export type DisabilityStatus = Schemas['DisabilityStatus'];
+export type Demographics = Schemas['Demographics'];
+export type ApplyCredentialsStatus = Schemas['ApplyCredentialsStatus'];
+export type DemographicConsent = Schemas['DemographicConsent'];
 
 export interface WorkEligibility {
   authorized_to_work: boolean | null;
@@ -18,48 +23,37 @@ export interface LogisticsPreferences {
   referral_source: string | null;
 }
 
-export interface DemographicConsent {
-  consented: boolean;
-  consented_at: string | null;
-}
-
-export interface Demographics {
-  gender: GenderIdentity;
-  race_ethnicity: string[];
-  veteran_status: VeteranStatus;
-  disability_status: DisabilityStatus;
-}
-
 export interface ApplicationPreferences {
   work_eligibility: WorkEligibility;
   logistics: LogisticsPreferences;
   demographic_consent: DemographicConsent;
 }
 
-export interface ApplyCredentialsStatus {
-  configured: boolean;
-}
+export const MANUAL_APPLICATION_STATUSES = [
+  'saved',
+  'applied',
+  'interviewing',
+  'offer',
+  'rejected',
+  'withdrawn',
+] as const;
 
-export interface JobApplication {
-  id: string;
-  job_url: string | null;
-  company_name: string | null;
-  job_title: string | null;
-  platform: string | null;
-  resume_id: string | null;
-  cover_letter_id: string | null;
-  status: string;
-  submitted_at: string | null;
-  error_message: string | null;
-  metadata: Record<string, unknown>;
-  created_at: string;
-  updated_at: string;
-}
+export const AUTOMATION_APPLICATION_STATUSES = [
+  'draft',
+  'preview_ready',
+  'submitted',
+  'failed',
+  'skipped',
+] as const;
 
-export interface PaginatedJobApplications {
-  items: JobApplication[];
-  total: number;
-}
+export type ManualApplicationStatus = (typeof MANUAL_APPLICATION_STATUSES)[number];
+export type AutomationApplicationStatus = (typeof AUTOMATION_APPLICATION_STATUSES)[number];
+export type ApplicationStatus = Schemas['JobApplicationResponse']['status'];
+
+export type JobApplication = Schemas['JobApplicationResponse'];
+export type ApplicationCreateRequest = Schemas['JobApplicationCreate'];
+export type ApplicationUpdateRequest = Schemas['JobApplicationUpdate'];
+export type PaginatedJobApplications = Schemas['PaginatedJobApplicationResponse'];
 
 export type AgentTokenScope =
   | 'jobs:extract'

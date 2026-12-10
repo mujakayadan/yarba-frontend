@@ -1,13 +1,13 @@
-import React, { Suspense } from 'react';
+import { Box, Paper, Typography } from '@mui/material';
+import type React from 'react';
+import { Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Box, Paper } from '@mui/material';
-import { usePortfolioEditForm } from '../../hooks/usePortfolioEditForm';
-import { PORTFOLIO_EDIT_TABS } from '../../components/portfolio/edit/portfolioEditTabs';
-import { PortfolioTabBar } from '../../components/portfolio/PortfolioTabBar';
 import { EditPageActionBar } from '../../components/common/EditPageActionBar';
-import { ViewPageHeader } from '../../components/common/ViewPageHeader';
-import { PageLoadingState, PageErrorState } from '../../components/common/PageState';
-import { TabPanelFallback, TAB_PANEL_MIN_HEIGHT } from '../../components/common/DeferredTabPanel';
+import { IconTabBar } from '../../components/common/IconTabBar';
+import { PageErrorState, PageLoadingState } from '../../components/common/PageState';
+import { TAB_PANEL_MIN_HEIGHT, TabPanelFallback } from '../../components/common/TabPanel';
+import { PORTFOLIO_EDIT_TABS } from '../../components/portfolio/edit/portfolioEditTabs';
+import { usePortfolioEditForm } from '../../hooks/usePortfolioEditForm';
 
 const PortfolioEditPage: React.FC = () => {
   const navigate = useNavigate();
@@ -42,6 +42,9 @@ const PortfolioEditPage: React.FC = () => {
 
   return (
     <Box sx={{ width: '100%', px: { xs: 2.5, sm: 3 }, pt: { xs: 2, sm: 3 }, pb: { xs: 3, sm: 4 } }}>
+      <Typography component="h1" variant="h5" sx={{ mb: 2 }}>
+        Edit Portfolio
+      </Typography>
       <EditPageActionBar
         backLabel="Back to Portfolio"
         onBack={form.handleCancel}
@@ -50,7 +53,7 @@ const PortfolioEditPage: React.FC = () => {
       />
 
       <Paper elevation={1} sx={{ mb: 4 }}>
-        <PortfolioTabBar
+        <IconTabBar
           tabValue={form.tabValue}
           onChange={form.handleTabChange}
           tabs={PORTFOLIO_EDIT_TABS}

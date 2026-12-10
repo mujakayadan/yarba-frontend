@@ -1,33 +1,37 @@
-import React, { useState, useEffect, useMemo } from 'react';
 import {
-  Paper,
-  Typography,
+  Add as AddIcon,
+  Mail as CoverLetterIcon,
+  Description as ResumeIcon,
+} from '@mui/icons-material';
+import {
+  Alert,
   Box,
   Button,
   Card,
-  CardContent,
   CardActions,
+  CardContent,
   CircularProgress,
   Divider,
+  Paper,
   Stack,
-  Alert,
+  Typography,
 } from '@mui/material';
-import {
-  Description as ResumeIcon,
-  Mail as CoverLetterIcon,
-  Add as AddIcon,
-  Person as PersonIcon,
-} from '@mui/icons-material';
-import { useAuth } from '../contexts/AuthContext';
+import type React from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getResumeById } from '../services/resumeService';
-import { Resume, CoverLetter } from '../types/models';
-import { useUserProfile } from '../hooks/useUserProfile';
-import { useUserPortfolio } from '../hooks/usePortfolio';
-import { useResumes } from '../hooks/useResumes';
-import { useCoverLetters } from '../hooks/useCoverLetters';
 import { EmptyState } from '../components/common/EmptyState';
 import { GettingStartedCard } from '../components/dashboard/GettingStartedCard';
+import {
+  computePortfolioCompleteness,
+  PortfolioCompletenessCard,
+} from '../components/dashboard/PortfolioCompletenessCard';
+import { useAuth } from '../contexts/AuthContext';
+import { useCoverLetters } from '../hooks/useCoverLetters';
+import { useUserPortfolio } from '../hooks/usePortfolio';
+import { useResumes, useResumesForSelection } from '../hooks/useResumes';
+import { useUserProfile } from '../hooks/useUserProfile';
+import type { CoverLetter, Resume } from '../types/models';
+import { formatDate } from '../utils/date';
 
 // Define a unified type for recent items
 interface RecentItem {
@@ -41,7 +45,6 @@ const DashboardPage: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
-  const [resumeTitles, setResumeTitles] = useState<Record<string, string>>({});
 
   const { data: profile } = useUserProfile();
   const { data: portfolio, isError: portfolioError } = useUserPortfolio();
@@ -50,6 +53,7 @@ const DashboardPage: React.FC = () => {
     isLoading: resumesLoading,
     isError: resumesError,
   } = useResumes({ skip: 0, limit: 10, sort_by: 'updated_desc' });
+  const { data: resumesSelectionData } = useResumesForSelection();
   const {
     data: coverLettersData,
     isLoading: coverLettersLoading,
@@ -64,48 +68,25 @@ const DashboardPage: React.FC = () => {
     }
   }, [resumesError, coverLettersError]);
 
-  useEffect(() => {
-    const items = coverLettersData?.items ?? [];
-    const resumeIds = Array.from(new Set(items.map((cl) => cl.resume_id)));
-    const fromList: Record<string, string> = {};
-    resumesData?.items.forEach((r) => {
-      fromList[r.id] = r.title;
-    });
-
-    const missingIds = resumeIds.filter((id) => !fromList[id]);
-    if (missingIds.length === 0) {
-      setResumeTitles(fromList);
-      return;
+  const resumeTitles = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const resume of resumesSelectionData?.resumes ?? []) {
+      map[resume.id] = resume.resume_name;
     }
-
-    const loadMissing = async () => {
-      const map = { ...fromList };
-      await Promise.all(
-        missingIds.map(async (resumeId) => {
-          try {
-            const resume = await getResumeById(resumeId);
-            map[resumeId] = resume.title;
-          } catch {
-            // resume may have been deleted
-          }
-        })
-      );
-      setResumeTitles(map);
-    };
-    loadMissing();
-  }, [coverLettersData?.items, resumesData?.items]);
+    for (const resume of resumesData?.items ?? []) {
+      map[resume.id] = resume.title;
+    }
+    return map;
+  }, [resumesSelectionData?.resumes, resumesData?.items]);
 
   const resumeCount = resumesData?.total ?? 0;
   const coverLetterCount = coverLettersData?.total ?? 0;
 
-  const portfolioComplete = useMemo(() => {
-    if (portfolioError || !portfolio) {
-      return false;
-    }
-    const hasCareerSummary = Boolean(portfolio.career_summary?.default_summary);
-    const hasSkills = portfolio.skills && portfolio.skills.length > 0;
-    return Boolean(hasCareerSummary && hasSkills);
-  }, [portfolio, portfolioError]);
+  const portfolioCompleteness = useMemo(
+    () => computePortfolioCompleteness(portfolio, portfolioError),
+    [portfolio, portfolioError]
+  );
+  const portfolioComplete = portfolioCompleteness.isComplete;
 
   const recentItems = useMemo(() => {
     const validResumes: RecentItem[] = (resumesData?.items ?? []).map((resume: Resume) => ({
@@ -129,15 +110,6 @@ const DashboardPage: React.FC = () => {
       .slice(0, 6);
   }, [resumesData?.items, coverLettersData?.items, resumeTitles]);
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
-  };
-
   const handleCreateResume = (event: React.MouseEvent) => {
     event.stopPropagation();
     navigate('/resumes/new');
@@ -156,17 +128,15 @@ const DashboardPage: React.FC = () => {
     navigate('/cover-letters');
   };
 
-  const handleEditPortfolio = () => {
-    navigate('/portfolio');
-  };
+  const firstMissingSection = portfolioCompleteness.sections.find((s) => !s.complete);
 
   const gettingStartedItems = [
     {
       label: 'Complete your portfolio',
-      description: 'Add skills and experience so AI can tailor documents accurately.',
+      description: `Portfolio is ${portfolioCompleteness.percentage}% complete. Add skills, experience, education, and projects so AI can tailor documents accurately.`,
       complete: portfolioComplete,
-      action: 'Open portfolio',
-      path: portfolio ? '/portfolio' : '/portfolio/create',
+      action: firstMissingSection ? `Add ${firstMissingSection.label}` : 'Open portfolio',
+      path: firstMissingSection ? firstMissingSection.path : '/portfolio',
     },
     {
       label: 'Review AI & document defaults',
@@ -315,39 +285,13 @@ const DashboardPage: React.FC = () => {
           </Button>
         </Paper>
 
-        {/* Portfolio Card */}
-        <Paper
-          elevation={3}
-          sx={{
-            p: 2,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            flexGrow: 1,
-            width: { xs: '100%', sm: '33%' },
-            bgcolor: portfolioComplete ? 'success.50' : 'warning.50',
-          }}
-        >
-          <PersonIcon
-            fontSize="large"
-            color={loading ? 'disabled' : portfolioComplete ? 'success' : 'warning'}
-            sx={{ mb: 1 }}
-          />
-          {loading ? (
-            <CircularProgress size={30} sx={{ my: 1 }} />
-          ) : (
-            <Typography variant="h5">{portfolioComplete ? 'Complete' : 'Incomplete'}</Typography>
-          )}
-          <Typography variant="subtitle1">Portfolio Status</Typography>
-          <Button
-            variant="outlined"
-            sx={{ mt: 2 }}
-            onClick={handleEditPortfolio}
-            disabled={loading}
-          >
-            {portfolioComplete ? 'View Portfolio' : 'Complete Portfolio'}
-          </Button>
-        </Paper>
+        {/* Portfolio Completeness Card */}
+        <PortfolioCompletenessCard
+          portfolio={portfolio}
+          loading={loading}
+          hasError={portfolioError}
+          onNavigate={navigate}
+        />
       </Stack>
 
       {/* Recent Activity */}

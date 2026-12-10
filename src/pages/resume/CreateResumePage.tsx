@@ -1,31 +1,40 @@
-import React, { useState } from 'react';
+import { ArrowBack as ArrowBackIcon, Settings as SettingsIcon } from '@mui/icons-material';
 import {
-  Box,
-  Typography,
-  Button,
-  TextField,
-  Paper,
-  Container,
-  Tab,
-  Tabs,
-  CircularProgress,
   Alert,
-  Divider,
+  Box,
+  Button,
   Card,
   CardContent,
+  CircularProgress,
+  Container,
+  Divider,
+  FormControlLabel,
+  Paper,
+  Stack,
+  Switch,
+  Tab,
+  Tabs,
+  TextField,
+  Typography,
 } from '@mui/material';
-import { useNavigate } from 'react-router-dom';
+import type React from 'react';
+import { useState } from 'react';
+import ReactMarkdown from 'react-markdown';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { TabPanel } from '../../components/common/TabPanel';
+import { ViewPageHeader } from '../../components/common/ViewPageHeader';
+import { useToast } from '../../contexts/ToastContext';
+import { useUserProfile } from '../../hooks/useUserProfile';
+import { applicationKeys, coverLetterKeys, resumeKeys } from '../../lib/queryKeys';
+import { queryClient } from '../../providers/QueryProvider';
+import { createApplication } from '../../services/applicationService';
+import { createCoverLetter } from '../../services/coverLetterService';
 import {
   createResume,
   extractJobDetails,
-  JobExtractionDetails,
+  type JobExtractionDetails,
 } from '../../services/resumeService';
-import { useUserProfile } from '../../hooks/useUserProfile';
-import { ResumeCreateRequest } from '../../types/models';
-import { useToast } from '../../contexts/ToastContext';
-import { ArrowBack as ArrowBackIcon, Settings as SettingsIcon } from '@mui/icons-material';
-import ReactMarkdown from 'react-markdown';
-import { ViewPageHeader } from '../../components/common/ViewPageHeader';
+import type { CoverLetter, ResumeCreateRequest } from '../../types/models';
 import { extractApiErrorMessage } from '../../utils/apiErrors';
 
 const preferenceRowSx = {
@@ -46,31 +55,30 @@ const preferenceColumnSx = {
   },
 } as const;
 
-interface TabPanelProps {
-  children?: React.ReactNode;
-  index: number;
-  value: number;
+interface TailorLocationState {
+  templateId?: string;
+  jobTitle?: string;
+  companyName?: string;
 }
 
-function TabPanel(props: TabPanelProps) {
-  const { children, value, index, ...other } = props;
-
-  return (
-    <div
-      role="tabpanel"
-      hidden={value !== index}
-      id={`resume-creation-tabpanel-${index}`}
-      aria-labelledby={`resume-creation-tab-${index}`}
-      {...other}
-    >
-      {value === index && <Box sx={{ pt: 1 }}>{children}</Box>}
-    </div>
-  );
+interface ApplyKitPartialResult {
+  resumeId?: string;
+  coverLetterId?: string;
+  message: string;
 }
 
 const CreateResumePage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const { showSuccess } = useToast();
+  const locationState = (location.state as TailorLocationState | null) ?? null;
+
+  const initialTemplateId = locationState?.templateId ?? searchParams.get('templateId') ?? '';
+  const tailorJobTitle = locationState?.jobTitle ?? searchParams.get('jobTitle') ?? '';
+  const tailorCompanyName = locationState?.companyName ?? searchParams.get('companyName') ?? '';
+
+  const [templateId, setTemplateId] = useState(initialTemplateId);
   const [loading, setLoading] = useState(false);
   const { data: profile, isLoading: profileLoading } = useUserProfile();
   const [error, setError] = useState<string | null>(null);
@@ -80,8 +88,11 @@ const CreateResumePage: React.FC = () => {
   const [extractedJobDetails, setExtractedJobDetails] = useState<JobExtractionDetails | null>(null);
   const [isJobExtracted, setIsJobExtracted] = useState(false);
   const [extractionError, setExtractionError] = useState<string | null>(null);
+  const [applyKit, setApplyKit] = useState(false);
+  const [applyKitStatus, setApplyKitStatus] = useState<string | null>(null);
+  const [partialResult, setPartialResult] = useState<ApplyKitPartialResult | null>(null);
 
-  const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
+  const handleTabChange = (_event: React.SyntheticEvent, newValue: number) => {
     setTabValue(newValue);
     setExtractionError(null);
   };
@@ -106,7 +117,7 @@ const CreateResumePage: React.FC = () => {
         );
       } else {
         setIsJobExtracted(false);
-        const errorMsg = `Successfully contacted URL, but could not extract a usable job description. ${details.title ? 'Title found: ' + details.title + '.' : ''} Please try pasting the description manually or check the URL.`;
+        const errorMsg = `Successfully contacted URL, but could not extract a usable job description. ${details.title ? `Title found: ${details.title}.` : ''} Please try pasting the description manually or check the URL.`;
         setExtractionError(errorMsg);
       }
     } catch (err: unknown) {
@@ -121,53 +132,120 @@ const CreateResumePage: React.FC = () => {
   const handleCreateResume = async () => {
     setLoading(true);
     setError(null);
+    setExtractionError(null);
+    setPartialResult(null);
+    setApplyKitStatus(null);
 
     let jobDescToUse: string | undefined | null = null;
-
-    if (tabValue === 0) {
-      jobDescToUse = jobDescription;
-      if (!jobDescToUse || jobDescToUse.trim() === '') {
-        setError('Please provide a job description.');
-        setLoading(false);
-        return;
-      }
-    } else if (tabValue === 1) {
-      if (!isJobExtracted || !extractedJobDetails?.description) {
-        setError(
-          'Extracted job description is not available. Please extract again or enter manually.'
-        );
-        setLoading(false);
-        return;
-      }
-      jobDescToUse = extractedJobDetails.description;
-    }
-
-    if (!jobDescToUse || jobDescToUse.trim() === '') {
-      setError('Job description is missing or empty.');
-      setLoading(false);
-      return;
-    }
+    const trimmedUrl = jobDescriptionUrl.trim();
 
     try {
+      if (tabValue === 0) {
+        jobDescToUse = jobDescription;
+        if (!jobDescToUse || jobDescToUse.trim() === '') {
+          setError('Please provide a job description.');
+          return;
+        }
+      } else if (tabValue === 1) {
+        if (isJobExtracted && extractedJobDetails?.description) {
+          jobDescToUse = extractedJobDetails.description;
+        } else if (applyKit && trimmedUrl) {
+          setApplyKitStatus('Extracting job details...');
+          const details = await extractJobDetails(trimmedUrl);
+          setExtractedJobDetails(details);
+          if (details.description && details.description.trim() !== '') {
+            setJobDescription(details.description);
+            setIsJobExtracted(true);
+            jobDescToUse = details.description;
+          } else {
+            setIsJobExtracted(false);
+            setExtractionError(
+              `Successfully contacted URL, but could not extract a usable job description. ${details.title ? `Title found: ${details.title}.` : ''} Please try pasting the description manually.`
+            );
+            return;
+          }
+        } else {
+          setError(
+            'Extracted job description is not available. Please extract again or enter manually.'
+          );
+          return;
+        }
+      }
+
+      if (!jobDescToUse || jobDescToUse.trim() === '') {
+        setError('Job description is missing or empty.');
+        return;
+      }
+
+      setApplyKitStatus(applyKit ? 'Creating tailored resume...' : null);
       const resumeData: ResumeCreateRequest = {
         job_description: jobDescToUse,
+        ...(tabValue === 1 && trimmedUrl ? { job_description_url: trimmedUrl } : {}),
+        ...(templateId ? { template_id: templateId } : {}),
       };
 
-      // Add job_description_url if creating from URL tab
-      if (tabValue === 1 && jobDescriptionUrl) {
-        resumeData.job_description_url = jobDescriptionUrl;
+      const createdResume = await createResume(resumeData);
+      if (createdResume?.id) {
+        queryClient.setQueryData(resumeKeys.detail(createdResume.id), createdResume);
+      }
+      await queryClient.invalidateQueries({ queryKey: resumeKeys.all });
+
+      if (!applyKit) {
+        showSuccess('Resume created successfully!');
+        if (createdResume?.id) {
+          navigate(`/resumes/${createdResume.id}`);
+        }
+        return;
       }
 
-      const response = await createResume(resumeData);
-      showSuccess('Resume created successfully!');
-      if (response && response.id) {
-        navigate(`/resumes/${response.id}`);
+      setApplyKitStatus('Generating matching cover letter...');
+      let createdCoverLetter: CoverLetter;
+      try {
+        createdCoverLetter = await createCoverLetter({
+          resume_id: createdResume.id,
+          generate_pdf: true,
+        });
+        queryClient.setQueryData(coverLetterKeys.detail(createdCoverLetter.id), createdCoverLetter);
+        await queryClient.invalidateQueries({ queryKey: coverLetterKeys.all });
+      } catch (clErr: unknown) {
+        const clMsg = extractApiErrorMessage(clErr, 'Failed to generate cover letter.');
+        setPartialResult({
+          resumeId: createdResume.id,
+          message: `Resume created, but matching cover letter generation failed: ${clMsg}`,
+        });
+        return;
       }
+
+      setApplyKitStatus('Tracking application...');
+      try {
+        await createApplication({
+          company_name: createdResume.company_name ?? null,
+          job_title: createdResume.job_title ?? null,
+          job_url:
+            createdResume.job_description_url ?? (tabValue === 1 && trimmedUrl ? trimmedUrl : null),
+          status: 'saved',
+          resume_id: createdResume.id,
+          cover_letter_id: createdCoverLetter.id,
+        });
+        await queryClient.invalidateQueries({ queryKey: applicationKeys.all });
+      } catch (appErr: unknown) {
+        const appMsg = extractApiErrorMessage(appErr, 'Failed to track application.');
+        setPartialResult({
+          resumeId: createdResume.id,
+          coverLetterId: createdCoverLetter.id,
+          message: `Resume and cover letter created, but application tracking failed: ${appMsg}`,
+        });
+        return;
+      }
+
+      showSuccess('Apply Kit created: resume, cover letter, and application tracked!');
+      navigate(`/resumes/${createdResume.id}`);
     } catch (err: unknown) {
       const errorMsg = extractApiErrorMessage(err, 'Failed to create resume. Please try again.');
       setError(errorMsg);
     } finally {
       setLoading(false);
+      setApplyKitStatus(null);
     }
   };
 
@@ -191,6 +269,25 @@ const CreateResumePage: React.FC = () => {
         title="Create a tailored resume"
         description="Paste a job description or extract one from a public job URL. Yarba will use your portfolio and settings to tailor the result."
       />
+      {(templateId || tailorJobTitle || tailorCompanyName) && (
+        <Alert
+          severity="info"
+          sx={{ mb: 2 }}
+          action={
+            templateId ? (
+              <Button color="inherit" size="small" onClick={() => setTemplateId('')}>
+                Use default template
+              </Button>
+            ) : undefined
+          }
+        >
+          Tailoring for a new role
+          {tailorJobTitle ? ` (previous role: ${tailorJobTitle}` : ''}
+          {tailorJobTitle && tailorCompanyName ? ` at ${tailorCompanyName}` : ''}
+          {tailorJobTitle ? ')' : ''}
+          {templateId ? ` using template "${templateId}"` : ''}.
+        </Alert>
+      )}
       <Paper
         elevation={3}
         sx={{
@@ -199,6 +296,23 @@ const CreateResumePage: React.FC = () => {
           borderRadius: 2,
         }}
       >
+        <Box sx={{ mb: 2 }}>
+          <FormControlLabel
+            control={
+              <Switch
+                checked={applyKit}
+                onChange={(e) => setApplyKit(e.target.checked)}
+                disabled={loading}
+              />
+            }
+            label="Apply Kit: Also generate matching Cover Letter & track Application"
+          />
+          {applyKitStatus && (
+            <Typography variant="body2" sx={{ color: 'primary.main', mt: 0.5 }}>
+              {applyKitStatus}
+            </Typography>
+          )}
+        </Box>
         <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 1 }}>
           <Tabs
             value={tabValue}
@@ -215,7 +329,7 @@ const CreateResumePage: React.FC = () => {
           </Tabs>
         </Box>
 
-        <TabPanel value={tabValue} index={0}>
+        <TabPanel value={tabValue} index={0} idPrefix="resume-creation" pt={1}>
           <TextField
             label="Job Description"
             multiline
@@ -242,12 +356,18 @@ const CreateResumePage: React.FC = () => {
               onClick={handleCreateResume}
               disabled={loading || !jobDescription.trim()}
             >
-              {loading && tabValue === 0 ? <CircularProgress size={24} /> : 'Create Resume'}
+              {loading && tabValue === 0 ? (
+                <CircularProgress size={24} />
+              ) : applyKit ? (
+                'Create Apply Kit'
+              ) : (
+                'Create Resume'
+              )}
             </Button>
           </Box>
         </TabPanel>
 
-        <TabPanel value={tabValue} index={1}>
+        <TabPanel value={tabValue} index={1} idPrefix="resume-creation" pt={1}>
           {!isJobExtracted ? (
             <>
               <TextField
@@ -261,9 +381,21 @@ const CreateResumePage: React.FC = () => {
                 helperText="We'll try to extract the job description from this URL."
                 disabled={loading}
               />
-              <Box sx={{ mt: 3, mb: 2 }}>
+              <Stack spacing={1.5} sx={{ mt: 3, mb: 2 }}>
+                {applyKit && (
+                  <Button
+                    variant="contained"
+                    color="primary"
+                    fullWidth
+                    size="large"
+                    onClick={handleCreateResume}
+                    disabled={loading || !jobDescriptionUrl.trim()}
+                  >
+                    {loading ? <CircularProgress size={24} /> : 'Create Apply Kit from URL'}
+                  </Button>
+                )}
                 <Button
-                  variant="contained"
+                  variant={applyKit ? 'outlined' : 'contained'}
                   color="secondary"
                   fullWidth
                   size="large"
@@ -276,7 +408,7 @@ const CreateResumePage: React.FC = () => {
                     'Extract Job Details'
                   )}
                 </Button>
-              </Box>
+              </Stack>
               {extractionError && (
                 <Alert severity="warning" sx={{ mt: 2 }}>
                   {extractionError}
@@ -319,6 +451,8 @@ const CreateResumePage: React.FC = () => {
                 >
                   {loading && tabValue === 1 ? (
                     <CircularProgress size={24} />
+                  ) : applyKit ? (
+                    'Create Apply Kit with this Description'
                   ) : (
                     'Create Resume with this Description'
                   )}
@@ -372,6 +506,49 @@ const CreateResumePage: React.FC = () => {
         </Alert>
       )}
 
+      {partialResult && (
+        <Alert
+          severity="warning"
+          sx={{ mt: 2 }}
+          action={
+            <Stack direction="row" spacing={1}>
+              {partialResult.resumeId && (
+                <Button
+                  color="inherit"
+                  size="small"
+                  onClick={() => navigate(`/resumes/${partialResult.resumeId}`)}
+                >
+                  View Resume
+                </Button>
+              )}
+              {partialResult.coverLetterId ? (
+                <Button
+                  color="inherit"
+                  size="small"
+                  onClick={() => navigate(`/cover-letters/${partialResult.coverLetterId}`)}
+                >
+                  View Cover Letter
+                </Button>
+              ) : (
+                partialResult.resumeId && (
+                  <Button
+                    color="inherit"
+                    size="small"
+                    onClick={() =>
+                      navigate(`/cover-letters/new?resumeId=${partialResult.resumeId}`)
+                    }
+                  >
+                    Create Cover Letter
+                  </Button>
+                )
+              )}
+            </Stack>
+          }
+        >
+          {partialResult.message}
+        </Alert>
+      )}
+
       {!loading && (
         <Card elevation={1} sx={{ mb: 3, borderRadius: 2 }}>
           <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
@@ -412,136 +589,47 @@ const CreateResumePage: React.FC = () => {
                   </Typography>
 
                   <Box sx={preferenceColumnSx}>
-                    <Box sx={preferenceRowSx}>
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          color: 'text.secondary',
-                        }}
-                      >
-                        Career Summary:
-                      </Typography>
-                      <Typography variant="body2">
-                        {profile?.prompt_preferences?.career_summary?.min_words || 'Not set'} -{' '}
-                        {profile?.prompt_preferences?.career_summary?.max_words || 'Not set'} words
-                      </Typography>
-                    </Box>
-
-                    <Box sx={preferenceRowSx}>
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          color: 'text.secondary',
-                        }}
-                      >
-                        Work Experience:
-                      </Typography>
-                      <Typography variant="body2">
-                        Max {profile?.prompt_preferences?.work_experience?.max_jobs || 'Not set'}{' '}
-                        jobs,{' '}
-                        {profile?.prompt_preferences?.work_experience?.bullet_points_per_job ||
-                          'Not set'}{' '}
-                        bullets each
-                      </Typography>
-                    </Box>
-
-                    <Box sx={preferenceRowSx}>
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          color: 'text.secondary',
-                        }}
-                      >
-                        Projects:
-                      </Typography>
-                      <Typography variant="body2">
-                        Max {profile?.prompt_preferences?.project?.max_projects || 'Not set'}{' '}
-                        projects,{' '}
-                        {profile?.prompt_preferences?.project?.bullet_points_per_project ||
-                          'Not set'}{' '}
-                        bullets each
-                      </Typography>
-                    </Box>
-
-                    <Box sx={preferenceRowSx}>
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          color: 'text.secondary',
-                        }}
-                      >
-                        Skills:
-                      </Typography>
-                      <Typography variant="body2">
-                        {profile?.prompt_preferences?.skills?.max_categories || 'Not set'}{' '}
-                        categories,{' '}
-                        {profile?.prompt_preferences?.skills?.min_per_category || 'Not set'}-
-                        {profile?.prompt_preferences?.skills?.max_per_category || 'Not set'} skills
-                        each
-                      </Typography>
-                    </Box>
-
-                    <Box sx={preferenceRowSx}>
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          color: 'text.secondary',
-                        }}
-                      >
-                        Education:
-                      </Typography>
-                      <Typography variant="body2">
-                        Max {profile?.prompt_preferences?.education?.max_entries || 'Not set'}{' '}
-                        entries, {profile?.prompt_preferences?.education?.max_courses || 'Not set'}{' '}
-                        courses
-                      </Typography>
-                    </Box>
-
-                    <Box sx={preferenceRowSx}>
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          color: 'text.secondary',
-                        }}
-                      >
-                        Awards:
-                      </Typography>
-                      <Typography variant="body2">
-                        Max {profile?.prompt_preferences?.awards?.max_awards || 'Not set'} awards
-                      </Typography>
-                    </Box>
-
-                    <Box sx={preferenceRowSx}>
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          color: 'text.secondary',
-                        }}
-                      >
-                        Publications:
-                      </Typography>
-                      <Typography variant="body2">
-                        Max{' '}
-                        {profile?.prompt_preferences?.publications?.max_publications || 'Not set'}{' '}
-                        publications
-                      </Typography>
-                    </Box>
-
-                    <Box sx={preferenceRowSx}>
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          color: 'text.secondary',
-                        }}
-                      >
-                        Cover Letter:
-                      </Typography>
-                      <Typography variant="body2">
-                        {profile?.prompt_preferences?.cover_letter?.paragraphs || 'Not set'}{' '}
-                        paragraphs, age{' '}
-                        {profile?.prompt_preferences?.cover_letter?.target_age || 'Not set'}
-                      </Typography>
-                    </Box>
+                    {[
+                      {
+                        label: 'Career Summary:',
+                        value: `${profile?.prompt_preferences?.career_summary?.min_words || 'Not set'} - ${profile?.prompt_preferences?.career_summary?.max_words || 'Not set'} words`,
+                      },
+                      {
+                        label: 'Work Experience:',
+                        value: `Max ${profile?.prompt_preferences?.work_experience?.max_jobs || 'Not set'} jobs, ${profile?.prompt_preferences?.work_experience?.bullet_points_per_job || 'Not set'} bullets each`,
+                      },
+                      {
+                        label: 'Projects:',
+                        value: `Max ${profile?.prompt_preferences?.project?.max_projects || 'Not set'} projects, ${profile?.prompt_preferences?.project?.bullet_points_per_project || 'Not set'} bullets each`,
+                      },
+                      {
+                        label: 'Skills:',
+                        value: `${profile?.prompt_preferences?.skills?.max_categories || 'Not set'} categories, ${profile?.prompt_preferences?.skills?.min_per_category || 'Not set'}-${profile?.prompt_preferences?.skills?.max_per_category || 'Not set'} skills each`,
+                      },
+                      {
+                        label: 'Education:',
+                        value: `Max ${profile?.prompt_preferences?.education?.max_entries || 'Not set'} entries, ${profile?.prompt_preferences?.education?.max_courses || 'Not set'} courses`,
+                      },
+                      {
+                        label: 'Awards:',
+                        value: `Max ${profile?.prompt_preferences?.awards?.max_awards || 'Not set'} awards`,
+                      },
+                      {
+                        label: 'Publications:',
+                        value: `Max ${profile?.prompt_preferences?.publications?.max_publications || 'Not set'} publications`,
+                      },
+                      {
+                        label: 'Cover Letter:',
+                        value: `${profile?.prompt_preferences?.cover_letter?.paragraphs || 'Not set'} paragraphs, age ${profile?.prompt_preferences?.cover_letter?.target_age || 'Not set'}`,
+                      },
+                    ].map(({ label, value }) => (
+                      <Box key={label} sx={preferenceRowSx}>
+                        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                          {label}
+                        </Typography>
+                        <Typography variant="body2">{value}</Typography>
+                      </Box>
+                    ))}
                   </Box>
                 </Box>
 

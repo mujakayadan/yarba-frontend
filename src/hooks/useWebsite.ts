@@ -11,5 +11,15 @@ export const usePortfolioWebsite = () => {
     queryFn: getPortfolioWebsite,
     enabled: !!user,
     staleTime: 0,
+    refetchInterval: (query) => {
+      const status = query.state.data?.deployment_status.status;
+      if (status === 'building') {
+        return 3000;
+      }
+      if (status === 'pending') {
+        return 5000;
+      }
+      return false;
+    },
   });
 };

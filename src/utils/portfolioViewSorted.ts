@@ -1,4 +1,4 @@
-import { PortfolioViewSortedData, ViewPortfolio } from '../types/portfolioView';
+import type { PortfolioViewSortedData, ViewPortfolio } from '../types/portfolioView';
 import { sortByDateDesc } from './dateSort';
 
 export function getPortfolioViewSortedData(portfolio: ViewPortfolio): PortfolioViewSortedData {

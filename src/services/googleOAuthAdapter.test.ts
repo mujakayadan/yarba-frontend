@@ -32,8 +32,8 @@ vi.mock('../config/env', () => ({
 
 import { ProviderPopupCancelledError } from './appleOAuthAdapter';
 import {
-  GoogleAccountReauthError,
   GOOGLE_ACCOUNT_REAUTH_MESSAGE,
+  GoogleAccountReauthError,
   signInWithGoogleIdToken,
 } from './googleOAuthAdapter';
 

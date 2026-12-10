@@ -37,9 +37,20 @@ android {
             if (keystorePropertiesFile.exists()) {
                 signingConfig signingConfigs.release
             }
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
+    }
+}
+
+gradle.taskGraph.whenReady { taskGraph ->
+    def runningReleaseTask = taskGraph.allTasks.any { task ->
+        task.project == project && task.name.contains('Release') && !task.name.contains('UnitTest') && !task.name.contains('AndroidTest')
+    }
+    if (runningReleaseTask && !keystorePropertiesFile.exists()) {
+        throw new GradleException(
+            "Missing android/keystore.properties. Release builds require signing credentials."
+        )
     }
 }
 
@@ -62,12 +73,3 @@ dependencies {
 }
 
 apply from: 'capacitor.build.gradle'
-
-try {
-    def servicesJSON = file('google-services.json')
-    if (servicesJSON.text) {
-        apply plugin: 'com.google.gms.google-services'
-    }
-} catch(Exception e) {
-    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
-}

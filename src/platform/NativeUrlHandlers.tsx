@@ -1,10 +1,11 @@
-import React, { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import type { PluginListenerHandle } from '@capacitor/core';
 import { App } from '@capacitor/app';
-import { isNativeRuntime } from './nativeRuntime';
+import type { PluginListenerHandle } from '@capacitor/core';
+import type React from 'react';
+import { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { classifyUrl, openClassifiedUrl, toInAppPath } from '../utils/openUrl';
 import { pathFromAppUrl } from './nativeDeepLinks';
+import { isNativeRuntime } from './nativeRuntime';
 
 const anchorFromEvent = (event: MouseEvent): HTMLAnchorElement | null => {
   const target = event.target;

@@ -10,8 +10,8 @@ vi.mock('./api', () => ({
   },
 }));
 
-import { createPortfolioWebsite } from './websiteService';
 import { LEGAL_VERSION } from '../content/legalDocuments';
+import { createPortfolioWebsite } from './websiteService';
 
 describe('websiteService publication acknowledgement', () => {
   it('sends the current policy version and rights confirmation when publishing', async () => {

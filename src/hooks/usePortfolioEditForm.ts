@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useDeferredTabs } from './useDeferredTabs';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Portfolio } from '../types/models';
-import {
+import { PORTFOLIO_VIEW_TAB_ITEMS } from '../components/portfolio/view/portfolioViewTabs';
+import { useToast } from '../contexts/ToastContext';
+import type { Portfolio } from '../types/models';
+import type {
   AwardFormItem,
   CareerSummaryFormState,
   CertificationFormItem,
@@ -12,24 +13,31 @@ import {
   SkillCategoryForm,
   WorkExperienceFormItem,
 } from '../types/portfolioEdit';
-import { extractApiErrorMessage, mapPortfolioToEditForm } from '../utils/portfolioEditMappers';
-import { parsePortfolioTabIndex, portfolioTabSearchParam } from '../utils/portfolioTabUrl';
-import { useToast } from '../contexts/ToastContext';
-import { useUserPortfolio } from './usePortfolio';
-import { usePortfolioMutations } from './usePortfolioMutations';
-import { PORTFOLIO_VIEW_TAB_ITEMS } from '../components/portfolio/view/portfolioViewTabs';
 import { sortByDateDesc } from '../utils/dateSort';
+import { createDebugger } from '../utils/debug';
+import { extractApiErrorMessage, mapPortfolioToEditForm } from '../utils/portfolioEditMappers';
+import { parseTabIndex, tabSearchParam } from '../utils/tabUrl';
 import { hasWorkExperienceDateErrors } from '../utils/workExperienceDates';
+import { useDeferredTabs } from './useDeferredTabs';
+import { usePortfolioMutations, useUserPortfolio } from './usePortfolio';
+
+const debug = createDebugger('PortfolioEditForm');
 
 export const usePortfolioEditForm = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { showSuccess, showError } = useToast();
-  const initialTab = parsePortfolioTabIndex(
-    searchParams.get('tab'),
-    PORTFOLIO_VIEW_TAB_ITEMS.length - 1
-  );
-  const { tabValue, renderedTab, isTabPending, handleTabChange } = useDeferredTabs(initialTab);
+  const initialTab = parseTabIndex(searchParams.get('tab'), PORTFOLIO_VIEW_TAB_ITEMS.length - 1);
+  const { tabValue, renderedTab, isTabPending, handleTabChange, setTabValue, setRenderedTab } =
+    useDeferredTabs(initialTab);
+  const tabParam = searchParams.get('tab');
+
+  useEffect(() => {
+    if (tabParam === null) return;
+    const nextTab = parseTabIndex(tabParam, PORTFOLIO_VIEW_TAB_ITEMS.length - 1);
+    setTabValue(nextTab);
+    setRenderedTab(nextTab);
+  }, [tabParam, setTabValue, setRenderedTab]);
   const { data: portfolio, isLoading, isError, error: queryError } = useUserPortfolio();
   const portfolioId = portfolio?._id;
   const mutations = usePortfolioMutations(portfolioId);
@@ -78,6 +86,38 @@ export const usePortfolioEditForm = () => {
     setCertifications(form.certifications);
   }, []);
 
+  const syncSavedTabState = useCallback((savedTab: number, updatedPortfolio: Portfolio) => {
+    const mapped = mapPortfolioToEditForm(updatedPortfolio);
+    switch (savedTab) {
+      case 0:
+        setCareerSummary(mapped.careerSummary);
+        break;
+      case 1:
+        setSkills(mapped.skills);
+        break;
+      case 2:
+        setWorkExperience(mapped.workExperience);
+        break;
+      case 3:
+        setEducation(mapped.education);
+        break;
+      case 4:
+        setProjects(mapped.projects);
+        break;
+      case 5:
+        setCertifications(mapped.certifications);
+        break;
+      case 6:
+        setAwards(mapped.awards);
+        break;
+      case 7:
+        setPublications(mapped.publications);
+        break;
+      default:
+        break;
+    }
+  }, []);
+
   useEffect(() => {
     if (portfolio && !formSeeded) {
       applyFormState(portfolio);
@@ -94,31 +134,30 @@ export const usePortfolioEditForm = () => {
   }, [isError, queryError]);
 
   const handleAddSkill = () => {
-    if (!newSkill.trim()) {
+    const trimmed = newSkill.trim();
+    if (!trimmed) {
       return;
     }
 
-    setSkills((prevSkills) => {
-      const updatedSkills = [...prevSkills];
-      const category = updatedSkills[selectedCategoryIndex];
-      if (category && !category.skills.includes(newSkill.trim())) {
-        category.skills = [...category.skills, newSkill.trim()];
-      }
-      return updatedSkills;
-    });
+    setSkills((prevSkills) =>
+      prevSkills.map((category, index) =>
+        index === selectedCategoryIndex && !category.skills.includes(trimmed)
+          ? { ...category, skills: [...category.skills, trimmed] }
+          : category
+      )
+    );
 
     setNewSkill('');
   };
 
   const handleDeleteSkill = (categoryIndex: number, skillIndex: number) => {
-    setSkills((prevSkills) => {
-      const updatedSkills = [...prevSkills];
-      const category = updatedSkills[categoryIndex];
-      if (category) {
-        category.skills = category.skills.filter((_, index) => index !== skillIndex);
-      }
-      return updatedSkills;
-    });
+    setSkills((prevSkills) =>
+      prevSkills.map((category, index) =>
+        index === categoryIndex
+          ? { ...category, skills: category.skills.filter((_, index) => index !== skillIndex) }
+          : category
+      )
+    );
   };
 
   const handleAddCategory = () => {
@@ -223,10 +262,10 @@ export const usePortfolioEditForm = () => {
       }
 
       if (updated) {
-        applyFormState(updated);
+        syncSavedTabState(tabValue, updated);
       }
     } catch (err: unknown) {
-      console.error('Failed to update portfolio:', err);
+      debug.error('Failed to update portfolio:', err);
       showError(extractApiErrorMessage(err, 'Failed to update portfolio. Please try again.'));
     } finally {
       setSaving(false);
@@ -234,7 +273,7 @@ export const usePortfolioEditForm = () => {
   };
 
   const handleCancel = () => {
-    navigate(`/portfolio${portfolioTabSearchParam(tabValue)}`);
+    navigate(`/portfolio${tabSearchParam(tabValue)}`);
   };
 
   return {

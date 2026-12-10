@@ -1,10 +1,12 @@
-import React, { Suspense, lazy } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Box, CircularProgress } from '@mui/material';
+import type React from 'react';
+import { lazy, Suspense } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ProtectedRoute } from '../components/common/ProtectedRoute';
 import MainLayout from '../components/layout/MainLayout';
 import { useAuth } from '../contexts/AuthContext';
-import SettingsPage from '../pages/settings/SettingsPage';
+
+const SettingsPage = lazy(() => import('../pages/settings/SettingsPage'));
 
 const PortfolioEditLegacyRedirect = () => {
   const { search } = useLocation();
@@ -19,7 +21,6 @@ const VerifyEmailPage = lazy(() => import('../pages/VerifyEmailPage'));
 const MainPage = lazy(() => import('../pages/MainPage'));
 const DashboardPage = lazy(() => import('../pages/DashboardPage'));
 const ResumesPage = lazy(() => import('../pages/resume/ResumesPage'));
-const TemplatesPage = lazy(() => import('../pages/TemplatesPage'));
 const ViewResumePage = lazy(() => import('../pages/resume/ViewResumePage'));
 const EditResumePage = lazy(() => import('../pages/resume/EditResumePage'));
 const CreateResumePage = lazy(() => import('../pages/resume/CreateResumePage'));
@@ -30,18 +31,12 @@ const CoverLettersPage = lazy(() => import('../pages/cover-letter/CoverLettersPa
 const CoverLetterNewPage = lazy(() => import('../pages/cover-letter/CoverLetterNewPage'));
 const CoverLetterViewPage = lazy(() => import('../pages/cover-letter/CoverLetterViewPage'));
 const CoverLetterEditPage = lazy(() => import('../pages/cover-letter/CoverLetterEditPage'));
+const LegalDocumentPage = lazy(() => import('../components/legal/LegalDocumentPage'));
 const AboutPage = lazy(() => import('../pages/footer/AboutPage'));
 const SupportPage = lazy(() => import('../pages/footer/SupportPage'));
 const FAQPage = lazy(() => import('../pages/footer/FAQPage'));
-const PrivacyPage = lazy(() => import('../pages/footer/PrivacyPage'));
-const TermsPage = lazy(() => import('../pages/footer/TermsPage'));
-const AcceptableUsePage = lazy(() => import('../pages/footer/AcceptableUsePage'));
-const CopyrightPolicyPage = lazy(() => import('../pages/footer/CopyrightPolicyPage'));
-const AIDataUsePage = lazy(() => import('../pages/footer/AIDataUsePage'));
-const SitePrivacyPage = lazy(() => import('../pages/footer/SitePrivacyPage'));
 const ReportAbusePage = lazy(() => import('../pages/footer/ReportAbusePage'));
 const ContactPage = lazy(() => import('../pages/footer/ContactPage'));
-const UploadPortfolioPage = lazy(() => import('../pages/portfolio/UploadPortfolioPage'));
 const WebsitePage = lazy(() => import('../pages/WebsitePage'));
 const ApplicationsPage = lazy(() => import('../pages/applications/ApplicationsPage'));
 const AgentTokensPage = lazy(() => import('../pages/user/AgentTokensPage'));
@@ -118,12 +113,15 @@ const AppRoutes: React.FC = () => (
         <Route path="/support" element={<SupportPage />} />
         <Route path="/faq" element={<FAQPage />} />
         <Route path="/blog" element={<Navigate to="/" replace />} />
-        <Route path="/privacy" element={<PrivacyPage />} />
-        <Route path="/terms" element={<TermsPage />} />
-        <Route path="/acceptable-use" element={<AcceptableUsePage />} />
-        <Route path="/copyright" element={<CopyrightPolicyPage />} />
-        <Route path="/ai-data-use" element={<AIDataUsePage />} />
-        <Route path="/site-privacy" element={<SitePrivacyPage />} />
+        <Route path="/privacy" element={<LegalDocumentPage documentKey="privacy" />} />
+        <Route path="/terms" element={<LegalDocumentPage documentKey="terms" />} />
+        <Route
+          path="/acceptable-use"
+          element={<LegalDocumentPage documentKey="acceptable-use" />}
+        />
+        <Route path="/copyright" element={<LegalDocumentPage documentKey="copyright" />} />
+        <Route path="/ai-data-use" element={<LegalDocumentPage documentKey="ai-data-use" />} />
+        <Route path="/site-privacy" element={<LegalDocumentPage documentKey="site-privacy" />} />
         <Route path="/report" element={<ReportAbusePage />} />
         <Route path="/contact" element={<ContactPage />} />
       </Route>
@@ -146,12 +144,10 @@ const AppRoutes: React.FC = () => (
         <Route path="/cover-letters/:id/edit" element={<CoverLetterEditPage />} />
         <Route path="/applications" element={<ApplicationsPage />} />
         <Route path="/portfolio" element={<PortfolioViewPage />} />
-        <Route path="/portfolio/upload" element={<UploadPortfolioPage />} />
         <Route path="/portfolio/create" element={<PortfolioCreatePage />} />
         <Route path="/portfolio/edit" element={<PortfolioEditPage />} />
         <Route path="/portfolio/:id/edit" element={<PortfolioEditLegacyRedirect />} />
         <Route path="/portfolio/:id" element={<PortfolioViewPage />} />
-        <Route path="/templates" element={<TemplatesPage />} />
         <Route path="/user/agent-tokens" element={<AgentTokensPage />} />
         <Route path="/settings/:section" element={<SettingsPage />} />
         <Route path="/settings" element={<Navigate to="/settings/personal" replace />} />

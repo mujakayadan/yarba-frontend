@@ -1,7 +1,7 @@
-import React from 'react';
-import { Box, Card, CardActionArea, CardContent, CardMedia, Chip, Typography } from '@mui/material';
 import { CheckCircle } from '@mui/icons-material';
-import Grid from '../../mui/Grid';
+import { Box, Card, CardActionArea, CardContent, CardMedia, Chip, Typography } from '@mui/material';
+import Grid from '@mui/material/Grid';
+import type React from 'react';
 
 export interface WebsiteThemeOption {
   name: string;
@@ -51,7 +51,7 @@ export const WebsiteThemeSelector: React.FC<WebsiteThemeSelectorProps> = ({
       const selected = selectedTheme === theme.value;
 
       return (
-        <Grid item xs={12} sm={6} key={theme.value}>
+        <Grid size={{ xs: 12, sm: 6 }} key={theme.value}>
           <Card
             variant="outlined"
             sx={{

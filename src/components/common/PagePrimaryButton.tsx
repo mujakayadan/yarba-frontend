@@ -1,5 +1,5 @@
-import React from 'react';
 import { Button, type ButtonProps } from '@mui/material';
+import type React from 'react';
 
 /** Keeps view/edit primary actions (e.g. Edit Profile, Save Changes) the same width. */
 export const PAGE_PRIMARY_ACTION_MIN_WIDTH = 168;

@@ -1,5 +1,10 @@
+import type {
+  ApplicationCreateRequest,
+  ApplicationUpdateRequest,
+  JobApplication,
+  PaginatedJobApplications,
+} from '../types/application';
 import api from './api';
-import type { JobApplication, PaginatedJobApplications } from '../types/application';
 
 export type ApplicationListParams = {
   skip?: number;
@@ -22,7 +27,17 @@ export const listApplications = async (
   return response.data;
 };
 
-export const getApplication = async (applicationId: string): Promise<JobApplication> => {
-  const response = await api.get(`/applications/${applicationId}`);
+export const createApplication = async (
+  data: ApplicationCreateRequest
+): Promise<JobApplication> => {
+  const response = await api.post('/applications', data);
+  return response.data;
+};
+
+export const updateApplication = async (
+  id: string,
+  data: ApplicationUpdateRequest
+): Promise<JobApplication> => {
+  const response = await api.patch(`/applications/${id}`, data);
   return response.data;
 };

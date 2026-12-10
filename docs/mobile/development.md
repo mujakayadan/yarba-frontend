@@ -1,77 +1,84 @@
-# Capacitor local workflow
+# Capacitor Mobile Development & Environments
 
-Yarba packages the existing Vite/React app with Capacitor 8. The web app on Vercel is unchanged. Native projects live in `android/` and `ios/` and use app ID `com.yarba.app`.
+Yarba packages the existing Vite/React app with Capacitor 8 (`android/` and `ios/`, app ID `com.yarba.app`). The web app on Vercel is unchanged.
 
 ## Prerequisites
 
 ### All platforms
 
-- Node.js 24 and npm 8+
-- A built web bundle: `npm run build` writes to `build/` (`capacitor.config.ts` `webDir`)
+- Node.js 24 (`24.x` in `package.json`, `.node-version`) and `pnpm` (`>=10.0.0`, `node-linker=hoisted` in `.npmrc` for Capacitor native discovery)
+- Built web bundle in `build/` (`capacitor.config.ts` `webDir`)
 
 ### Android (Windows or macOS)
 
 - [Android Studio Otter 2025.2.1+](https://developer.android.com/studio)
-- Android SDK Platform 36
-- JDK **21** for Gradle (Studio’s own JBR may be Java 25; that is too new for Capacitor 8 / Gradle 8.14)
-- An emulator (Pixel-class phone / API 36) or a USB-debuggable device
-- On Windows, Capacitor looks for Android Studio at `C:\Program Files\Android\Android Studio\bin\studio64.exe`. If `npm run cap:android` cannot launch it, set `CAPACITOR_ANDROID_STUDIO_PATH` to that file.
-- Decline the AGP Upgrade Assistant if it offers Android Gradle Plugin 9. Capacitor 8 needs AGP **8.13** and Gradle **8.14.3**.
+- Android SDK Platform 36 (`minSdk` 24, `compileSdk`/`targetSdk` 36, 16 KB page size)
+- JDK **21** for Gradle (Android Studio's bundled JBR may be Java 25, which is too new for Capacitor 8 / Gradle 8.14)
+- Emulator (Pixel-class phone / API 36) or USB-debuggable device
+- On Windows, if `pnpm run cap:android` cannot launch Android Studio, set `CAPACITOR_ANDROID_STUDIO_PATH` to `C:\Program Files\Android\Android Studio\bin\studio64.exe`
+- Decline the AGP Upgrade Assistant if it offers Android Gradle Plugin 9 (Capacitor 8 needs AGP **8.13** and Gradle **8.14.3**)
 
 ### iOS (macOS only)
 
-- Xcode 26+
-- CocoaPods (`sudo gem install cocoapods`) if the project uses Pods
-- An iOS 16+ simulator or device
-- Apple Developer Program is **not** required to run the simulator. It **is** required for device signing, Sign in with Apple, TestFlight, and App Store submit.
+- Xcode 26+, iOS 16.0+ deployment target, simulator or device (Apple Developer Program required for device signing, Sign in with Apple, TestFlight, and App Store submission; Capacitor 8 uses Swift Package Manager in `ios/App/CapApp-SPM`)
 
 ## Commands
 
-| Command                       | Description                                                 |
-| ----------------------------- | ----------------------------------------------------------- |
-| `npm run build`               | Type-check and compile web assets into `build/`             |
-| `npm run cap:sync`            | Copy `build/` into the native projects (bakes `.env.local`) |
-| `npm run cap:sync:staging`    | Same, using `.env.native-staging.local`                     |
-| `npm run cap:sync:production` | Same, using `.env.native-production.local`                  |
-| `npm run cap:android`         | Build, sync, and open Android Studio                        |
-| `npm run cap:ios`             | Build, sync, and open Xcode (macOS)                         |
-| `npx cap run android`         | Sync and launch on a running emulator/device                |
-| `npx cap run ios`             | Sync and launch on a simulator (macOS)                      |
+| Command                        | Description                                                   |
+| ------------------------------ | ------------------------------------------------------------- |
+| `pnpm run build`               | Type-check and compile web assets into `build/`               |
+| `pnpm run cap:sync`            | Build with `.env.local` and sync into `android/` and `ios/`   |
+| `pnpm run cap:sync:staging`    | Build with `.env.native-staging.local` and sync               |
+| `pnpm run cap:sync:production` | Build with `.env.native-production.local` and sync            |
+| `pnpm run cap:android`         | Build, sync, and open Android Studio                          |
+| `pnpm run cap:ios`             | Build, sync, and open Xcode (macOS)                           |
+| `pnpm run cap:icons`           | Regenerate native launcher icons and splashes from `logo.svg` |
+| `pnpm exec cap run android`    | Sync and launch on a running emulator/device                  |
+| `pnpm exec cap run ios`        | Sync and launch on an iOS simulator (macOS)                   |
 
 Typical Android loop on Windows:
 
 ```bash
-npm run build
-npx cap sync android
-npx cap run android
+pnpm run build
+pnpm exec cap sync android
+pnpm exec cap run android
 ```
 
-`BrowserRouter` routes are served from Capacitor’s local HTTPS web server (`https` scheme on Android). After a native reload or cold start, a nested path such as `/login` or `/settings` must resolve to `index.html` through that server — do not switch to `HashRouter` unless a reproduction shows it is required.
+## Staging and production environments
 
-## Configuration
+Native builds bake `VITE_*` variables at `vite build` time (`scripts/verify-env.mjs` blocks local/non-HTTPS API URLs in native staging/production modes). Copy `.env.native-staging.example` → `.env.native-staging.local` and `.env.native-production.example` → `.env.native-production.local` (never commit `.local` files).
 
-- `capacitor.config.ts` — app ID, display name, `webDir`. `CapacitorHttp` is enabled so native builds call the API through the Android/iOS stack and skip WebView CORS.
-- Staging vs production native env: [environments.md](./environments.md). Local emulator still uses `npm run cap:sync` with `.env.local`. Device/store builds use `cap:sync:staging` or `cap:sync:production` so localhost web env cannot leak into the bundle.
-- On Android, `http://localhost` / `127.0.0.1` in `VITE_API_URL` is rewritten to `http://10.0.2.2` (the host machine from the emulator). That rewrite only applies when the baked URL is actually localhost.
-- Capacitor’s WebView origin is `https://localhost`. If you disable `CapacitorHttp`, the API must allow that origin (`API_CORS_ORIGINS` should include `https://localhost` and `capacitor://localhost`).
-- `index.html` uses `viewport-fit=cover` so notch and home-indicator insets (`env(safe-area-inset-*)`) apply to the header, drawer, and footer.
-- The layout listens to `visualViewport` and sets `--keyboard-inset` so focused fields stay above the on-screen keyboard.
-- Android console/network errors: `adb logcat --pid=$(adb shell pidof com.yarba.app)` and look for `Capacitor/Console`.
-- Vercel Analytics does not load in native builds.
-- Display type (`Dreaming Outloud`) is self-hosted in `public/fonts/` so the Android WebView does not fall back to generic `cursive`.
-- Native launcher icons and splash images are generated from `public/logo.svg` (same mark as the header). Regenerate with `npm run cap:icons`.
-- Capacitor `SystemBars` injects `--safe-area-inset-*` CSS variables. Layout chrome uses those with `env()` fallbacks so Android WebView inset bugs do not clip the header or footer.
-- On Android 15+, Capacitor may pad the WebView below the camera cutout when Chromium is older than 140. The window background is the header mauve (`#8E5C96`) so that strip is not white; the WebView itself stays opaque (`android.backgroundColor`) so the page does not inherit that color. `SystemBars.setStyle` also paints the window from that color — keep the activity on a light NoActionBar theme, not DayNight, or a night-mode emulator can flash black behind the WebView.
-- Native JWTs use `@aparajita/capacitor-secure-storage` (iOS Keychain / Android Keystore). Cold start hydrates into memory before the first API call. A leftover WebView `auth_token` is migrated once and then deleted. The website still uses `localStorage`. After adding this plugin, run `npx cap update android` (and `ios` on a Mac).
-- Native PDF export writes the file to app cache and opens the system share sheet (`@capacitor/filesystem` + `@capacitor/share`). The website still downloads with an `<a download>` click. After adding these plugins, run `npx cap update android` (and `ios` on a Mac).
-- Native document and profile-image picking uses `@capawesome/capacitor-file-picker` (system document picker and photo picker). The website still uses `<input type="file">`. No camera or broad storage permission is requested. After adding this plugin, run `npx cap update android` (and `ios` on a Mac).
-- Native external links open in the system browser (`@capacitor/browser`). `mailto:` and `tel:` use `@capacitor/app-launcher`. Custom scheme `com.yarba.app://` deep links restore in-app routes, including after login. The website still uses normal `<a>` navigation. Universal/app links are a follow-up. After adding these plugins, run `npx cap update android` (and `ios` on a Mac).
-- Native connectivity uses `@capacitor/network` together with `navigator.onLine`. Resume/foreground refreshes the session and query cache. The splash stays up until auth has a first result (or 8s). Failed mutations are not queued. After adding this plugin, run `npx cap update android` (and `ios` on a Mac).
-- Account deletion is Settings → Data & privacy (`Request account deletion`, type `DELETE`). Account & security also links there. Completed deletion signs out and clears Keychain/Keystore. Data export archives open with the system browser on native. Privacy and Terms stay in-app from that same settings page and from login.
-- Phone layouts: document lists use cards below `md`; resume/cover-letter view actions stack full-width on `xs`; delete/confirm dialogs go full-screen on small phones and keep safe-area padding. Overflow menus, the nav drawer button, and PDF close controls are at least 44px. Keyboard inset still scrolls focused fields above the IME.
-- Phones launch in portrait. After adding `@capacitor/splash-screen` or changing `capacitor.config.ts`, run `npx cap update android` (and `ios` on a Mac).
-- Do not commit signing keystores, `android/local.properties`, or Apple certificates.
+| Mode               | Command                        | Local file                     | Typical API                                                          |
+| ------------------ | ------------------------------ | ------------------------------ | -------------------------------------------------------------------- |
+| Local emulator     | `pnpm run cap:sync`            | `.env.local`                   | `http://localhost:8000/api/v1` (Android rewrites host to `10.0.2.2`) |
+| Staging device     | `pnpm run cap:sync:staging`    | `.env.native-staging.local`    | Public HTTPS staging API                                             |
+| Production / store | `pnpm run cap:sync:production` | `.env.native-production.local` | Public HTTPS production API                                          |
 
-## Out of scope here
+### Auth, HTTP, and analytics ownership
 
-Native plugins still later under [#18](https://github.com/mujakayadan/yarba-frontend/issues/18): social login, store listing records, and signed Play/TestFlight uploads. v1 billing is recorded as free in [billing-decision.md](./billing-decision.md). Device QA log: [qa-matrix.md](./qa-matrix.md). Manual debug APK: [release-runbook.md](./release-runbook.md). Store copy: [store-listing-copy.md](./store-listing-copy.md).
+| Concern                                               | Owner          | Where                                                                                                            |
+| ----------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------- |
+| API, CloudFront, Google web client ID, Apple web env  | Frontend build | `VITE_*` via `src/config/env.ts`                                                                                 |
+| Capacitor HTTP (skips WebView CORS)                   | Frontend       | `capacitor.config.ts` `plugins.CapacitorHttp`                                                                    |
+| WebView CORS if Capacitor HTTP is disabled            | Backend        | `API_CORS_ORIGINS` must include `https://localhost` and `capacitor://localhost`                                  |
+| Android Google OAuth client (`com.yarba.app` + SHA-1) | Operator       | Google Cloud Console (not a `VITE_*` var); debug SHA-1 for local builds, Play App Signing SHA-1 for store builds |
+| TLS for API and CloudFront                            | Backend / CDN  | Valid HTTPS certificates for native WebViews                                                                     |
+
+- **Google sign-in**: `VITE_GOOGLE_CLIENT_ID` (web client ID matching backend `OAUTH_GOOGLE_WEB_AUDIENCES`) is passed with the raw nonce from `POST /auth/oauth/nonce/google` to `@capgo/capacitor-social-login`, then exchanged at `POST /auth/oauth/google`. Do not pass custom `scopes` on Android unless `MainActivity` implements Capgo's social-login hook.
+- **Apple sign-in**: Web uses Apple JS (`VITE_APPLE_SERVICE_ID`, `VITE_APPLE_REDIRECT_URI`). The native app hides Apple until Apple Developer enrollment and iOS implementation.
+- **Analytics**: Vercel Analytics does not load when `Capacitor.isNativePlatform()` is true; no native analytics SDK is included.
+
+## Native shell architecture notes
+
+- `BrowserRouter` routes resolve via Capacitor's local HTTPS server (`androidScheme: 'https'`); keep `BrowserRouter`.
+- `index.html` uses `viewport-fit=cover` and `MainLayout` tracks `visualViewport` (`--keyboard-inset`) + `SystemBars` (`--safe-area-inset-*`) so header, drawer, footer, and focused inputs clear status bars, home indicators, and the IME. Keep the Android activity on a light `NoActionBar` theme (`#8E5C96` window background, opaque `#F7FAFC` WebView).
+- Display font `Dreaming Outloud` is self-hosted in `public/fonts/`.
+- Native adapters (run `pnpm exec cap update android` / `ios` after changing native plugins):
+  - Session tokens: `@aparajita/capacitor-secure-storage` (Keychain/Keystore, one-time WebView migration)
+  - PDF export/share: `@capacitor/filesystem` + `@capacitor/share`
+  - Document/photo picking: `@capawesome/capacitor-file-picker` (system pickers, no camera/storage permission)
+  - External links & deep links: `@capacitor/browser`, `@capacitor/app-launcher` (`mailto:`/`tel:`), `com.yarba.app://` custom scheme
+  - Connectivity & lifecycle: `@capacitor/network` + `navigator.onLine`, `@capacitor/splash-screen` (hides after first auth check or 8s fallback)
+  - Account deletion: Settings → Data & privacy (`DELETE` confirmation; password accounts send `current_password`)
+- Phone UX: card layouts below `md`, stacked document view actions, full-screen confirm dialogs on small phones, >=44px navigation/menu targets, portrait lock.
+- Debugging: `adb logcat --pid=$(adb shell pidof com.yarba.app)` and filter for `Capacitor/Console`. Never commit signing keystores, `android/keystore.properties`, `android/local.properties`, or Apple certificates.

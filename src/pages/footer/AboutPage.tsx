@@ -1,23 +1,24 @@
-import Grid from '../../mui/Grid';
-import React from 'react';
 import {
-  Container,
-  Typography,
+  Email as EmailIcon,
+  GitHub as GitHubIcon,
+  LinkedIn as LinkedInIcon,
+  Language as WebIcon,
+} from '@mui/icons-material';
+import {
   Box,
   Card,
   CardContent,
-  Divider,
-  Paper,
-  Link,
   Chip,
+  Container,
+  Divider,
+  Link,
+  Paper,
   Stack,
+  Typography,
 } from '@mui/material';
-import {
-  Language as WebIcon,
-  LinkedIn as LinkedInIcon,
-  GitHub as GitHubIcon,
-  Email as EmailIcon,
-} from '@mui/icons-material';
+import Grid from '@mui/material/Grid';
+import type React from 'react';
+import { SUPPORT_EMAIL } from '../../constants/contact';
 
 const AboutPage: React.FC = () => {
   return (
@@ -71,7 +72,7 @@ const AboutPage: React.FC = () => {
           Our Mission & Values
         </Typography>
         <Grid container spacing={3}>
-          <Grid item xs={12} md={4}>
+          <Grid size={{ xs: 12, md: 4 }}>
             <Card sx={{ height: '100%' }}>
               <CardContent>
                 <Typography variant="h6" component="h3" gutterBottom>
@@ -84,7 +85,7 @@ const AboutPage: React.FC = () => {
               </CardContent>
             </Card>
           </Grid>
-          <Grid item xs={12} md={4}>
+          <Grid size={{ xs: 12, md: 4 }}>
             <Card sx={{ height: '100%' }}>
               <CardContent>
                 <Typography variant="h6" component="h3" gutterBottom>
@@ -97,7 +98,7 @@ const AboutPage: React.FC = () => {
               </CardContent>
             </Card>
           </Grid>
-          <Grid item xs={12} md={4}>
+          <Grid size={{ xs: 12, md: 4 }}>
             <Card sx={{ height: '100%' }}>
               <CardContent>
                 <Typography variant="h6" component="h3" gutterBottom>
@@ -128,7 +129,7 @@ const AboutPage: React.FC = () => {
         </Typography>
 
         <Grid container spacing={4} sx={{ justifyContent: 'center' }}>
-          <Grid item xs={12} md={6} lg={5}>
+          <Grid size={{ xs: 12, md: 6, lg: 5 }}>
             <Card
               sx={{
                 boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
@@ -220,7 +221,7 @@ const AboutPage: React.FC = () => {
 
                   <Box sx={{ display: 'flex', alignItems: 'center', color: 'text.secondary' }}>
                     <EmailIcon sx={{ mr: 1 }} fontSize="small" />
-                    admin@yarba.app
+                    {SUPPORT_EMAIL}
                   </Box>
                 </Stack>
               </CardContent>
@@ -236,7 +237,7 @@ const AboutPage: React.FC = () => {
         </Typography>
         <Typography variant="body1">
           Have questions or want to learn more about YARBA? Contact us at{' '}
-          <strong>admin@yarba.app</strong>
+          <strong>{SUPPORT_EMAIL}</strong>
         </Typography>
       </Box>
     </Container>

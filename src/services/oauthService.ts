@@ -1,4 +1,3 @@
-import api from './api';
 import type {
   AppleOAuthExchangeRequest,
   GoogleOAuthExchangeRequest,
@@ -7,8 +6,9 @@ import type {
   OAuthProvider,
   PasswordAuthResponse,
 } from '../types/models';
-import { storeToken } from '../utils/auth';
 import { normalizeAuthRequestError } from '../utils/apiErrors';
+import { storeToken } from '../utils/auth';
+import api from './api';
 
 const OAUTH_ERROR_MESSAGE = 'Unable to complete provider sign-in. Please try again.';
 

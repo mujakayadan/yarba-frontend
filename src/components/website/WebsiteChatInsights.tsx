@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import { EventAvailable, Forum } from '@mui/icons-material';
 import {
   Alert,
   Box,
@@ -19,26 +19,29 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
-import { EventAvailable, Forum } from '@mui/icons-material';
-import {
+import type React from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { getChatConversation, listChatConversations } from '../../services/websiteService';
+import type {
   PortfolioChatConversationDetailResponse,
   PortfolioChatConversationSummary,
   PortfolioChatStats,
 } from '../../types/models';
-import { getChatConversation, listChatConversations } from '../../services/websiteService';
+import { formatDate } from '../../utils/date';
 
 interface WebsiteChatInsightsProps {
   enabled: boolean;
   storageEnabled: boolean;
 }
 
-const formatDate = (value: string) =>
-  new Date(value).toLocaleString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
+const CHAT_DATE_OPTIONS: Intl.DateTimeFormatOptions = {
+  month: 'short',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+};
+const formatChatDate = (value: string) =>
+  formatDate(value, { withTime: true, localeOptions: CHAT_DATE_OPTIONS });
 
 const StatsRow: React.FC<{ stats: PortfolioChatStats }> = ({ stats }) => (
   <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mb: 2 }}>
@@ -102,7 +105,7 @@ const ConversationDialog: React.FC<{
               flexWrap: 'wrap',
             }}
           >
-            <Chip size="small" label={`Started ${formatDate(detail.started_at)}`} />
+            <Chip size="small" label={`Started ${formatChatDate(detail.started_at)}`} />
             <Chip size="small" label={`${detail.message_count} messages`} />
             {detail.calendly_mentioned && (
               <Chip
@@ -139,7 +142,10 @@ const ConversationDialog: React.FC<{
                 variant="outlined"
                 sx={{
                   p: 1.5,
-                  bgcolor: message.role === 'user' ? 'primary.main' : 'grey.100',
+                  bgcolor:
+                    message.role === 'user'
+                      ? 'primary.main'
+                      : (theme) => (theme.palette.mode === 'dark' ? 'grey.800' : 'grey.100'),
                   color: message.role === 'user' ? 'primary.contrastText' : 'text.primary',
                   borderRadius: 2,
                 }}
@@ -157,7 +163,7 @@ const ConversationDialog: React.FC<{
                 }}
               >
                 {message.role === 'user' ? 'Visitor' : 'Assistant'} ·{' '}
-                {formatDate(message.created_at)}
+                {formatChatDate(message.created_at)}
               </Typography>
             </Box>
           ))}
@@ -280,7 +286,7 @@ export const WebsiteChatInsights: React.FC<WebsiteChatInsightsProps> = ({
             <TableBody>
               {conversations.map((conversation) => (
                 <TableRow key={conversation.conversation_id} hover>
-                  <TableCell>{formatDate(conversation.last_message_at)}</TableCell>
+                  <TableCell>{formatChatDate(conversation.last_message_at)}</TableCell>
                   <TableCell sx={{ maxWidth: 360 }}>
                     <Typography variant="body2" noWrap title={conversation.preview}>
                       {conversation.preview || '—'}
@@ -305,7 +311,7 @@ export const WebsiteChatInsights: React.FC<WebsiteChatInsightsProps> = ({
                     <Button
                       size="small"
                       onClick={() => void openConversation(conversation.conversation_id)}
-                      aria-label={`View conversation from ${formatDate(conversation.last_message_at)}`}
+                      aria-label={`View conversation from ${formatChatDate(conversation.last_message_at)}`}
                     >
                       View
                     </Button>

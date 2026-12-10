@@ -1,43 +1,40 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import {
-  Container,
-  Button,
-  CircularProgress,
-  Alert,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogContentText,
-  DialogActions,
-} from '@mui/material';
 import { Delete as DeleteIcon, OpenInNew, Refresh } from '@mui/icons-material';
 import {
-  createPortfolioWebsite,
-  checkSubdomainAvailability,
-  deployPortfolioWebsite,
-  deletePortfolioWebsite,
-  getDeploymentStatus,
-  getPortfolioWebsite,
-} from '../services/websiteService';
-import {
-  PortfolioWebsiteResponse,
-  PortfolioWebsiteConfig,
-  DeploymentStatus,
-} from '../types/models';
+  Alert,
+  Button,
+  CircularProgress,
+  Container,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+} from '@mui/material';
+import type React from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { PagePrimaryButton } from '../components/common/PagePrimaryButton';
+import { PageLoadingState } from '../components/common/PageState';
+import { ViewPageHeader } from '../components/common/ViewPageHeader';
+import WebsiteManagementPanel, {
+  type WebsiteConfirmAction,
+  type WebsiteManageSection,
+} from '../components/website/WebsiteManagementPanel';
+import WebsiteSetupPanel from '../components/website/WebsiteSetupPanel';
+import { WEBSITE_THEMES } from '../components/website/WebsiteThemeSelector';
+import { SUPPORT_EMAIL } from '../constants/contact';
 import { usePortfolioWebsite } from '../hooks/useWebsite';
 import { websiteKeys } from '../lib/queryKeys';
 import { queryClient } from '../providers/QueryProvider';
+import {
+  checkSubdomainAvailability,
+  createPortfolioWebsite,
+  deletePortfolioWebsite,
+  deployPortfolioWebsite,
+} from '../services/websiteService';
 import { defaultWebsiteColors } from '../theme/tokens';
-import { WEBSITE_THEMES } from '../components/website/WebsiteThemeSelector';
-import WebsiteSetupPanel from '../components/website/WebsiteSetupPanel';
-import WebsiteManagementPanel, {
-  WebsiteConfirmAction,
-  WebsiteManageSection,
-} from '../components/website/WebsiteManagementPanel';
-import { ViewPageHeader } from '../components/common/ViewPageHeader';
-import { PagePrimaryButton } from '../components/common/PagePrimaryButton';
-import { PageLoadingState } from '../components/common/PageState';
+import type { PortfolioWebsiteConfig, PortfolioWebsiteResponse } from '../types/models';
 import { extractApiErrorMessage } from '../utils/apiErrors';
+import { safeExternalHref } from '../utils/openUrl';
 
 const DEFAULT_CONFIG: PortfolioWebsiteConfig = {
   theme: 'modern',
@@ -50,13 +47,7 @@ const DEFAULT_CONFIG: PortfolioWebsiteConfig = {
   chatbot_enabled: false,
 };
 
-const SUPPORT_EMAIL = 'admin@yarba.app';
 const WEBSITE_ACTION_ERROR = `Something went wrong. Please try again. If the problem persists, contact ${SUPPORT_EMAIL}.`;
-
-const getHttpStatus = (error: unknown): number | undefined =>
-  error && typeof error === 'object' && 'response' in error
-    ? (error as { response?: { status?: number } }).response?.status
-    : undefined;
 
 const WebsitePage: React.FC = () => {
   const [activeStep, setActiveStep] = useState(0);
@@ -83,57 +74,11 @@ const WebsitePage: React.FC = () => {
     queryClient.setQueryData(websiteKeys.portfolio(), value);
   }, []);
 
-  const updateWebsite = useCallback(
-    (
-      updater: (
-        prev: PortfolioWebsiteResponse | null | undefined
-      ) => PortfolioWebsiteResponse | null
-    ) => {
-      queryClient.setQueryData(websiteKeys.portfolio(), updater);
-    },
-    []
-  );
-  const deploymentPollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pollRetryCountRef = useRef<number>(0);
-
-  const MAX_POLL_RETRIES = 120;
-  const MIN_POLL_INTERVAL = 2000;
-  const DEFAULT_POLL_INTERVAL = 5000;
-
-  const fetchUserWebsite = useCallback(async () => {
-    const previousWebsite = queryClient.getQueryData<PortfolioWebsiteResponse | null>(
-      websiteKeys.portfolio()
-    );
-
-    const existingWebsite = await getPortfolioWebsite();
-
-    if (existingWebsite) {
-      setWebsite(existingWebsite);
-      setActiveStep(2);
-      setSelectedTheme(existingWebsite.config.theme);
-      setSubdomain(existingWebsite.subdomain);
-      return;
-    }
-
-    if (previousWebsite) {
-      setWebsite(previousWebsite);
-      return;
-    }
-
-    setWebsite(null);
-  }, [setWebsite]);
-
   useEffect(() => {
     if (websiteQueryError) {
       setError(WEBSITE_ACTION_ERROR);
     }
   }, [websiteQueryError]);
-
-  useEffect(() => {
-    return () => {
-      if (deploymentPollTimeoutRef.current) clearTimeout(deploymentPollTimeoutRef.current);
-    };
-  }, []);
 
   useEffect(() => {
     if (hasWebsite) {
@@ -200,14 +145,6 @@ const WebsitePage: React.FC = () => {
     setSubdomain(newSubdomain);
   };
 
-  const stopPolling = useCallback(() => {
-    if (deploymentPollTimeoutRef.current) {
-      clearTimeout(deploymentPollTimeoutRef.current);
-      deploymentPollTimeoutRef.current = null;
-    }
-    pollRetryCountRef.current = 0;
-  }, []);
-
   const handleCreateAndDeploy = async () => {
     if (!subdomain || !subdomainAvailable) {
       setError('Please enter a valid and available subdomain.');
@@ -225,9 +162,6 @@ const WebsitePage: React.FC = () => {
       setWebsite(newWebsite);
       setPublishingPolicyConfirmed(false);
       setActiveStep(2);
-      if (isDeploymentInProgress(newWebsite.deployment_status)) {
-        pollDeploymentStatus();
-      }
     } catch (err: unknown) {
       setError(extractApiErrorMessage(err, WEBSITE_ACTION_ERROR));
     } finally {
@@ -243,9 +177,6 @@ const WebsitePage: React.FC = () => {
     try {
       const updatedWebsite = await deployPortfolioWebsite(true, true);
       setWebsite(updatedWebsite);
-      if (isDeploymentInProgress(updatedWebsite.deployment_status)) {
-        pollDeploymentStatus();
-      }
     } catch (err: unknown) {
       setError(extractApiErrorMessage(err, WEBSITE_ACTION_ERROR));
     } finally {
@@ -268,7 +199,6 @@ const WebsitePage: React.FC = () => {
       setSubdomainAvailable(null);
       setSubdomainError(null);
       setPublishingPolicyConfirmed(false);
-      stopPolling();
     } catch (err: unknown) {
       setError(extractApiErrorMessage(err, WEBSITE_ACTION_ERROR));
     } finally {
@@ -295,88 +225,8 @@ const WebsitePage: React.FC = () => {
     setConfirmAction(null);
   };
 
-  const pollDeploymentStatus = useCallback(() => {
-    if (deploymentPollTimeoutRef.current) clearTimeout(deploymentPollTimeoutRef.current);
-
-    const performPoll = async () => {
-      if (pollRetryCountRef.current >= MAX_POLL_RETRIES) {
-        stopPolling();
-        return;
-      }
-
-      try {
-        const statusData = await getDeploymentStatus();
-
-        updateWebsite((prev) => {
-          if (!prev) {
-            return null;
-          }
-
-          const next: PortfolioWebsiteResponse = {
-            ...prev,
-            deployment_status: statusData,
-          };
-
-          if (statusData.status === 'success' && statusData.deployment_url) {
-            next.website_url = statusData.deployment_url;
-          }
-
-          return next;
-        });
-
-        if (!isDeploymentInProgress(statusData)) {
-          stopPolling();
-          void fetchUserWebsite();
-          return;
-        }
-
-        let nextInterval = DEFAULT_POLL_INTERVAL;
-        if (statusData.status === 'building') {
-          nextInterval = Math.max(MIN_POLL_INTERVAL, 3000);
-        } else if (statusData.status === 'pending') {
-          nextInterval = Math.max(MIN_POLL_INTERVAL, 5000);
-        }
-
-        pollRetryCountRef.current += 1;
-        deploymentPollTimeoutRef.current = setTimeout(performPoll, nextInterval);
-      } catch (err: unknown) {
-        if (getHttpStatus(err) === 429) {
-          const backoffInterval = Math.max(10000, MIN_POLL_INTERVAL * 5);
-          pollRetryCountRef.current += 1;
-
-          if (pollRetryCountRef.current < MAX_POLL_RETRIES) {
-            deploymentPollTimeoutRef.current = setTimeout(performPoll, backoffInterval);
-          } else {
-            stopPolling();
-          }
-          return;
-        }
-
-        const backoffInterval = Math.min(
-          30000,
-          DEFAULT_POLL_INTERVAL * Math.pow(2, Math.min(pollRetryCountRef.current, 5))
-        );
-        pollRetryCountRef.current += 1;
-
-        if (pollRetryCountRef.current < MAX_POLL_RETRIES) {
-          deploymentPollTimeoutRef.current = setTimeout(performPoll, backoffInterval);
-        } else {
-          stopPolling();
-        }
-      }
-    };
-
-    pollRetryCountRef.current = 0;
-    performPoll();
-  }, [fetchUserWebsite, stopPolling, updateWebsite]);
-
-  const isDeploymentInProgress = (status: DeploymentStatus | undefined): boolean => {
-    return !!status && (status.status === 'pending' || status.status === 'building');
-  };
-
   const websiteSubdomain = website?.subdomain;
   const websiteTheme = website?.config.theme;
-  const websiteDeploymentState = website?.deployment_status.status;
 
   useEffect(() => {
     if (!websiteSubdomain || !websiteTheme) {
@@ -386,10 +236,7 @@ const WebsitePage: React.FC = () => {
     setActiveStep(2);
     setSelectedTheme(websiteTheme);
     setSubdomain(websiteSubdomain);
-    if (websiteDeploymentState === 'pending' || websiteDeploymentState === 'building') {
-      pollDeploymentStatus();
-    }
-  }, [pollDeploymentStatus, websiteDeploymentState, websiteSubdomain, websiteTheme]);
+  }, [websiteSubdomain, websiteTheme]);
 
   const deploymentStatus = website?.deployment_status.status;
 
@@ -415,10 +262,10 @@ const WebsitePage: React.FC = () => {
             : 'Publish a professional website from your Yarba portfolio in two quick steps.'
         }
         action={
-          website?.website_url && deploymentStatus === 'success' ? (
+          safeExternalHref(website?.website_url) && deploymentStatus === 'success' ? (
             <PagePrimaryButton
               component="a"
-              href={website.website_url}
+              href={safeExternalHref(website?.website_url)}
               target="_blank"
               rel="noopener noreferrer"
               endIcon={<OpenInNew />}
@@ -464,11 +311,10 @@ const WebsitePage: React.FC = () => {
             onConfirmAction={setConfirmAction}
             onWebsiteUpdated={(updated) => {
               setWebsite(updated);
-              if (isDeploymentInProgress(updated.deployment_status)) {
-                pollDeploymentStatus();
-              }
             }}
-            onDeploymentStarted={pollDeploymentStatus}
+            onDeploymentStarted={() => {
+              void queryClient.invalidateQueries({ queryKey: websiteKeys.portfolio() });
+            }}
           />
         </>
       )}

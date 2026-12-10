@@ -1,35 +1,35 @@
-import Grid from '../../mui/Grid';
-import React, { useState, useCallback, useEffect } from 'react';
+import ErrorOutlinedIcon from '@mui/icons-material/ErrorOutlined';
+import Visibility from '@mui/icons-material/Visibility';
+import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import {
+  Alert,
   Box,
   Button,
+  CircularProgress,
   Divider,
+  IconButton,
+  InputAdornment,
   Link,
   Paper,
   TextField,
   Typography,
-  CircularProgress,
-  Alert,
-  InputAdornment,
-  IconButton,
 } from '@mui/material';
-import Visibility from '@mui/icons-material/Visibility';
-import VisibilityOff from '@mui/icons-material/VisibilityOff';
-import ErrorOutlinedIcon from '@mui/icons-material/ErrorOutlined';
-import { type ProviderSignInResult, useAuth } from '../../contexts/AuthContext';
-import { getAuthErrorMessage } from '../../utils/errorHandler';
-import { createDebugger } from '../../utils/debug';
+import Grid from '@mui/material/Grid';
+import type React from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { env, shouldUseProviderOAuth } from '../../config/env';
+import { ACCOUNT_RECOVERY_TEXT } from '../../content/accountRecovery';
+import { type ProviderSignInResult, useAuth } from '../../contexts/AuthContext';
 import { isNativeRuntime } from '../../platform/nativeRuntime';
+import { buildLegalAcceptance } from '../../services/legalService';
+import { extractApiErrorMessage } from '../../utils/apiErrors';
+import { createDebugger } from '../../utils/debug';
 import { locationToPath, resolvePostAuthPath } from '../../utils/openUrl';
 import { NATIVE_PASSWORD_POLICY_MESSAGE, validateNativePassword } from '../../utils/passwordPolicy';
-import { ACCOUNT_RECOVERY_TEXT } from '../../content/accountRecovery';
-import NativeOAuthButtons from './NativeOAuthButtons';
-import AccountRecoveryHelp from './AccountRecoveryHelp';
 import LegalAgreementFields from '../legal/LegalAgreementFields';
-import { buildLegalAcceptance } from '../../services/legalService';
-import AuthDocumentPreview from './AuthDocumentPreview';
+import AccountRecoveryHelp from './AccountRecoveryHelp';
+import NativeOAuthButtons from './NativeOAuthButtons';
 
 const debug = createDebugger('AuthForm');
 
@@ -71,7 +71,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ initialMode = 'login' }) => {
   // Get offline state from location if passed
   const location = useLocation();
   const intendedPath = locationToPath(location.state?.from);
-  const isOffline = isOfflineMode || (location.state && location.state.offline);
+  const isOffline = isOfflineMode || Boolean(location.state?.offline);
   const providerOAuthEnabled = shouldUseProviderOAuth({
     nativeRuntime: isNativeRuntime(),
     googleClientId: env.oauth.googleClientId,
@@ -194,7 +194,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ initialMode = 'login' }) => {
         navigate(setupRoute, { replace: true });
       }
     } catch (error: unknown) {
-      const errorMsg = getAuthErrorMessage(error);
+      const errorMsg = extractApiErrorMessage(error, 'An error occurred');
       debug.error(`${mode} error:`, error);
       setLocalError(errorMsg);
     } finally {
@@ -275,20 +275,36 @@ const AuthForm: React.FC<AuthFormProps> = ({ initialMode = 'login' }) => {
       }}
     >
       <Grid
-        item
-        xs={12}
-        md={5}
+        size={{ xs: 12, md: 5 }}
         sx={{
           display: 'flex',
           order: { xs: 2, md: 1 },
+          flexDirection: 'column',
+          justifyContent: 'center',
+          p: { xs: 3, md: 4 },
+          color: '#FFFFFF',
+          background:
+            mode === 'login'
+              ? 'linear-gradient(145deg, #315D94 0%, #5E60CE 100%)'
+              : 'linear-gradient(145deg, #764C82 0%, #3F72AF 100%)',
         }}
       >
-        <AuthDocumentPreview mode={mode} />
+        <Typography variant="overline" sx={{ letterSpacing: 1.5, opacity: 0.85, mb: 1 }}>
+          YARBA
+        </Typography>
+        <Typography variant="h5" sx={{ fontWeight: 700, mb: 1.5 }}>
+          {mode === 'login'
+            ? 'Your career portfolio, ready when opportunity knocks.'
+            : 'Build your career story once. Tailor it everywhere.'}
+        </Typography>
+        <Typography variant="body2" sx={{ opacity: 0.9, lineHeight: 1.6 }}>
+          {mode === 'login'
+            ? 'Manage structured experience, targeted resumes, cover letters, and your personal site from one place.'
+            : 'Keep verified experience in one portfolio and generate focused resumes and cover letters in minutes.'}
+        </Typography>
       </Grid>
       <Grid
-        item
-        xs={12}
-        md={7}
+        size={{ xs: 12, md: 7 }}
         sx={{
           display: 'flex',
           alignItems: 'stretch',
@@ -350,7 +366,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ initialMode = 'login' }) => {
 
             <Box component="form" onSubmit={handleSubmit} noValidate sx={{ width: '100%' }}>
               <Grid container spacing={2}>
-                <Grid item xs={12}>
+                <Grid size={12}>
                   <TextField
                     required
                     fullWidth
@@ -366,7 +382,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ initialMode = 'login' }) => {
                   />
                 </Grid>
 
-                <Grid item xs={12}>
+                <Grid size={12}>
                   <TextField
                     required
                     fullWidth
@@ -398,46 +414,44 @@ const AuthForm: React.FC<AuthFormProps> = ({ initialMode = 'login' }) => {
                 </Grid>
 
                 {mode === 'register' && (
-                  <>
-                    <Grid item xs={12}>
-                      <TextField
-                        required
-                        fullWidth
-                        name="confirmPassword"
-                        label="Re-enter Password"
-                        type={showPassword ? 'text' : 'password'}
-                        id="confirmPassword"
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        disabled={isSubmitting}
-                        error={confirmPassword !== '' && password !== confirmPassword}
-                        helperText={
-                          confirmPassword !== '' && password !== confirmPassword
-                            ? 'Passwords do not match'
-                            : ''
-                        }
-                        slotProps={{
-                          input: {
-                            endAdornment: (
-                              <InputAdornment position="end">
-                                <IconButton
-                                  aria-label="toggle password visibility"
-                                  onClick={handleTogglePasswordVisibility}
-                                  edge="end"
-                                >
-                                  {showPassword ? <VisibilityOff /> : <Visibility />}
-                                </IconButton>
-                              </InputAdornment>
-                            ),
-                          },
-                        }}
-                      />
-                    </Grid>
-                  </>
+                  <Grid size={12}>
+                    <TextField
+                      required
+                      fullWidth
+                      name="confirmPassword"
+                      label="Re-enter Password"
+                      type={showPassword ? 'text' : 'password'}
+                      id="confirmPassword"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      disabled={isSubmitting}
+                      error={confirmPassword !== '' && password !== confirmPassword}
+                      helperText={
+                        confirmPassword !== '' && password !== confirmPassword
+                          ? 'Passwords do not match'
+                          : ''
+                      }
+                      slotProps={{
+                        input: {
+                          endAdornment: (
+                            <InputAdornment position="end">
+                              <IconButton
+                                aria-label="toggle password visibility"
+                                onClick={handleTogglePasswordVisibility}
+                                edge="end"
+                              >
+                                {showPassword ? <VisibilityOff /> : <Visibility />}
+                              </IconButton>
+                            </InputAdornment>
+                          ),
+                        },
+                      }}
+                    />
+                  </Grid>
                 )}
 
                 {mode === 'register' ? (
-                  <Grid item xs={12}>
+                  <Grid size={12}>
                     <LegalAgreementFields
                       checked={legalAgreementConfirmed}
                       disabled={isSubmitting}
@@ -452,7 +466,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ initialMode = 'login' }) => {
                   </Grid>
                 ) : null}
 
-                <Grid item xs={12}>
+                <Grid size={12}>
                   <Button
                     type="submit"
                     fullWidth

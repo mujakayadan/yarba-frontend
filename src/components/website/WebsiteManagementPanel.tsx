@@ -1,4 +1,4 @@
-import React from 'react';
+import { Language, Refresh } from '@mui/icons-material';
 import {
   Alert,
   Box,
@@ -12,16 +12,17 @@ import {
   Tabs,
   Typography,
 } from '@mui/material';
-import { Language, Refresh } from '@mui/icons-material';
-import Grid from '../../mui/Grid';
-import { PortfolioWebsiteResponse } from '../../types/models';
+import Grid from '@mui/material/Grid';
+import type React from 'react';
+import { SUPPORT_EMAIL } from '../../constants/contact';
+import type { PortfolioWebsiteResponse } from '../../types/models';
+import { safeExternalHref } from '../../utils/openUrl';
 import WebsiteChatbotSettings from './WebsiteChatbotSettings';
 import WebsiteChatInsights from './WebsiteChatInsights';
 
 export type WebsiteManageSection = 'overview' | 'chatbot' | 'conversations';
 export type WebsiteConfirmAction = 'redeploy' | 'delete';
 
-const SUPPORT_EMAIL = 'admin@yarba.app';
 const DEPLOYMENT_FAILED_MAILTO = `mailto:${SUPPORT_EMAIL}?subject=Portfolio%20Website%20Deployment%20Error`;
 
 interface WebsiteManagementPanelProps {
@@ -109,14 +110,16 @@ export const WebsiteManagementPanel: React.FC<WebsiteManagementPanelProps> = ({
               <Typography variant="h5" component="h2">
                 {deploymentTitle}
               </Typography>
-              <Link
-                href={website.website_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                sx={{ wordBreak: 'break-word' }}
-              >
-                {website.website_url}
-              </Link>
+              {safeExternalHref(website.website_url) ? (
+                <Link
+                  href={safeExternalHref(website.website_url)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  sx={{ wordBreak: 'break-word' }}
+                >
+                  {website.website_url}
+                </Link>
+              ) : null}
             </Box>
           </Stack>
           <Chip
@@ -158,7 +161,7 @@ export const WebsiteManagementPanel: React.FC<WebsiteManagementPanelProps> = ({
           {section === 'overview' && (
             <Stack spacing={3}>
               <Grid container spacing={2}>
-                <Grid item xs={12} sm={4}>
+                <Grid size={{ xs: 12, sm: 4 }}>
                   <Paper variant="outlined" sx={{ p: 2, height: '100%' }}>
                     <Typography
                       variant="caption"
@@ -173,7 +176,7 @@ export const WebsiteManagementPanel: React.FC<WebsiteManagementPanelProps> = ({
                     </Typography>
                   </Paper>
                 </Grid>
-                <Grid item xs={12} sm={4}>
+                <Grid size={{ xs: 12, sm: 4 }}>
                   <Paper variant="outlined" sx={{ p: 2, height: '100%' }}>
                     <Typography
                       variant="caption"
@@ -188,7 +191,7 @@ export const WebsiteManagementPanel: React.FC<WebsiteManagementPanelProps> = ({
                     </Typography>
                   </Paper>
                 </Grid>
-                <Grid item xs={12} sm={4}>
+                <Grid size={{ xs: 12, sm: 4 }}>
                   <Paper variant="outlined" sx={{ p: 2, height: '100%' }}>
                     <Typography
                       variant="caption"

@@ -1,44 +1,50 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
-  Box,
-  Typography,
-  TextField,
-  Button,
-  Paper,
-  CircularProgress,
+  Close as CloseIcon,
+  Refresh as RefreshIcon,
+  Search as SearchIcon,
+} from '@mui/icons-material';
+import {
   Alert,
-  Stack,
-  Divider,
-  FormHelperText,
+  Box,
+  Button,
+  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
+  Divider,
+  FormControl,
+  FormHelperText,
+  IconButton,
+  InputAdornment,
+  InputLabel,
   List,
   ListItem,
   ListItemButton,
   ListItemText,
-  IconButton,
-  InputAdornment,
-  FormControl,
-  InputLabel,
-  Select,
   MenuItem,
+  Paper,
+  Select,
+  Stack,
+  TextField,
+  Typography,
 } from '@mui/material';
-import { createCoverLetter } from '../../services/coverLetterService';
-import { useResumesForSelection } from '../../hooks/useResumes';
-import { ResumeForSelection } from '../../types/models';
-import {
-  Refresh as RefreshIcon,
-  Search as SearchIcon,
-  Close as CloseIcon,
-} from '@mui/icons-material';
+import React, { useEffect, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useCompactDialogProps } from '../../components/common/useCompactDialog';
+import { useResumesForSelection } from '../../hooks/useResumes';
+import { coverLetterKeys } from '../../lib/queryKeys';
+import { queryClient } from '../../providers/QueryProvider';
+import { createCoverLetter } from '../../services/coverLetterService';
 import { touchTargetSx } from '../../theme/mobileUi';
+import type { ResumeForSelection } from '../../types/models';
+import { extractApiErrorMessage } from '../../utils/apiErrors';
 
 const CoverLetterNewPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const preselectedResumeId = searchParams.get('resumeId') ?? '';
+  const preselectedAppliedRef = useRef(false);
   const compactDialog = useCompactDialogProps();
 
   // State
@@ -91,6 +97,19 @@ const CoverLetterNewPage: React.FC = () => {
     }
   }, [resumesIsError]);
 
+  useEffect(() => {
+    if (!preselectedResumeId || preselectedAppliedRef.current || selectedResumeId) {
+      return;
+    }
+    const matchedResume = resumes.find((resume) => resume.id === preselectedResumeId);
+    if (matchedResume) {
+      preselectedAppliedRef.current = true;
+      setSelectedResumeId(matchedResume.id);
+      setSelectedResume(matchedResume);
+      setErrors((prev) => ({ ...prev, resumeId: undefined }));
+    }
+  }, [preselectedResumeId, resumes, selectedResumeId]);
+
   const validateForm = (): boolean => {
     const newErrors: { resumeId?: string } = {};
 
@@ -120,23 +139,13 @@ const CoverLetterNewPage: React.FC = () => {
       };
 
       const newCoverLetter = await createCoverLetter(coverLetterData);
+      queryClient.setQueryData(coverLetterKeys.detail(newCoverLetter.id), newCoverLetter);
+      await queryClient.invalidateQueries({ queryKey: coverLetterKeys.all });
 
       // Navigate to the cover letter view page
       navigate(`/cover-letters/${newCoverLetter.id}`);
-    } catch (err: any) {
-      console.error('Failed to create cover letter:', err);
-
-      // Extract error message from response
-      let errorMsg = 'Failed to create cover letter. Please try again.';
-      if (err.response?.data?.detail) {
-        errorMsg = err.response.data.detail;
-      } else if (err.response?.data?.message) {
-        errorMsg = err.response.data.message;
-      } else if (err.message) {
-        errorMsg = err.message;
-      }
-
-      setError(errorMsg);
+    } catch (err: unknown) {
+      setError(extractApiErrorMessage(err, 'Failed to create cover letter. Please try again.'));
     } finally {
       setLoading(false);
     }

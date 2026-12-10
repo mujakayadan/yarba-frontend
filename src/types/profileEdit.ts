@@ -1,6 +1,6 @@
 import type { SelectChangeEvent } from '@mui/material';
-import type { Profile } from './models';
 import type { AppearanceMode } from '../theme/appearance';
+import type { Profile } from './models';
 
 export interface ProfilePersonalInfoForm {
   full_name: string;

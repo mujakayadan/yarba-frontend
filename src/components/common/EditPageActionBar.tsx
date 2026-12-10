@@ -1,6 +1,6 @@
-import React from 'react';
-import { Box, Button, CircularProgress } from '@mui/material';
 import { ArrowBack as ArrowBackIcon, Save as SaveIcon } from '@mui/icons-material';
+import { Box, Button, CircularProgress } from '@mui/material';
+import type React from 'react';
 import { PagePrimaryButton } from './PagePrimaryButton';
 
 interface EditPageActionBarProps {

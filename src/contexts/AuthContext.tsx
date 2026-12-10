@@ -1,29 +1,36 @@
-import React, { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
-import api from '../services/api';
-import {
-  loginWithEmail,
-  registerWithEmail,
-  logout,
-  refreshPasswordSession,
-} from '../services/authService';
-import { createDebugger } from '../utils/debug';
-import {
-  LegalAcceptanceRequest,
-  PasswordAuthResponse,
-  UpdateSetupProgressRequest,
-  User,
-  UserSetupProgressResponse,
-} from '../types/models';
-import { AUTH_UNAUTHORIZED_EVENT } from '../utils/authEvents';
+import type React from 'react';
+import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { clearAuthenticatedUserCache } from '../lib/clearUserQueryCache';
-import { flushAuthStorage, getToken, hydrateAuthToken, removeToken } from '../utils/auth';
-import { exchangeAppleIdToken, exchangeGoogleIdToken } from '../services/oauthService';
 import { subscribeToAppResume } from '../platform/appLifecycle';
 import {
   getOnlineStatus,
   isCurrentlyOnline,
   subscribeToOnlineStatus,
 } from '../platform/networkStatus';
+import api from '../services/api';
+import {
+  loginWithEmail,
+  logout,
+  refreshPasswordSession,
+  registerWithEmail,
+} from '../services/authService';
+import { exchangeAppleIdToken, exchangeGoogleIdToken } from '../services/oauthService';
+import type {
+  LegalAcceptanceRequest,
+  PasswordAuthResponse,
+  UpdateSetupProgressRequest,
+  User,
+  UserSetupProgressResponse,
+} from '../types/models';
+import {
+  flushAuthStorage,
+  getToken,
+  hasSessionMarker,
+  hydrateAuthToken,
+  removeToken,
+} from '../utils/auth';
+import { AUTH_UNAUTHORIZED_EVENT } from '../utils/authEvents';
+import { createDebugger } from '../utils/debug';
 
 const debug = createDebugger('AuthContext');
 
@@ -57,6 +64,7 @@ export interface AuthContextState {
   user: User | null;
   isAuthenticated: boolean;
   loading: boolean;
+  profileLoading: boolean;
   error: string | null;
   isOfflineMode: boolean;
   setupStep: UserSetupStep;
@@ -94,6 +102,7 @@ const AuthContext = createContext<AuthContextState>({
   user: null,
   isAuthenticated: false,
   loading: false,
+  profileLoading: false,
   error: null,
   isOfflineMode: false,
   setupStep: UserSetupStep.NONE,
@@ -118,6 +127,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [user, setUser] = useState<User | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
+  const [profileLoading, setProfileLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [isOfflineMode, setIsOfflineMode] = useState<boolean>(false);
   const [setupStep, setSetupStep] = useState<UserSetupStep>(UserSetupStep.NONE);
@@ -283,8 +293,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         const token = getToken();
         if (token) {
           debug.log('Restoring session from stored auth token');
-          api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
           await fetchCurrentUser();
+          return;
+        }
+
+        if (!hasSessionMarker()) {
+          debug.log('No prior session marker; skipping refresh bootstrap');
+          setIsAuthenticated(false);
+          setUser(null);
+          setLoading(false);
           return;
         }
 
@@ -462,7 +479,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       // Clean up local state
       removeToken();
       await flushAuthStorage();
-      delete api.defaults.headers.common['Authorization'];
 
       setUser(null);
       setIsAuthenticated(false);
@@ -476,7 +492,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       clearAuthenticatedUserCache();
       removeToken();
       await flushAuthStorage();
-      delete api.defaults.headers.common['Authorization'];
       setUser(null);
       setIsAuthenticated(false);
       setSetupStep(UserSetupStep.NONE);
@@ -490,7 +505,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const updateProfile = async (profileData: Record<string, unknown>) => {
     try {
       debug.log('Updating user profile');
-      setLoading(true);
+      setProfileLoading(true);
 
       if (checkNetworkConnectivity()) {
         throw new Error('Cannot update profile while offline');
@@ -499,14 +514,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const response = await api.put('/profiles/me', profileData);
       debug.log('Profile updated successfully', response.data);
 
-      // Update local user state
-      await fetchCurrentUser();
+      // Refresh user state silently so ProtectedRoute keeps active forms mounted
+      await fetchCurrentUser({ silent: true });
     } catch (err: unknown) {
       debug.error('Profile update error:', err);
       setError(getErrorMessage(err, 'Profile update failed'));
       throw err;
     } finally {
-      setLoading(false);
+      setProfileLoading(false);
     }
   };
 
@@ -514,7 +529,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const updateUserSetupProgress = async (data: UpdateSetupProgressRequest): Promise<void> => {
     try {
       debug.log('Updating user setup progress:', data);
-      setLoading(true);
+      setProfileLoading(true);
 
       if (checkNetworkConnectivity()) {
         throw new Error('Cannot update setup progress while offline');
@@ -530,14 +545,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       // Update local state with new step
       updateSetupState(response.data.current_setup_step);
 
-      // Refresh user data
-      await fetchCurrentUser();
+      // Refresh user data silently so active step UI stays mounted
+      await fetchCurrentUser({ silent: true });
     } catch (err: unknown) {
       debug.error('Setup progress update error:', err);
       setError(getErrorMessage(err, 'Setup progress update failed'));
       throw err;
     } finally {
-      setLoading(false);
+      setProfileLoading(false);
     }
   };
 
@@ -546,6 +561,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     user,
     isAuthenticated,
     loading,
+    profileLoading,
     error,
     isOfflineMode,
     setupStep,

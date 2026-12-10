@@ -1,22 +1,20 @@
-import api from './api';
-import {
+import { LEGAL_VERSION } from '../content/legalDocuments';
+import type {
   PortfolioChatConversationDetailResponse,
   PortfolioChatConversationListResponse,
   PortfolioWebsiteConfig,
   PortfolioWebsiteResponse,
   SubdomainAvailabilityResponse,
-  DeploymentStatus,
   WebsitePublicationAcknowledgement,
 } from '../types/models';
-import { LEGAL_VERSION } from '../content/legalDocuments';
+import api from './api';
 
 const API_BASE_URL = '/portfolio-websites';
 
-// Function to create a portfolio website
 export const createPortfolioWebsite = async (
   config: PortfolioWebsiteConfig,
   customSubdomain?: string,
-  forceRebuild: boolean = false
+  forceRebuild = false
 ): Promise<PortfolioWebsiteResponse> => {
   const params = customSubdomain ? { custom_subdomain: customSubdomain } : {};
   const publicationAcknowledgement: WebsitePublicationAcknowledgement = {
@@ -35,11 +33,9 @@ export const createPortfolioWebsite = async (
   return response.data;
 };
 
-// Function to get the user's portfolio website
 export const getPortfolioWebsite = async (): Promise<PortfolioWebsiteResponse | null> => {
   try {
     const response = await api.get<PortfolioWebsiteResponse>(`${API_BASE_URL}/`, {
-      // Avoid stale browser cache after create/deploy (backend may cache empty responses).
       params: { _: Date.now() },
       headers: {
         'Cache-Control': 'no-cache',
@@ -60,10 +56,9 @@ export const getPortfolioWebsite = async (): Promise<PortfolioWebsiteResponse | 
   }
 };
 
-// Function to update website configuration
 export const updateWebsiteConfig = async (
   config: Partial<PortfolioWebsiteConfig>,
-  forceRebuild: boolean = false
+  forceRebuild = false
 ): Promise<PortfolioWebsiteResponse> => {
   const response = await api.put<PortfolioWebsiteResponse>(`${API_BASE_URL}/config`, {
     config,
@@ -72,10 +67,9 @@ export const updateWebsiteConfig = async (
   return response.data;
 };
 
-// Function to deploy or redeploy the website
 export const deployPortfolioWebsite = async (
-  forceRebuild: boolean = false,
-  cleanDeploy: boolean = false
+  forceRebuild = false,
+  cleanDeploy = false
 ): Promise<PortfolioWebsiteResponse> => {
   const params: Record<string, boolean> = {};
   if (forceRebuild) params.force_rebuild = true;
@@ -86,7 +80,6 @@ export const deployPortfolioWebsite = async (
   return response.data;
 };
 
-// Function to check subdomain availability
 export const checkSubdomainAvailability = async (
   subdomain: string
 ): Promise<SubdomainAvailabilityResponse> => {
@@ -96,22 +89,9 @@ export const checkSubdomainAvailability = async (
   return response.data;
 };
 
-// Function to delete the portfolio website
 export const deletePortfolioWebsite = async (): Promise<void> => {
   await api.delete(`${API_BASE_URL}/`);
 };
-
-// Function to get deployment status
-export const getDeploymentStatus = async (): Promise<DeploymentStatus> => {
-  const response = await api.get<DeploymentStatus>(`${API_BASE_URL}/deployment-status`);
-  return response.data;
-};
-
-// Placeholder for Get Website Analytics if needed in the future
-// export const getWebsiteAnalytics = async (): Promise<WebsiteAnalytics> => {
-//   const response = await api.get<WebsiteAnalytics>(`${API_BASE_URL}/analytics`);
-//   return response.data;
-// };
 
 export const listChatConversations = async (
   limit = 50,

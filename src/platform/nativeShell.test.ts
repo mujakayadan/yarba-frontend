@@ -1,4 +1,4 @@
-import { SystemBarType, SystemBarsStyle } from '@capacitor/core';
+import { SystemBarsStyle, SystemBarType } from '@capacitor/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({

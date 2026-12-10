@@ -1,7 +1,7 @@
-import React from 'react';
+import { Delete as DeleteIcon, PhotoCamera as PhotoCameraIcon } from '@mui/icons-material';
+import { Avatar, Box, Button, Paper, Typography } from '@mui/material';
+import type React from 'react';
 import { env } from '../../../config/env';
-import { Box, Typography, Button, Paper, Avatar } from '@mui/material';
-import { PhotoCamera as PhotoCameraIcon, Delete as DeleteIcon } from '@mui/icons-material';
 import type { ProfileEditTabProps } from '../../../types/profileEdit';
 
 export const ProfileMediaEditTab: React.FC<ProfileEditTabProps> = ({

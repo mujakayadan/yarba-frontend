@@ -1,5 +1,5 @@
-import React from 'react';
-import { Box, Typography, Link } from '@mui/material';
+import { Box, Link, Typography } from '@mui/material';
+import type React from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { LEGAL_NAV_ITEMS } from '../../content/legalDocuments';
 import { SAFE_AREA } from '../../theme/safeArea';

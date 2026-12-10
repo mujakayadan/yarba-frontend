@@ -1,4 +1,12 @@
-import React, { useState } from 'react';
+import {
+  AccountCircle as AccountIcon,
+  AutoAwesome as AiIcon,
+  Work as ApplicationsIcon,
+  Image as MediaIcon,
+  Badge as PersonalIcon,
+  PrivacyTip as PrivacyIcon,
+  Description as StoryIcon,
+} from '@mui/icons-material';
 import {
   Box,
   Button,
@@ -16,26 +24,19 @@ import {
   MenuItem,
   Paper,
   Select,
-  Typography,
   type SelectChangeEvent,
+  Typography,
   useMediaQuery,
   useTheme,
 } from '@mui/material';
-import {
-  AccountCircle as AccountIcon,
-  AutoAwesome as AiIcon,
-  Badge as PersonalIcon,
-  Description as StoryIcon,
-  Image as MediaIcon,
-  PrivacyTip as PrivacyIcon,
-  Work as ApplicationsIcon,
-} from '@mui/icons-material';
+import type React from 'react';
+import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { ViewPageHeader } from '../../components/common/ViewPageHeader';
 import { useCompactDialogProps } from '../../components/common/useCompactDialog';
+import { ViewPageHeader } from '../../components/common/ViewPageHeader';
+import DataPrivacySettings from '../../components/settings/DataPrivacySettings';
 import ProfileEditPage from '../profile/ProfileEditPage';
 import UserPage from '../user/UserPage';
-import DataPrivacySettings from '../../components/settings/DataPrivacySettings';
 
 type SettingsSection =
   | {

@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
 import { Alert, Box, Button, CircularProgress, Paper, Typography } from '@mui/material';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import LegalAgreementFields from './LegalAgreementFields';
-import { acceptCurrentLegalDocuments } from '../../services/legalService';
-import { legalKeys } from '../../lib/queryKeys';
-import { extractApiErrorMessage } from '../../utils/apiErrors';
+import type React from 'react';
+import { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
+import { legalKeys } from '../../lib/queryKeys';
+import { acceptCurrentLegalDocuments } from '../../services/legalService';
+import { extractApiErrorMessage } from '../../utils/apiErrors';
+import LegalAgreementFields from './LegalAgreementFields';
 
 const LegalAcceptanceGate: React.FC = () => {
   const queryClient = useQueryClient();

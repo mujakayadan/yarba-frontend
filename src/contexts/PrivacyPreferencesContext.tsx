@@ -63,7 +63,11 @@ export const PrivacyPreferencesProvider: React.FC<PrivacyPreferencesProviderProp
       analyticsEnabled: preferences.analytics_enabled,
       setAnalyticsEnabled: (enabled) => {
         const next = { version: STORAGE_VERSION, analytics_enabled: enabled };
-        window.localStorage.setItem(storageKey, JSON.stringify(next));
+        try {
+          window.localStorage.setItem(storageKey, JSON.stringify(next));
+        } catch {
+          // Ignore storage write failures in private mode or quota-exceeded contexts.
+        }
         setPreferences(next);
       },
     }),
