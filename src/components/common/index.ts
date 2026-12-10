@@ -1,7 +1,5 @@
 export type { ToastContextValue, ToastSeverity } from '../../contexts/ToastContext';
 export { useToast } from '../../contexts/ToastContext';
-export { CenteredToast } from './CenteredToast';
-export { DeferredTabPanel, TAB_PANEL_MIN_HEIGHT, TabPanelFallback } from './DeferredTabPanel';
 export { EditPageActionBar } from './EditPageActionBar';
 export { ErrorBoundary } from './ErrorBoundary';
 export { IconTabBar, type IconTabBarItem } from './IconTabBar';
@@ -11,6 +9,7 @@ export { PageErrorState, PageLoadingState } from './PageState';
 export { PdfPreviewDialog } from './PdfPreviewDialog';
 export { ProtectedRoute } from './ProtectedRoute';
 export { ResponsiveRecordList } from './ResponsiveRecordList';
+export { DeferredTabPanel, TAB_PANEL_MIN_HEIGHT, TabPanel, TabPanelFallback } from './TabPanel';
 export { Toast } from './Toast';
 export { useCompactDialogProps } from './useCompactDialog';
 export { ViewPageHeader } from './ViewPageHeader';

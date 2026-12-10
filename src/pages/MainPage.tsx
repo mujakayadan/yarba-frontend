@@ -2,10 +2,10 @@ import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
 import BuildIcon from '@mui/icons-material/Build';
 import FindInPageIcon from '@mui/icons-material/FindInPage';
 import { Box, Button, Container, Paper, Typography } from '@mui/material';
+import Grid from '@mui/material/Grid';
 import { alpha, styled } from '@mui/material/styles';
 import React from 'react';
 import { Link as RouterLink } from 'react-router-dom';
-import Grid from '../mui/Grid';
 
 const FeaturePaper = styled(Paper)(({ theme }) => ({
   padding: theme.spacing(4),
@@ -70,9 +70,7 @@ const MainPage: React.FC = () => {
           <Grid container spacing={0}>
             <Grid
               container
-              item
-              xs={12}
-              md={12}
+              size={12}
               sx={{
                 py: { xs: 4, md: 4 },
                 pl: { md: 4 },
@@ -82,7 +80,7 @@ const MainPage: React.FC = () => {
                 flexDirection: 'column',
               }}
             >
-              <Grid item>
+              <Grid>
                 <Box
                   sx={{
                     textAlign: { xs: 'center', md: 'left' },
@@ -133,7 +131,7 @@ const MainPage: React.FC = () => {
               </Grid>
 
               {/* Buttons below text only */}
-              <Grid item sx={{ mt: 2 }}>
+              <Grid sx={{ mt: 2 }}>
                 <Box
                   sx={{
                     display: 'flex',
@@ -183,9 +181,7 @@ const MainPage: React.FC = () => {
         >
           <Grid container spacing={0} sx={{ alignItems: 'stretch' }}>
             <Grid
-              item
-              xs={12}
-              md={12}
+              size={12}
               sx={{
                 py: { xs: 4, md: 4 },
                 pl: { md: 4 },
@@ -248,7 +244,7 @@ const MainPage: React.FC = () => {
           </Typography>
           <Grid container spacing={4}>
             {features.map((feature, index) => (
-              <Grid item xs={12} md={4} key={index}>
+              <Grid size={{ xs: 12, md: 4 }} key={index}>
                 <FeaturePaper elevation={6}>
                   {feature.icon}
                   <Typography variant="h6" component="h3" gutterBottom sx={{ fontWeight: 600 }}>

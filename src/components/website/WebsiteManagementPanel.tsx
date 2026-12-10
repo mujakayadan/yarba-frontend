@@ -12,8 +12,9 @@ import {
   Tabs,
   Typography,
 } from '@mui/material';
+import Grid from '@mui/material/Grid';
 import type React from 'react';
-import Grid from '../../mui/Grid';
+import { SUPPORT_EMAIL } from '../../constants/contact';
 import type { PortfolioWebsiteResponse } from '../../types/models';
 import { safeExternalHref } from '../../utils/openUrl';
 import WebsiteChatbotSettings from './WebsiteChatbotSettings';
@@ -22,7 +23,6 @@ import WebsiteChatInsights from './WebsiteChatInsights';
 export type WebsiteManageSection = 'overview' | 'chatbot' | 'conversations';
 export type WebsiteConfirmAction = 'redeploy' | 'delete';
 
-const SUPPORT_EMAIL = 'admin@yarba.app';
 const DEPLOYMENT_FAILED_MAILTO = `mailto:${SUPPORT_EMAIL}?subject=Portfolio%20Website%20Deployment%20Error`;
 
 interface WebsiteManagementPanelProps {
@@ -161,7 +161,7 @@ export const WebsiteManagementPanel: React.FC<WebsiteManagementPanelProps> = ({
           {section === 'overview' && (
             <Stack spacing={3}>
               <Grid container spacing={2}>
-                <Grid item xs={12} sm={4}>
+                <Grid size={{ xs: 12, sm: 4 }}>
                   <Paper variant="outlined" sx={{ p: 2, height: '100%' }}>
                     <Typography
                       variant="caption"
@@ -176,7 +176,7 @@ export const WebsiteManagementPanel: React.FC<WebsiteManagementPanelProps> = ({
                     </Typography>
                   </Paper>
                 </Grid>
-                <Grid item xs={12} sm={4}>
+                <Grid size={{ xs: 12, sm: 4 }}>
                   <Paper variant="outlined" sx={{ p: 2, height: '100%' }}>
                     <Typography
                       variant="caption"
@@ -191,7 +191,7 @@ export const WebsiteManagementPanel: React.FC<WebsiteManagementPanelProps> = ({
                     </Typography>
                   </Paper>
                 </Grid>
-                <Grid item xs={12} sm={4}>
+                <Grid size={{ xs: 12, sm: 4 }}>
                   <Paper variant="outlined" sx={{ p: 2, height: '100%' }}>
                     <Typography
                       variant="caption"

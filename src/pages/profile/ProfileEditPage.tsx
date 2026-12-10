@@ -15,17 +15,13 @@ import {
 } from '@mui/material';
 import type React from 'react';
 import { Suspense, useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { TAB_PANEL_MIN_HEIGHT, TabPanelFallback } from '../../components/common/DeferredTabPanel';
-import { EditPageActionBar } from '../../components/common/EditPageActionBar';
-import { IconTabBar } from '../../components/common/IconTabBar';
+import { useNavigate } from 'react-router-dom';
 import { PageErrorState, PageLoadingState } from '../../components/common/PageState';
+import { TabPanelFallback } from '../../components/common/TabPanel';
 import { PROFILE_EDIT_TABS } from '../../components/profile/edit/profileEditTabs';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
-import { useDeferredTabs } from '../../hooks/useDeferredTabs';
-import { useProfileMutations } from '../../hooks/useProfileMutations';
-import { useUserProfile } from '../../hooks/useUserProfile';
+import { useProfileMutations, useUserProfile } from '../../hooks/useUserProfile';
 import { pickProfileImage } from '../../platform/nativeFilePicker';
 import { isNativeRuntime } from '../../platform/nativeRuntime';
 import { buildAppearanceFeaturesPatch } from '../../theme/appearance';
@@ -42,7 +38,6 @@ import {
   seedPersonalInfoFromProfile,
   seedPreferencesFromProfile,
 } from '../../utils/profileFormSeed';
-import { parseTabIndex, tabSearchParam } from '../../utils/tabUrl';
 import { validateImageFile } from '../../utils/uploadFiles';
 
 const debug = createDebugger('ProfileEditPage');
@@ -56,17 +51,15 @@ interface ProfileEditPageProps {
   onDirtyChange?: (dirty: boolean) => void;
 }
 
-const ProfileEditPage: React.FC<ProfileEditPageProps> = ({
-  embedded = false,
-  sectionIndex,
-  onDirtyChange,
-}) => {
+const parseNumberOrDefault = (value: string, defaultValue = 0): number => {
+  const parsed = Number.parseInt(value, 10);
+  return Number.isNaN(parsed) ? defaultValue : parsed;
+};
+
+const ProfileEditPage: React.FC<ProfileEditPageProps> = ({ sectionIndex = 0, onDirtyChange }) => {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const { showSuccess, showError } = useToast();
-  const initialTab = parseTabIndex(searchParams.get('tab'), PROFILE_EDIT_TABS.length - 1);
-  const { tabValue, renderedTab, isTabPending, handleTabChange } = useDeferredTabs(initialTab);
   const { data: profile, isLoading: profileLoading, isError } = useUserProfile();
   const {
     updatePersonalInfo,
@@ -101,11 +94,6 @@ const ProfileEditPage: React.FC<ProfileEditPageProps> = ({
     seedPreferencesFromProfile({} as Profile)
   );
 
-  const parseNumberOrDefault = (value: string, defaultValue: number = 0): number => {
-    const parsed = parseInt(value);
-    return isNaN(parsed) ? defaultValue : parsed;
-  };
-
   useEffect(() => {
     if (profile && !formSeeded) {
       setPersonalInfo(seedPersonalInfoFromProfile(profile));
@@ -116,9 +104,7 @@ const ProfileEditPage: React.FC<ProfileEditPageProps> = ({
   }, [profile, formSeeded]);
 
   useEffect(() => {
-    if (!isDirty) {
-      return;
-    }
+    if (!isDirty) return;
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
     };
@@ -130,50 +116,8 @@ const ProfileEditPage: React.FC<ProfileEditPageProps> = ({
     onDirtyChange?.(isDirty);
   }, [isDirty, onDirtyChange]);
 
-  const handlePersonalInfoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setPersonalInfo((prev) => ({ ...prev, [name]: value }));
-    setPersonalInfoErrors((prev) => ({ ...prev, [name]: undefined }));
-    setIsDirty(true);
-  };
-
-  const handleLifeStoryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setLifeStory(e.target.value);
-    setIsDirty(true);
-  };
-
-  const handlePreferenceChange = (e: SelectChangeEvent) => {
-    const { name, value } = e.target;
-    setPreferences((prev) => ({ ...prev, [name]: value }));
-    setIsDirty(true);
-  };
-
-  const handleNumberInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setPreferences((prev) => ({ ...prev, [name]: value }));
-    setIsDirty(true);
-  };
-
-  const handleSwitchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, checked } = e.target;
-    setPreferences((prev) => ({ ...prev, [name]: checked }));
-    setIsDirty(true);
-  };
-
-  const handleOpenUploadDialog = (type: 'profile' | 'signature') => {
-    setUploadType(type);
-    setOpenDialog(true);
-  };
-
-  const handleCloseUploadDialog = () => {
-    setOpenDialog(false);
-    setSelectedFile(null);
-  };
-
   const applySelectedImage = (file: File | null) => {
-    if (!file) {
-      return;
-    }
+    if (!file) return;
     const validationError = validateImageFile(file);
     if (validationError) {
       setMediaError(validationError);
@@ -184,32 +128,8 @@ const ProfileEditPage: React.FC<ProfileEditPageProps> = ({
     setSelectedFile(file);
   };
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    applySelectedImage(event.target.files?.[0] ?? null);
-    event.target.value = '';
-  };
-
-  const handleChooseImage = async () => {
-    if (!isNativeRuntime()) {
-      return;
-    }
-    setPickingImage(true);
-    setMediaError(null);
-    try {
-      applySelectedImage(await pickProfileImage());
-    } catch (error: unknown) {
-      setMediaError(extractApiErrorMessage(error, 'Could not open that photo. Please try again.'));
-      setSelectedFile(null);
-    } finally {
-      setPickingImage(false);
-    }
-  };
-
   const handleUpload = async () => {
-    if (!selectedFile || !uploadType) {
-      return;
-    }
-
+    if (!selectedFile || !uploadType) return;
     setMediaError(null);
     try {
       if (uploadType === 'profile') {
@@ -220,144 +140,45 @@ const ProfileEditPage: React.FC<ProfileEditPageProps> = ({
         showSuccess('Signature updated successfully!');
       }
       setImageVersion(Date.now());
-      handleCloseUploadDialog();
+      setOpenDialog(false);
+      setSelectedFile(null);
     } catch (err) {
-      debug.error(
-        `Failed to upload ${uploadType === 'profile' ? 'profile picture' : 'signature'}:`,
-        err
-      );
+      debug.error(`Failed to upload ${uploadType}:`, err);
       setMediaError(
         `Failed to upload ${uploadType === 'profile' ? 'profile picture' : 'signature'}. Please try again.`
       );
     }
   };
 
-  const handleDeleteProfilePicture = async () => {
+  const handleDeleteMedia = async (kind: 'profile' | 'signature') => {
     setMediaError(null);
     try {
-      await deletePicture.mutateAsync();
+      if (kind === 'profile') {
+        await deletePicture.mutateAsync();
+        showSuccess('Profile picture removed successfully!');
+      } else {
+        await deleteSignatureMutation.mutateAsync();
+        showSuccess('Signature removed successfully!');
+      }
       setImageVersion(Date.now());
-      showSuccess('Profile picture removed successfully!');
     } catch (err) {
-      debug.error('Failed to delete profile picture:', err);
-      setMediaError('Failed to delete profile picture. Please try again.');
+      debug.error(`Failed to delete ${kind}:`, err);
+      setMediaError(
+        `Failed to delete ${kind === 'profile' ? 'profile picture' : 'signature'}. Please try again.`
+      );
     }
   };
 
-  const handleDeleteSignature = async () => {
-    setMediaError(null);
-    try {
-      await deleteSignatureMutation.mutateAsync();
-      setImageVersion(Date.now());
-      showSuccess('Signature removed successfully!');
-    } catch (err) {
-      debug.error('Failed to delete signature:', err);
-      setMediaError('Failed to delete signature. Please try again.');
-    }
-  };
-
-  const tabProps: ProfileEditTabProps = {
-    personalInfo,
-    personalInfoErrors,
-    onPersonalInfoChange: handlePersonalInfoChange,
-    lifeStory,
-    onLifeStoryChange: handleLifeStoryChange,
-    preferences,
-    onPreferenceChange: handlePreferenceChange,
-    onNumberInputChange: handleNumberInputChange,
-    onSwitchChange: handleSwitchChange,
-    profile: profile ?? undefined,
-    userEmail: user?.email,
-    imageVersion,
-    onOpenUploadDialog: handleOpenUploadDialog,
-    onDeleteProfilePicture: () => setPendingMediaDelete('profile'),
-    onDeleteSignature: () => setPendingMediaDelete('signature'),
-  };
-
-  const activeTabValue = sectionIndex ?? tabValue;
-  const activeRenderedTab = sectionIndex ?? renderedTab;
-  const ActiveTab = PROFILE_EDIT_TABS[activeRenderedTab]?.Tab;
+  const ActiveTab = PROFILE_EDIT_TABS[sectionIndex]?.Tab;
   const uploading = uploadPicture.isPending || uploadSignatureMutation.isPending;
-  const isMediaTab = activeTabValue === MEDIA_TAB_INDEX;
-  const isSelfSavingTab = isMediaTab || activeTabValue === APPLICATION_TAB_INDEX;
-
-  const handleSavePreferences = async () => {
-    const promptPreferencesData: Partial<NonNullable<Profile['prompt_preferences']>> = {
-      career_summary: {
-        min_words: parseNumberOrDefault(preferences.career_summary_min_words),
-        max_words: parseNumberOrDefault(preferences.career_summary_max_words),
-      },
-      work_experience: {
-        max_jobs: parseNumberOrDefault(preferences.work_experience_max_jobs),
-        bullet_points_per_job: parseNumberOrDefault(
-          preferences.work_experience_bullet_points_per_job
-        ),
-      },
-      project: {
-        max_projects: parseNumberOrDefault(preferences.project_max_projects),
-        bullet_points_per_project: parseNumberOrDefault(
-          preferences.project_bullet_points_per_project
-        ),
-      },
-      skills: {
-        max_categories: parseNumberOrDefault(preferences.skills_max_categories),
-        min_per_category: parseNumberOrDefault(preferences.skills_min_per_category),
-        max_per_category: parseNumberOrDefault(preferences.skills_max_per_category),
-      },
-      education: {
-        max_entries: parseNumberOrDefault(preferences.education_max_entries),
-        max_courses: parseNumberOrDefault(preferences.education_max_courses),
-      },
-      cover_letter: {
-        paragraphs: parseNumberOrDefault(preferences.cover_letter_paragraphs),
-        target_age: parseNumberOrDefault(preferences.cover_letter_target_age),
-      },
-      awards: {
-        max_awards: parseNumberOrDefault(preferences.awards_max_awards),
-      },
-      publications: {
-        max_publications: parseNumberOrDefault(preferences.publications_max_publications),
-      },
-    };
-
-    const systemPreferencesData: Partial<NonNullable<Profile['system_preferences']>> = {
-      features: {
-        ...buildAppearanceFeaturesPatch(
-          {
-            check_clearance: preferences.feature_check_clearance,
-            auto_save: preferences.feature_auto_save,
-            dark_mode: preferences.theme_mode === 'dark',
-          },
-          preferences.theme_mode
-        ),
-      },
-      templates: {
-        default_resume_template_id: preferences.default_resume_template_id,
-        default_cover_letter_template_id: preferences.default_cover_letter_template_id,
-      },
-      ...(profile?.system_preferences?.llm && { llm: profile.system_preferences.llm }),
-      ...(profile?.system_preferences?.privacy && {
-        privacy: profile.system_preferences.privacy,
-      }),
-      ...(profile?.system_preferences?.notifications && {
-        notifications: profile.system_preferences.notifications,
-      }),
-    };
-
-    await updatePromptPrefs.mutateAsync(promptPreferencesData);
-    await updateSystemPrefs.mutateAsync(systemPreferencesData);
-    showSuccess('Preferences updated successfully!');
-  };
+  const isMediaTab = sectionIndex === MEDIA_TAB_INDEX;
+  const isSelfSavingTab = isMediaTab || sectionIndex === APPLICATION_TAB_INDEX;
 
   const handleSave = async () => {
-    if (isSelfSavingTab) {
-      return;
-    }
-
+    if (isSelfSavingTab) return;
     setLoading(true);
-
     try {
-      if (activeTabValue === 0) {
+      if (sectionIndex === 0) {
         const nextErrors: Partial<Record<keyof ProfilePersonalInfoForm, string>> = {};
         if (!personalInfo.full_name.trim()) {
           nextErrors.full_name = 'Enter the name you want shown on applications.';
@@ -369,7 +190,6 @@ const ProfileEditPage: React.FC<ProfileEditPageProps> = ({
         }
         if (Object.keys(nextErrors).length > 0) {
           setPersonalInfoErrors(nextErrors);
-          setLoading(false);
           return;
         }
         await updatePersonalInfo.mutateAsync({
@@ -383,34 +203,75 @@ const ProfileEditPage: React.FC<ProfileEditPageProps> = ({
           calendly_url: personalInfo.calendly_url || undefined,
         });
         showSuccess('Personal information updated successfully!');
-        setIsDirty(false);
-        if (!embedded) {
-          navigate(`/profile${tabSearchParam(activeTabValue)}`);
-        }
-      } else if (activeTabValue === 1) {
-        await handleSavePreferences();
-        setIsDirty(false);
-        if (!embedded) {
-          navigate(`/profile${tabSearchParam(activeTabValue)}`);
-        }
-      } else if (activeTabValue === 2) {
+      } else if (sectionIndex === 1) {
+        await updatePromptPrefs.mutateAsync({
+          career_summary: {
+            min_words: parseNumberOrDefault(preferences.career_summary_min_words),
+            max_words: parseNumberOrDefault(preferences.career_summary_max_words),
+          },
+          work_experience: {
+            max_jobs: parseNumberOrDefault(preferences.work_experience_max_jobs),
+            bullet_points_per_job: parseNumberOrDefault(
+              preferences.work_experience_bullet_points_per_job
+            ),
+          },
+          project: {
+            max_projects: parseNumberOrDefault(preferences.project_max_projects),
+            bullet_points_per_project: parseNumberOrDefault(
+              preferences.project_bullet_points_per_project
+            ),
+          },
+          skills: {
+            max_categories: parseNumberOrDefault(preferences.skills_max_categories),
+            min_per_category: parseNumberOrDefault(preferences.skills_min_per_category),
+            max_per_category: parseNumberOrDefault(preferences.skills_max_per_category),
+          },
+          education: {
+            max_entries: parseNumberOrDefault(preferences.education_max_entries),
+            max_courses: parseNumberOrDefault(preferences.education_max_courses),
+          },
+          cover_letter: {
+            paragraphs: parseNumberOrDefault(preferences.cover_letter_paragraphs),
+            target_age: parseNumberOrDefault(preferences.cover_letter_target_age),
+          },
+          awards: { max_awards: parseNumberOrDefault(preferences.awards_max_awards) },
+          publications: {
+            max_publications: parseNumberOrDefault(preferences.publications_max_publications),
+          },
+        });
+        await updateSystemPrefs.mutateAsync({
+          features: buildAppearanceFeaturesPatch(
+            {
+              check_clearance: preferences.feature_check_clearance,
+              auto_save: preferences.feature_auto_save,
+              dark_mode: preferences.theme_mode === 'dark',
+            },
+            preferences.theme_mode
+          ),
+          templates: {
+            default_resume_template_id: preferences.default_resume_template_id,
+            default_cover_letter_template_id: preferences.default_cover_letter_template_id,
+          },
+          ...(profile?.system_preferences?.llm && { llm: profile.system_preferences.llm }),
+          ...(profile?.system_preferences?.privacy && {
+            privacy: profile.system_preferences.privacy,
+          }),
+          ...(profile?.system_preferences?.notifications && {
+            notifications: profile.system_preferences.notifications,
+          }),
+        });
+        showSuccess('Preferences updated successfully!');
+      } else if (sectionIndex === 2) {
         await updateLifeStoryMutation.mutateAsync(lifeStory);
         showSuccess('Life story updated successfully!');
-        setIsDirty(false);
-        if (!embedded) {
-          navigate(`/profile${tabSearchParam(activeTabValue)}`);
-        }
       }
+      setIsDirty(false);
     } catch (err: unknown) {
       debug.error('Failed to update profile:', err);
       showError(extractApiErrorMessage(err, 'Failed to update profile. Please try again.'));
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleCancel = () => {
-    navigate(embedded ? '/settings/personal' : `/profile${tabSearchParam(activeTabValue)}`);
   };
 
   if (profileLoading) {
@@ -422,25 +283,53 @@ const ProfileEditPage: React.FC<ProfileEditPageProps> = ({
       <PageErrorState
         title="Edit Profile"
         message="Unable to load profile information. Please try again later."
-        backLabel="Back to Profile"
-        onBack={handleCancel}
+        backLabel="Back to Settings"
+        onBack={() => navigate('/settings/personal')}
       />
     );
   }
 
-  return (
-    <Box sx={{ width: '100%', p: embedded ? 0 : 3 }}>
-      {!embedded && (
-        <EditPageActionBar
-          backLabel="Back to Profile"
-          onBack={handleCancel}
-          onSave={handleSave}
-          saving={loading}
-          showSave={!isSelfSavingTab}
-        />
-      )}
+  const tabProps: ProfileEditTabProps = {
+    personalInfo,
+    personalInfoErrors,
+    onPersonalInfoChange: (e) => {
+      const { name, value } = e.target;
+      setPersonalInfo((prev) => ({ ...prev, [name]: value }));
+      setPersonalInfoErrors((prev) => ({ ...prev, [name]: undefined }));
+      setIsDirty(true);
+    },
+    lifeStory,
+    onLifeStoryChange: (e) => {
+      setLifeStory(e.target.value);
+      setIsDirty(true);
+    },
+    preferences,
+    onPreferenceChange: (e: SelectChangeEvent) => {
+      setPreferences((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+      setIsDirty(true);
+    },
+    onNumberInputChange: (e) => {
+      setPreferences((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+      setIsDirty(true);
+    },
+    onSwitchChange: (e) => {
+      setPreferences((prev) => ({ ...prev, [e.target.name]: e.target.checked }));
+      setIsDirty(true);
+    },
+    profile,
+    userEmail: user?.email,
+    imageVersion,
+    onOpenUploadDialog: (type) => {
+      setUploadType(type);
+      setOpenDialog(true);
+    },
+    onDeleteProfilePicture: () => setPendingMediaDelete('profile'),
+    onDeleteSignature: () => setPendingMediaDelete('signature'),
+  };
 
-      {embedded && !isSelfSavingTab && (
+  return (
+    <Box sx={{ width: '100%' }}>
+      {!isSelfSavingTab && (
         <Box
           sx={{
             display: 'flex',
@@ -454,17 +343,12 @@ const ProfileEditPage: React.FC<ProfileEditPageProps> = ({
             bgcolor: 'action.hover',
           }}
         >
-          <Typography
-            variant="body2"
-            sx={{
-              color: 'text.secondary',
-            }}
-          >
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
             Changes in this section are saved together.
           </Typography>
           <Button
             variant="contained"
-            onClick={handleSave}
+            onClick={() => void handleSave()}
             disabled={loading || !isDirty}
             sx={{ minWidth: 152, width: { xs: '100%', sm: 'auto' } }}
           >
@@ -480,7 +364,7 @@ const ProfileEditPage: React.FC<ProfileEditPageProps> = ({
         </Alert>
       )}
 
-      {activeTabValue === APPLICATION_TAB_INDEX && (
+      {sectionIndex === APPLICATION_TAB_INDEX && (
         <Alert severity="info" sx={{ mb: 3 }}>
           Application settings save using the buttons within this tab.
         </Alert>
@@ -492,54 +376,36 @@ const ProfileEditPage: React.FC<ProfileEditPageProps> = ({
         </Alert>
       )}
 
-      <Paper
-        elevation={embedded ? 0 : 1}
-        variant={embedded ? 'outlined' : undefined}
-        sx={{ mb: embedded ? 2 : 4, borderRadius: 2, overflow: 'hidden' }}
-      >
-        {!embedded && (
-          <IconTabBar
-            tabValue={tabValue}
-            onChange={handleTabChange}
-            tabs={PROFILE_EDIT_TABS}
-            idPrefix="profile-edit"
-            ariaLabel="profile edit tabs"
-          />
-        )}
-
-        <div
-          role="tabpanel"
-          id={`profile-edit-tabpanel-${activeRenderedTab}`}
-          aria-labelledby={embedded ? undefined : `profile-edit-tab-${activeRenderedTab}`}
-          aria-busy={embedded ? false : isTabPending}
+      <Paper elevation={0} variant="outlined" sx={{ mb: 2, borderRadius: 2, overflow: 'hidden' }}>
+        <Box
+          sx={{
+            p: { xs: 2, sm: 3 },
+            '& .MuiFormHelperText-root': { fontSize: '0.75rem', lineHeight: 1.4 },
+          }}
         >
-          <Box
-            sx={{
-              p: { xs: 2, sm: 3 },
-              minHeight: embedded ? 0 : TAB_PANEL_MIN_HEIGHT,
-              opacity: !embedded && isTabPending ? 0.6 : 1,
-              transition: 'opacity 150ms',
-              '& .MuiFormHelperText-root': {
-                fontSize: '0.75rem',
-                lineHeight: 1.4,
-              },
-            }}
-          >
-            {ActiveTab && (
-              <Suspense fallback={<TabPanelFallback />}>
-                <ActiveTab {...tabProps} />
-              </Suspense>
-            )}
-          </Box>
-        </div>
+          {ActiveTab && (
+            <Suspense fallback={<TabPanelFallback />}>
+              <ActiveTab {...tabProps} />
+            </Suspense>
+          )}
+        </Box>
       </Paper>
 
-      <Dialog open={openDialog} onClose={handleCloseUploadDialog}>
+      <Dialog
+        open={openDialog}
+        onClose={() => {
+          setOpenDialog(false);
+          setSelectedFile(null);
+        }}
+      >
         <DialogTitle>
           {uploadType === 'profile' ? 'Upload Profile Picture' : 'Upload Signature'}
           <IconButton
             aria-label="close"
-            onClick={handleCloseUploadDialog}
+            onClick={() => {
+              setOpenDialog(false);
+              setSelectedFile(null);
+            }}
             sx={{ position: 'absolute', right: 8, top: 8 }}
           >
             <CloseIcon />
@@ -550,7 +416,20 @@ const ProfileEditPage: React.FC<ProfileEditPageProps> = ({
             {isNativeRuntime() ? (
               <Button
                 variant="outlined"
-                onClick={() => void handleChooseImage()}
+                onClick={async () => {
+                  setPickingImage(true);
+                  setMediaError(null);
+                  try {
+                    applySelectedImage(await pickProfileImage());
+                  } catch (error: unknown) {
+                    setMediaError(
+                      extractApiErrorMessage(error, 'Could not open that photo. Please try again.')
+                    );
+                    setSelectedFile(null);
+                  } finally {
+                    setPickingImage(false);
+                  }
+                }}
                 disabled={pickingImage || uploading}
                 sx={{ minHeight: 44 }}
               >
@@ -563,7 +442,10 @@ const ProfileEditPage: React.FC<ProfileEditPageProps> = ({
                   style={{ display: 'none' }}
                   id="profile-file-upload"
                   type="file"
-                  onChange={handleFileChange}
+                  onChange={(event) => {
+                    applySelectedImage(event.target.files?.[0] ?? null);
+                    event.target.value = '';
+                  }}
                 />
                 <label htmlFor="profile-file-upload">
                   <Button variant="outlined" component="span" sx={{ minHeight: 44 }}>
@@ -580,9 +462,16 @@ const ProfileEditPage: React.FC<ProfileEditPageProps> = ({
           </Box>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleCloseUploadDialog}>Cancel</Button>
           <Button
-            onClick={handleUpload}
+            onClick={() => {
+              setOpenDialog(false);
+              setSelectedFile(null);
+            }}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={() => void handleUpload()}
             disabled={!selectedFile || uploading}
             variant="contained"
             startIcon={uploading ? <CircularProgress size={20} color="inherit" /> : null}
@@ -608,10 +497,8 @@ const ProfileEditPage: React.FC<ProfileEditPageProps> = ({
             color="error"
             variant="contained"
             onClick={async () => {
-              if (pendingMediaDelete === 'profile') {
-                await handleDeleteProfilePicture();
-              } else if (pendingMediaDelete === 'signature') {
-                await handleDeleteSignature();
+              if (pendingMediaDelete) {
+                await handleDeleteMedia(pendingMediaDelete);
               }
               setPendingMediaDelete(null);
             }}

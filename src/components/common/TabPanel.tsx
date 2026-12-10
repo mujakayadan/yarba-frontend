@@ -3,6 +3,42 @@ import type React from 'react';
 
 export const TAB_PANEL_MIN_HEIGHT = 120;
 
+interface TabPanelProps {
+  children?: React.ReactNode;
+  index: number;
+  value: number;
+  idPrefix?: string;
+  padding?: number | { xs?: number; sm?: number };
+  pt?: number;
+}
+
+export const TabPanel: React.FC<TabPanelProps> = ({
+  children,
+  value,
+  index,
+  idPrefix = 'tab',
+  padding,
+  pt,
+}) => (
+  <div
+    role="tabpanel"
+    hidden={value !== index}
+    id={`${idPrefix}-tabpanel-${index}`}
+    aria-labelledby={`${idPrefix}-tab-${index}`}
+  >
+    {value === index && (
+      <Box
+        sx={{
+          ...(padding !== undefined ? { p: padding } : {}),
+          ...(pt !== undefined ? { pt } : {}),
+        }}
+      >
+        {children}
+      </Box>
+    )}
+  </div>
+);
+
 interface DeferredTabPanelProps {
   children: React.ReactNode;
   renderedTab: number;

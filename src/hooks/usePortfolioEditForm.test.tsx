@@ -45,9 +45,6 @@ vi.mock('./usePortfolio', () => ({
     isError: false,
     error: null,
   }),
-}));
-
-vi.mock('./usePortfolioMutations', () => ({
   usePortfolioMutations: () => ({
     updateCareerSummaryMutation: { mutateAsync: mocks.updateCareerSummary },
     updateSkillsMutation: { mutateAsync: mocks.updateSkills },

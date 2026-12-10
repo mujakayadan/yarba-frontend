@@ -35,6 +35,7 @@ import {
 } from '../../services/accountService';
 import { SAFE_AREA } from '../../theme/safeArea';
 import { extractApiErrorMessage } from '../../utils/apiErrors';
+import { formatDate } from '../../utils/date';
 import { openUrl } from '../../utils/openUrl';
 
 const SETTINGS_LEGAL_LINKS = LEGAL_NAV_ITEMS.filter(
@@ -46,9 +47,6 @@ const SETTINGS_LEGAL_LINKS = LEGAL_NAV_ITEMS.filter(
 );
 
 const ACTION_BUTTON_SX = { minHeight: 44 };
-
-const formatDate = (value?: string): string =>
-  value ? new Date(value).toLocaleString() : 'Not available';
 
 const DataPrivacySettings: React.FC = () => {
   const queryClient = useQueryClient();
@@ -199,7 +197,11 @@ const DataPrivacySettings: React.FC = () => {
                 color: 'text.secondary',
               }}
             >
-              Available until {formatDate(exportStatus.data.expires_at)}
+              Available until{' '}
+              {formatDate(exportStatus.data.expires_at, {
+                withTime: true,
+                emptyText: 'Not available',
+              })}
             </Typography>
           </Stack>
         ) : (
@@ -275,7 +277,12 @@ const DataPrivacySettings: React.FC = () => {
               ) : undefined
             }
           >
-            Deletion is scheduled for {formatDate(deletionStatus.data?.scheduled_for)}.
+            Deletion is scheduled for{' '}
+            {formatDate(deletionStatus.data?.scheduled_for, {
+              withTime: true,
+              emptyText: 'Not available',
+            })}
+            .
           </Alert>
         ) : (
           <Button

@@ -15,8 +15,7 @@ import {
 import type React from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { useAppearance } from '../../contexts/AppearanceContext';
-import { useUpdateAppearanceMode } from '../../hooks/useUpdateAppearanceMode';
-import { useUserProfile } from '../../hooks/useUserProfile';
+import { useUpdateAppearanceMode, useUserProfile } from '../../hooks/useUserProfile';
 import { APPEARANCE_MODE_LABELS, type AppearanceMode } from '../../theme/appearance';
 
 const APPEARANCE_MODES: AppearanceMode[] = ['default', 'light', 'dark'];

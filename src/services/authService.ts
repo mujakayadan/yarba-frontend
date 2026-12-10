@@ -10,7 +10,6 @@ import type {
   RegisterRequest,
   RequestVerificationRequest,
   ResetPasswordRequest,
-  User,
 } from '../types/models';
 import {
   ApiRequestError,
@@ -26,7 +25,7 @@ import { requestNativeSessionRefresh } from './nativeAuthSession';
 
 const debug = createDebugger('Auth');
 
-export const passwordRegister = async (
+const passwordRegister = async (
   data: PasswordCredentialsRequest
 ): Promise<PasswordAuthResponse> => {
   const response = await api.post<PasswordAuthResponse>('/auth/password/register', data);
@@ -34,9 +33,7 @@ export const passwordRegister = async (
   return response.data;
 };
 
-export const passwordLogin = async (
-  data: PasswordCredentialsRequest
-): Promise<PasswordAuthResponse> => {
+const passwordLogin = async (data: PasswordCredentialsRequest): Promise<PasswordAuthResponse> => {
   try {
     const response = await api.post<PasswordAuthResponse>('/auth/password/login', data);
     storeToken(response.data.access_token);
@@ -76,14 +73,6 @@ export const confirmEmailVerification = async (token: string): Promise<void> => 
   await api.post<AuthActionResponse>('/auth/password/confirm-verification', request);
 };
 
-export const logoutAllPasswordSessions = async (): Promise<void> => {
-  await api.post<AuthActionResponse>('/auth/password/logout-all');
-};
-
-export const deactivatePasswordAccount = async (): Promise<void> => {
-  await api.post<AuthActionResponse>('/auth/password/deactivate');
-};
-
 export const registerWithEmail = async (data: RegisterRequest): Promise<LoginResponse> => {
   try {
     debug.log('Sending registration details to backend for:', data.email);
@@ -98,10 +87,7 @@ export const registerWithEmail = async (data: RegisterRequest): Promise<LoginRes
           body,
           'Registration failed due to a server error.'
         );
-        throw new ApiRequestError(message, {
-          errorCode,
-          status: error.response.status,
-        });
+        throw new ApiRequestError(message, { errorCode, status: error.response.status });
       }
       throw new ApiRequestError(
         'Unable to reach the server. Please check your connection and try again.',
@@ -129,11 +115,6 @@ export const logout = async (): Promise<void> => {
     await flushAuthStorage();
   }
   debug.log('Sign out successful');
-};
-
-export const getCurrentUser = async (): Promise<User> => {
-  const response = await api.get<User>('/auth/me');
-  return response.data;
 };
 
 export const changePassword = async (

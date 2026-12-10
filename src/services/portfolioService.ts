@@ -1,36 +1,17 @@
-import { isDev } from '../config/env';
 import type { Portfolio } from '../types/models';
 import type { ParsedPortfolioData } from '../types/portfolio';
 import api from './api';
 
-// Get user's portfolio
 export const getUserPortfolio = async (): Promise<Portfolio> => {
   const response = await api.get('/portfolios/');
-  if (isDev) {
-    console.log('Portfolio API response:', response.data);
-  }
   return response.data;
 };
 
-// Get portfolio by ID
 export const getPortfolioById = async (portfolioId: string): Promise<Portfolio> => {
   const response = await api.get(`/portfolios/${portfolioId}`);
-  if (isDev) {
-    console.log('Portfolio by ID API response:', response.data);
-  }
   return response.data;
 };
 
-// Get portfolio by profile ID
-export const getPortfolioByProfileId = async (profileId: string): Promise<Portfolio> => {
-  const response = await api.get(`/portfolios/by-profile/${profileId}`);
-  if (isDev) {
-    console.log('Portfolio by profile ID API response:', response.data);
-  }
-  return response.data;
-};
-
-// Create a new portfolio
 export const createPortfolio = async (
   data: { profile_id?: string; portfolio_name?: string } & Record<string, unknown>
 ): Promise<Portfolio> => {
@@ -45,61 +26,30 @@ export const createPortfolioFromParsedData = async (
   return response.data;
 };
 
-// Update portfolio
-export const updatePortfolio = async (
+const patchSection = async <T>(
   portfolioId: string,
-  data: Partial<Portfolio>
+  section: string,
+  payload: T
 ): Promise<Portfolio> => {
-  if (isDev) {
-    console.log(`Updating portfolio ${portfolioId} with data:`, data);
-  }
-  const response = await api.put(`/portfolios/${portfolioId}`, data);
+  const response = await api.patch(`/portfolios/${portfolioId}/${section}`, payload);
   return response.data;
 };
 
-// Partial update portfolio
-export const patchPortfolio = async (
-  portfolioId: string,
-  data: Partial<Portfolio>
-): Promise<Portfolio> => {
-  if (isDev) {
-    console.log(`Patching portfolio ${portfolioId} with data:`, data);
-  }
-  const response = await api.patch(`/portfolios/${portfolioId}`, data);
-  return response.data;
-};
-
-// Delete portfolio
-export const deletePortfolio = async (portfolioId: string): Promise<void> => {
-  await api.delete(`/portfolios/${portfolioId}`);
-};
-
-// Section-specific PATCH endpoints
-
-// Update career summary section
-export const updateCareerSummary = async (
+export const updateCareerSummary = (
   portfolioId: string,
   careerSummary: {
     job_titles: string[];
     years_of_experience: string;
     default_summary: string;
   }
-): Promise<Portfolio> => {
-  const response = await api.patch(`/portfolios/${portfolioId}/career-summary`, careerSummary);
-  return response.data;
-};
+): Promise<Portfolio> => patchSection(portfolioId, 'career-summary', careerSummary);
 
-// Update skills section
-export const updateSkills = async (
+export const updateSkills = (
   portfolioId: string,
   skills: Array<{ category: string; skills: string[] }>
-): Promise<Portfolio> => {
-  const response = await api.patch(`/portfolios/${portfolioId}/skills`, skills);
-  return response.data;
-};
+): Promise<Portfolio> => patchSection(portfolioId, 'skills', skills);
 
-// Update work experience section
-export const updateWorkExperience = async (
+export const updateWorkExperience = (
   portfolioId: string,
   workExperience: Array<{
     job_title: string;
@@ -110,13 +60,9 @@ export const updateWorkExperience = async (
     current: boolean;
     responsibilities: string[];
   }>
-): Promise<Portfolio> => {
-  const response = await api.patch(`/portfolios/${portfolioId}/work-experience`, workExperience);
-  return response.data;
-};
+): Promise<Portfolio> => patchSection(portfolioId, 'work-experience', workExperience);
 
-// Update education section
-export const updateEducation = async (
+export const updateEducation = (
   portfolioId: string,
   education: Array<{
     degree_type: string;
@@ -127,13 +73,9 @@ export const updateEducation = async (
     GPA: string;
     transcript: string[];
   }>
-): Promise<Portfolio> => {
-  const response = await api.patch(`/portfolios/${portfolioId}/education`, education);
-  return response.data;
-};
+): Promise<Portfolio> => patchSection(portfolioId, 'education', education);
 
-// Update projects section
-export const updateProjects = async (
+export const updateProjects = (
   portfolioId: string,
   projects: Array<{
     name: string;
@@ -141,13 +83,9 @@ export const updateProjects = async (
     date: string;
     link?: string;
   }>
-): Promise<Portfolio> => {
-  const response = await api.patch(`/portfolios/${portfolioId}/projects`, projects);
-  return response.data;
-};
+): Promise<Portfolio> => patchSection(portfolioId, 'projects', projects);
 
-// Update certifications section
-export const updateCertifications = async (
+export const updateCertifications = (
   portfolioId: string,
   certifications: Array<{
     name: string;
@@ -156,25 +94,14 @@ export const updateCertifications = async (
     url?: string;
     description?: string;
   }>
-): Promise<Portfolio> => {
-  const response = await api.patch(`/portfolios/${portfolioId}/certifications`, certifications);
-  return response.data;
-};
+): Promise<Portfolio> => patchSection(portfolioId, 'certifications', certifications);
 
-// Update awards section
-export const updateAwards = async (
+export const updateAwards = (
   portfolioId: string,
-  awards: Array<{
-    name: string;
-    explanation: string;
-  }>
-): Promise<Portfolio> => {
-  const response = await api.patch(`/portfolios/${portfolioId}/awards`, awards);
-  return response.data;
-};
+  awards: Array<{ name: string; explanation: string }>
+): Promise<Portfolio> => patchSection(portfolioId, 'awards', awards);
 
-// Update publications section
-export const updatePublications = async (
+export const updatePublications = (
   portfolioId: string,
   publications: Array<{
     name: string;
@@ -182,24 +109,11 @@ export const updatePublications = async (
     link: string;
     time: string;
   }>
-): Promise<Portfolio> => {
-  const response = await api.patch(`/portfolios/${portfolioId}/publications`, publications);
-  return response.data;
-};
-
-// Delete portfolio item
-export const deletePortfolioItem = async (
-  portfolioId: string,
-  itemType: string,
-  itemIndex: number
-): Promise<void> => {
-  await api.delete(`/portfolios/${portfolioId}/items/${itemType}/${itemIndex}`);
-};
+): Promise<Portfolio> => patchSection(portfolioId, 'publications', publications);
 
 export const parsePortfolioDocument = async (file: File): Promise<ParsedPortfolioData> => {
   const formData = new FormData();
   formData.append('file', file);
-
   const response = await api.post<ParsedPortfolioData>('/portfolios/parse-document', formData);
   return response.data;
 };

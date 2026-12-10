@@ -1,13 +1,13 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import ParsedProjectsDisplay from './ParsedProjectsDisplay';
-import ParsedPublicationsDisplay from './ParsedPublicationsDisplay';
+import { CareerSectionView } from './CareerSectionsView';
 
-describe('parsed portfolio external link sanitization', () => {
-  it('renders only safe links as anchors in ParsedProjectsDisplay', () => {
+describe('career section external link sanitization', () => {
+  it('renders only safe links as anchors in projects', () => {
     render(
-      <ParsedProjectsDisplay
-        projects={[
+      <CareerSectionView
+        section="projects"
+        data={[
           {
             name: 'Safe Project',
             date: '2026',
@@ -30,10 +30,11 @@ describe('parsed portfolio external link sanitization', () => {
     expect(screen.getByText(/javascript:alert\(1\)/)).toBeInTheDocument();
   });
 
-  it('renders only safe links as anchors in ParsedPublicationsDisplay', () => {
+  it('renders only safe links as anchors in publications', () => {
     render(
-      <ParsedPublicationsDisplay
-        publications={[
+      <CareerSectionView
+        section="publications"
+        data={[
           {
             name: 'Safe Paper',
             publisher: 'Journal',

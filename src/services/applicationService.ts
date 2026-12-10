@@ -1,4 +1,4 @@
-import type { JobApplication, PaginatedJobApplications } from '../types/application';
+import type { PaginatedJobApplications } from '../types/application';
 import api from './api';
 
 export type ApplicationListParams = {
@@ -19,10 +19,5 @@ export const listApplications = async (
     searchParams.set('status', status);
   }
   const response = await api.get(`/applications?${searchParams.toString()}`);
-  return response.data;
-};
-
-export const getApplication = async (applicationId: string): Promise<JobApplication> => {
-  const response = await api.get(`/applications/${applicationId}`);
   return response.data;
 };

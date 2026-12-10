@@ -1,55 +1,188 @@
-import { type ComponentType, lazy } from 'react';
+import { Divider, Typography } from '@mui/material';
+import type React from 'react';
+import type { ComponentType } from 'react';
 import type { PortfolioEditForm } from '../../../hooks/usePortfolioEditForm';
+import {
+  AwardsEditor,
+  CareerSummaryEditor,
+  CertificationsEditor,
+  EducationEditor,
+  ProjectsEditor,
+  PublicationsEditor,
+  SkillsEditor,
+  WorkExperienceEditor,
+} from '../../career/CareerSectionsEditor';
 import { PORTFOLIO_VIEW_TAB_ITEMS, type PortfolioViewTabItem } from '../view/portfolioViewTabs';
 
 export interface PortfolioEditTabConfig extends PortfolioViewTabItem {
   Tab: ComponentType<{ form: PortfolioEditForm }>;
 }
 
-const lazyTab = (
-  loader: () => Promise<{ [key: string]: ComponentType<{ form: PortfolioEditForm }> }>,
-  name: string
-) => lazy(() => loader().then((module) => ({ default: module[name] })));
+const SectionHeading: React.FC<{ title: string; children: React.ReactNode }> = ({
+  title,
+  children,
+}) => (
+  <>
+    <Typography variant="h6" gutterBottom>
+      {title}
+    </Typography>
+    <Divider sx={{ mb: 3 }} />
+    {children}
+  </>
+);
 
 export const PORTFOLIO_EDIT_TABS: readonly PortfolioEditTabConfig[] = [
   {
-    label: PORTFOLIO_VIEW_TAB_ITEMS[0].label,
-    icon: PORTFOLIO_VIEW_TAB_ITEMS[0].icon,
-    Tab: lazyTab(() => import('./CareerSummaryEditTab'), 'CareerSummaryEditTab'),
+    ...PORTFOLIO_VIEW_TAB_ITEMS[0],
+    Tab: ({ form }) => (
+      <SectionHeading title="Career Summary">
+        <CareerSummaryEditor
+          fullPortfolioMode
+          value={form.careerSummary}
+          onChange={(next) =>
+            form.setCareerSummary({
+              job_titles: next.job_titles,
+              years_of_experience: next.years_of_experience ?? '',
+              default_summary: next.default_summary ?? '',
+              default_job_title: next.default_job_title,
+            })
+          }
+        />
+      </SectionHeading>
+    ),
   },
   {
-    label: PORTFOLIO_VIEW_TAB_ITEMS[1].label,
-    icon: PORTFOLIO_VIEW_TAB_ITEMS[1].icon,
-    Tab: lazyTab(() => import('./SkillsEditTab'), 'SkillsEditTab'),
+    ...PORTFOLIO_VIEW_TAB_ITEMS[1],
+    Tab: ({ form }) => (
+      <SectionHeading title="Skills">
+        <SkillsEditor items={form.skills} onChange={form.setSkills} minCategories={1} />
+      </SectionHeading>
+    ),
   },
   {
-    label: PORTFOLIO_VIEW_TAB_ITEMS[2].label,
-    icon: PORTFOLIO_VIEW_TAB_ITEMS[2].icon,
-    Tab: lazyTab(() => import('./WorkExperienceEditTab'), 'WorkExperienceEditTab'),
+    ...PORTFOLIO_VIEW_TAB_ITEMS[2],
+    Tab: ({ form }) => (
+      <SectionHeading title="Work Experience">
+        <WorkExperienceEditor
+          structuredDates
+          items={form.workExperience.map((exp) => ({ ...exp, achievements: [] }))}
+          onChange={(next) =>
+            form.setWorkExperience(
+              next.map((exp) => ({
+                job_title: exp.job_title ?? '',
+                company: exp.company ?? '',
+                location: exp.location ?? '',
+                start_date: exp.start_date ?? '',
+                end_date: exp.end_date ?? '',
+                current: Boolean(exp.current),
+                responsibilities: exp.responsibilities,
+              }))
+            )
+          }
+        />
+      </SectionHeading>
+    ),
   },
   {
-    label: PORTFOLIO_VIEW_TAB_ITEMS[3].label,
-    icon: PORTFOLIO_VIEW_TAB_ITEMS[3].icon,
-    Tab: lazyTab(() => import('./EducationEditTab'), 'EducationEditTab'),
+    ...PORTFOLIO_VIEW_TAB_ITEMS[3],
+    Tab: ({ form }) => (
+      <SectionHeading title="Education">
+        <EducationEditor
+          items={form.education.map((edu) => ({ ...edu, courses: [] }))}
+          onChange={(next) =>
+            form.setEducation(
+              next.map((edu) => ({
+                degree_type: edu.degree_type ?? '',
+                degree: edu.degree ?? '',
+                university_name: edu.university_name ?? '',
+                time: edu.time ?? '',
+                location: edu.location ?? '',
+                GPA: edu.GPA ?? '',
+                transcript: edu.transcript,
+              }))
+            )
+          }
+        />
+      </SectionHeading>
+    ),
   },
   {
-    label: PORTFOLIO_VIEW_TAB_ITEMS[4].label,
-    icon: PORTFOLIO_VIEW_TAB_ITEMS[4].icon,
-    Tab: lazyTab(() => import('./ProjectsEditTab'), 'ProjectsEditTab'),
+    ...PORTFOLIO_VIEW_TAB_ITEMS[4],
+    Tab: ({ form }) => (
+      <SectionHeading title="Projects">
+        <ProjectsEditor
+          items={form.projects.map((p) => ({ ...p, technologies: [] }))}
+          onChange={(next) =>
+            form.setProjects(
+              next.map((p) => ({
+                name: p.name ?? '',
+                bullet_points: p.bullet_points,
+                date: p.date ?? '',
+                link: p.link ?? '',
+              }))
+            )
+          }
+        />
+      </SectionHeading>
+    ),
   },
   {
-    label: PORTFOLIO_VIEW_TAB_ITEMS[5].label,
-    icon: PORTFOLIO_VIEW_TAB_ITEMS[5].icon,
-    Tab: lazyTab(() => import('./CertificationsEditTab'), 'CertificationsEditTab'),
+    ...PORTFOLIO_VIEW_TAB_ITEMS[5],
+    Tab: ({ form }) => (
+      <SectionHeading title="Certifications">
+        <CertificationsEditor
+          items={form.certifications}
+          onChange={(next) =>
+            form.setCertifications(
+              next.map((c) => ({
+                name: c.name ?? '',
+                issuer: c.issuer ?? '',
+                date: c.date ?? '',
+                url: c.url,
+                description: c.description,
+              }))
+            )
+          }
+        />
+      </SectionHeading>
+    ),
   },
   {
-    label: PORTFOLIO_VIEW_TAB_ITEMS[6].label,
-    icon: PORTFOLIO_VIEW_TAB_ITEMS[6].icon,
-    Tab: lazyTab(() => import('./AwardsEditTab'), 'AwardsEditTab'),
+    ...PORTFOLIO_VIEW_TAB_ITEMS[6],
+    Tab: ({ form }) => (
+      <SectionHeading title="Awards">
+        <AwardsEditor
+          items={form.awards}
+          onChange={(next) =>
+            form.setAwards(
+              next.map((a) => ({
+                name: a.name ?? a.title ?? '',
+                explanation: a.explanation ?? a.description ?? '',
+              }))
+            )
+          }
+        />
+      </SectionHeading>
+    ),
   },
   {
-    label: PORTFOLIO_VIEW_TAB_ITEMS[7].label,
-    icon: PORTFOLIO_VIEW_TAB_ITEMS[7].icon,
-    Tab: lazyTab(() => import('./PublicationsEditTab'), 'PublicationsEditTab'),
+    ...PORTFOLIO_VIEW_TAB_ITEMS[7],
+    Tab: ({ form }) => (
+      <SectionHeading title="Publications">
+        <PublicationsEditor
+          items={form.publications.map((pub) => ({ ...pub, authors: [] }))}
+          onChange={(next) =>
+            form.setPublications(
+              next.map((pub) => ({
+                name: pub.name ?? pub.title ?? '',
+                publisher: pub.publisher ?? '',
+                link: pub.link ?? pub.url ?? '',
+                time: pub.time ?? pub.date ?? '',
+              }))
+            )
+          }
+        />
+      </SectionHeading>
+    ),
   },
 ];

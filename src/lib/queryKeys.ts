@@ -39,13 +39,6 @@ export const coverLetterKeys = {
   detail: (id: string) => [...coverLetterKeys.all, 'detail', id] as const,
 };
 
-export const templateKeys = {
-  all: ['templates'] as const,
-  coverLetters: () => [...templateKeys.all, 'coverLetters'] as const,
-  resumes: () => [...templateKeys.all, 'resumes'] as const,
-  preambles: () => [...templateKeys.all, 'preambles'] as const,
-};
-
 export const websiteKeys = {
   all: ['website'] as const,
   portfolio: () => [...websiteKeys.all, 'portfolio'] as const,

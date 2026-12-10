@@ -1,6 +1,8 @@
+import { SUPPORT_EMAIL } from '../constants/contact';
+
 export const LEGAL_VERSION = '2026-09-09';
 export const LEGAL_LAST_UPDATED = 'September 9, 2026';
-export const LEGAL_CONTACT_EMAIL = 'admin@yarba.app';
+export const LEGAL_CONTACT_EMAIL = SUPPORT_EMAIL;
 
 export const LEGAL_DOCUMENT_BACKEND_TYPES = {
   terms: 'terms',

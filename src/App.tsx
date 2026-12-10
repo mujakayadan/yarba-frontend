@@ -1,14 +1,13 @@
-import React, { lazy, Suspense } from 'react';
+import type React from 'react';
+import { lazy, Suspense } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
-import { isDev } from './config/env';
 import { AppThemeProvider } from './contexts/AppearanceContext';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import {
   PrivacyPreferencesProvider,
   usePrivacyPreferences,
 } from './contexts/PrivacyPreferencesContext';
-import { ProfileProvider } from './contexts/ProfileContext';
 import { ToastProvider } from './contexts/ToastContext';
 import { NativeLifecycle } from './platform/NativeLifecycle';
 import { NativeUrlHandlers } from './platform/NativeUrlHandlers';
@@ -37,35 +36,25 @@ const UserPrivacyPreferences: React.FC<{ children: React.ReactNode }> = ({ child
   return <PrivacyPreferencesProvider subjectId={user?.id}>{children}</PrivacyPreferencesProvider>;
 };
 
-const App: React.FC = () => {
-  React.useEffect(() => {
-    if (isDev) {
-      console.log('Yarba frontend running in development mode');
-    }
-  }, []);
-
-  return (
-    <ErrorBoundary>
-      <AppQueryProvider>
-        <ToastProvider>
-          <AuthProvider>
-            <NativeLifecycle />
-            <ProfileProvider>
-              <AppThemeProvider>
-                <BrowserRouter>
-                  <UserPrivacyPreferences>
-                    <NativeUrlHandlers />
-                    <AppRoutes />
-                    <OptionalAnalytics />
-                  </UserPrivacyPreferences>
-                </BrowserRouter>
-              </AppThemeProvider>
-            </ProfileProvider>
-          </AuthProvider>
-        </ToastProvider>
-      </AppQueryProvider>
-    </ErrorBoundary>
-  );
-};
+const App: React.FC = () => (
+  <ErrorBoundary>
+    <AppQueryProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <NativeLifecycle />
+          <AppThemeProvider>
+            <BrowserRouter>
+              <UserPrivacyPreferences>
+                <NativeUrlHandlers />
+                <AppRoutes />
+                <OptionalAnalytics />
+              </UserPrivacyPreferences>
+            </BrowserRouter>
+          </AppThemeProvider>
+        </AuthProvider>
+      </ToastProvider>
+    </AppQueryProvider>
+  </ErrorBoundary>
+);
 
 export default App;
