@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { SmartToy } from '@mui/icons-material';
 import {
   Alert,
   Box,
@@ -11,11 +11,12 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { SmartToy } from '@mui/icons-material';
+import type React from 'react';
+import { useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
-import { PortfolioWebsiteConfig, PortfolioWebsiteResponse } from '../../types/models';
-import { updateWebsiteConfig } from '../../services/websiteService';
 import { useToast } from '../../contexts/ToastContext';
+import { updateWebsiteConfig } from '../../services/websiteService';
+import type { PortfolioWebsiteConfig, PortfolioWebsiteResponse } from '../../types/models';
 
 interface WebsiteChatbotSettingsProps {
   website: PortfolioWebsiteResponse;

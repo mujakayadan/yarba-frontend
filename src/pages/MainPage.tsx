@@ -1,17 +1,11 @@
-import Grid from '../mui/Grid';
-import React, { Suspense, lazy } from 'react';
-import { Container, Typography, Box, Button, Paper } from '@mui/material';
-import { Link as RouterLink } from 'react-router-dom';
-import { alpha, styled } from '@mui/material/styles';
 import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
 import BuildIcon from '@mui/icons-material/Build';
 import FindInPageIcon from '@mui/icons-material/FindInPage';
-
-const AnimatedBackground = lazy(() =>
-  import('animated-backgrounds').then((module) => ({
-    default: module.AnimatedBackground as React.ComponentType<{ animationName: string }>,
-  }))
-);
+import { Box, Button, Container, Paper, Typography } from '@mui/material';
+import { alpha, styled } from '@mui/material/styles';
+import React from 'react';
+import { Link as RouterLink } from 'react-router-dom';
+import Grid from '../mui/Grid';
 
 const FeaturePaper = styled(Paper)(({ theme }) => ({
   padding: theme.spacing(4),
@@ -50,9 +44,16 @@ const MainPage: React.FC = () => {
 
   return (
     <>
-      <Suspense fallback={null}>
-        <AnimatedBackground animationName="fallingFoodFiesta" />
-      </Suspense>
+      <Box
+        aria-hidden="true"
+        sx={(theme) => ({
+          position: 'fixed',
+          inset: 0,
+          zIndex: -1,
+          pointerEvents: 'none',
+          background: `radial-gradient(circle at 15% 20%, ${alpha(theme.palette.primary.main, 0.1)} 0%, transparent 45%), radial-gradient(circle at 85% 75%, ${alpha(theme.palette.accent.main, 0.09)} 0%, transparent 45%)`,
+        })}
+      />
       <Box sx={{ overflowX: 'hidden' }}>
         <Container
           disableGutters

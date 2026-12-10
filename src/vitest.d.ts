@@ -2,8 +2,6 @@ import 'vitest';
 import type { TestingLibraryMatchers } from '@testing-library/jest-dom/matchers';
 
 declare module 'vitest' {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/no-explicit-any, @typescript-eslint/no-empty-object-type
-  interface Assertion<R = any, T = any> extends TestingLibraryMatchers<any, R> {}
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-empty-object-type
-  interface AsymmetricMatchersContaining extends TestingLibraryMatchers<any, any> {}
+  interface Assertion<R = unknown, _T = unknown> extends TestingLibraryMatchers<unknown, R> {}
+  interface AsymmetricMatchersContaining extends TestingLibraryMatchers<unknown, unknown> {}
 }

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { Delete as DeleteIcon, Save as SaveIcon } from '@mui/icons-material';
 import {
   Alert,
   Box,
@@ -19,9 +19,8 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { Save as SaveIcon, Delete as DeleteIcon } from '@mui/icons-material';
-import type { ProfileEditTabProps } from '../../../types/profileEdit';
-import { EditSectionHeader } from './EditSectionHeader';
+import type React from 'react';
+import { useEffect, useState } from 'react';
 import { useToast } from '../../../contexts/ToastContext';
 import {
   useApplicationPreferences,
@@ -29,7 +28,6 @@ import {
   useApplyCredentialsStatus,
   useDemographics,
 } from '../../../hooks/useApplicationPreferences';
-import { extractApiErrorMessage } from '../../../utils/apiErrors';
 import type {
   Demographics,
   DisabilityStatus,
@@ -38,10 +36,16 @@ import type {
   VeteranStatus,
   WorkEligibility,
 } from '../../../types/application';
+import type { ProfileEditTabProps } from '../../../types/profileEdit';
+import { extractApiErrorMessage } from '../../../utils/apiErrors';
+import { EditSectionHeader } from './EditSectionHeader';
 
 type TriState = '' | 'true' | 'false';
 type ConfirmationAction =
-  'grant-consent' | 'withdraw-consent' | 'delete-demographics' | 'delete-credentials';
+  | 'grant-consent'
+  | 'withdraw-consent'
+  | 'delete-demographics'
+  | 'delete-credentials';
 
 const triStateToBool = (value: TriState): boolean | null => {
   if (value === 'true') {

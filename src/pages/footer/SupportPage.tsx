@@ -1,4 +1,3 @@
-import React from 'react';
 import EmailIcon from '@mui/icons-material/Email';
 import LockResetIcon from '@mui/icons-material/LockReset';
 import QuestionAnswerIcon from '@mui/icons-material/QuestionAnswer';
@@ -12,12 +11,13 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
+import type React from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import {
   ACCOUNT_RECOVERY_TEXT,
-  SUPPORT_EMAIL,
   buildAccessSupportMailto,
   buildAccessSupportReference,
+  SUPPORT_EMAIL,
 } from '../../content/accountRecovery';
 
 const SupportPage: React.FC = () => {

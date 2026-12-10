@@ -1,10 +1,10 @@
-import React from 'react';
 import { Link, Typography } from '@mui/material';
+import type React from 'react';
 import {
   ACCOUNT_RECOVERY_TEXT,
-  SUPPORT_EMAIL,
   buildAccessSupportMailto,
   buildAccessSupportReference,
+  SUPPORT_EMAIL,
 } from '../../content/accountRecovery';
 
 interface AccountRecoveryHelpProps {

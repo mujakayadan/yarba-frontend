@@ -1,34 +1,35 @@
-import React, { useState } from 'react';
+import { ArrowBack as ArrowBackIcon, Settings as SettingsIcon } from '@mui/icons-material';
 import {
-  Box,
-  Typography,
-  Button,
-  TextField,
-  Paper,
-  Container,
-  Tab,
-  Tabs,
-  CircularProgress,
   Alert,
-  Divider,
+  Box,
+  Button,
   Card,
   CardContent,
+  CircularProgress,
+  Container,
+  Divider,
+  Paper,
+  Tab,
+  Tabs,
+  TextField,
+  Typography,
 } from '@mui/material';
+import type React from 'react';
+import { useState } from 'react';
+import ReactMarkdown from 'react-markdown';
 import { useNavigate } from 'react-router-dom';
+import { ViewPageHeader } from '../../components/common/ViewPageHeader';
+import { useToast } from '../../contexts/ToastContext';
+import { useUserProfile } from '../../hooks/useUserProfile';
+import { resumeKeys } from '../../lib/queryKeys';
+import { queryClient } from '../../providers/QueryProvider';
 import {
   createResume,
   extractJobDetails,
-  JobExtractionDetails,
+  type JobExtractionDetails,
 } from '../../services/resumeService';
-import { useUserProfile } from '../../hooks/useUserProfile';
-import { ResumeCreateRequest } from '../../types/models';
-import { useToast } from '../../contexts/ToastContext';
-import { ArrowBack as ArrowBackIcon, Settings as SettingsIcon } from '@mui/icons-material';
-import ReactMarkdown from 'react-markdown';
-import { ViewPageHeader } from '../../components/common/ViewPageHeader';
+import type { ResumeCreateRequest } from '../../types/models';
 import { extractApiErrorMessage } from '../../utils/apiErrors';
-import { resumeKeys } from '../../lib/queryKeys';
-import { queryClient } from '../../providers/QueryProvider';
 
 const preferenceRowSx = {
   display: 'flex',

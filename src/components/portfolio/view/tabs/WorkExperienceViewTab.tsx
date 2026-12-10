@@ -1,5 +1,5 @@
-import React from 'react';
-import { Box, Typography, Chip, Divider } from '@mui/material';
+import { Box, Chip, Divider, Typography } from '@mui/material';
+import type React from 'react';
 import type { PortfolioViewTabProps } from '../../../../types/portfolioView';
 
 export const WorkExperienceViewTab: React.FC<PortfolioViewTabProps> = ({ sorted }) => {

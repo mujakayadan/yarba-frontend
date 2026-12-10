@@ -1,4 +1,4 @@
-import { lazy, type ComponentType } from 'react';
+import { type ComponentType, lazy } from 'react';
 import type { PortfolioEditForm } from '../../../hooks/usePortfolioEditForm';
 import { PORTFOLIO_VIEW_TAB_ITEMS, type PortfolioViewTabItem } from '../view/portfolioViewTabs';
 

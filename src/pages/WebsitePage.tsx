@@ -1,36 +1,37 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import {
-  Container,
-  Button,
-  CircularProgress,
-  Alert,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogContentText,
-  DialogActions,
-} from '@mui/material';
 import { Delete as DeleteIcon, OpenInNew, Refresh } from '@mui/icons-material';
 import {
-  createPortfolioWebsite,
-  checkSubdomainAvailability,
-  deployPortfolioWebsite,
-  deletePortfolioWebsite,
-} from '../services/websiteService';
-import { PortfolioWebsiteResponse, PortfolioWebsiteConfig } from '../types/models';
+  Alert,
+  Button,
+  CircularProgress,
+  Container,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+} from '@mui/material';
+import type React from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { PagePrimaryButton } from '../components/common/PagePrimaryButton';
+import { PageLoadingState } from '../components/common/PageState';
+import { ViewPageHeader } from '../components/common/ViewPageHeader';
+import WebsiteManagementPanel, {
+  type WebsiteConfirmAction,
+  type WebsiteManageSection,
+} from '../components/website/WebsiteManagementPanel';
+import WebsiteSetupPanel from '../components/website/WebsiteSetupPanel';
+import { WEBSITE_THEMES } from '../components/website/WebsiteThemeSelector';
 import { usePortfolioWebsite } from '../hooks/useWebsite';
 import { websiteKeys } from '../lib/queryKeys';
 import { queryClient } from '../providers/QueryProvider';
+import {
+  checkSubdomainAvailability,
+  createPortfolioWebsite,
+  deletePortfolioWebsite,
+  deployPortfolioWebsite,
+} from '../services/websiteService';
 import { defaultWebsiteColors } from '../theme/tokens';
-import { WEBSITE_THEMES } from '../components/website/WebsiteThemeSelector';
-import WebsiteSetupPanel from '../components/website/WebsiteSetupPanel';
-import WebsiteManagementPanel, {
-  WebsiteConfirmAction,
-  WebsiteManageSection,
-} from '../components/website/WebsiteManagementPanel';
-import { ViewPageHeader } from '../components/common/ViewPageHeader';
-import { PagePrimaryButton } from '../components/common/PagePrimaryButton';
-import { PageLoadingState } from '../components/common/PageState';
+import type { PortfolioWebsiteConfig, PortfolioWebsiteResponse } from '../types/models';
 import { extractApiErrorMessage } from '../utils/apiErrors';
 import { safeExternalHref } from '../utils/openUrl';
 

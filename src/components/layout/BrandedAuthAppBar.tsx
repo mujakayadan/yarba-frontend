@@ -1,8 +1,8 @@
-import React from 'react';
 import { AppBar, Toolbar } from '@mui/material';
+import type React from 'react';
 import { Link as RouterLink } from 'react-router-dom';
-import { headerGradient } from '../../theme/tokens';
 import { brandedAppBarHeight, SAFE_AREA } from '../../theme/safeArea';
+import { headerGradient } from '../../theme/tokens';
 
 const BrandedAuthAppBar: React.FC = () => (
   <AppBar

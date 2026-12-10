@@ -1,5 +1,4 @@
-import api from './api';
-import { flushAuthStorage, removeToken, storeToken } from '../utils/auth';
+import axios from 'axios';
 import type {
   AuthActionResponse,
   ChangePasswordRequest,
@@ -14,14 +13,15 @@ import type {
   User,
 } from '../types/models';
 import {
-  AUTH_ERROR_MESSAGES,
   ApiRequestError,
+  AUTH_ERROR_MESSAGES,
   extractApiErrorBody,
   normalizeAuthRequestError,
   resolveAuthErrorMessage,
 } from '../utils/apiErrors';
-import axios from 'axios';
+import { flushAuthStorage, removeToken, storeToken } from '../utils/auth';
 import { createDebugger } from '../utils/debug';
+import api from './api';
 import { requestNativeSessionRefresh } from './nativeAuthSession';
 
 const debug = createDebugger('Auth');

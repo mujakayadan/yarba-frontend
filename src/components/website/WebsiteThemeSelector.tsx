@@ -1,6 +1,6 @@
-import React from 'react';
-import { Box, Card, CardActionArea, CardContent, CardMedia, Chip, Typography } from '@mui/material';
 import { CheckCircle } from '@mui/icons-material';
+import { Box, Card, CardActionArea, CardContent, CardMedia, Chip, Typography } from '@mui/material';
+import type React from 'react';
 import Grid from '../../mui/Grid';
 
 export interface WebsiteThemeOption {

@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
 import AppleIcon from '@mui/icons-material/Apple';
 import GoogleIcon from '@mui/icons-material/Google';
 import { Alert, Box, Button, CircularProgress, Stack } from '@mui/material';
-import { CredentialResponse, GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google';
+import { type CredentialResponse, GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google';
+import type React from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { env } from '../../config/env';
 import type { ProviderSignInResult } from '../../contexts/AuthContext';
 import { isNativeRuntime } from '../../platform/nativeRuntime';
@@ -11,8 +12,8 @@ import {
   GoogleAccountReauthError,
   signInWithGoogleIdToken,
 } from '../../services/googleOAuthAdapter';
-import { issueOAuthNonce } from '../../services/oauthService';
 import { buildLegalAcceptance } from '../../services/legalService';
+import { issueOAuthNonce } from '../../services/oauthService';
 import type { LegalAcceptanceRequest } from '../../types/models';
 import { ApiRequestError, extractApiErrorMessage } from '../../utils/apiErrors';
 import AccountRecoveryHelp from './AccountRecoveryHelp';

@@ -1,4 +1,4 @@
-import React from 'react';
+import { Language, Refresh } from '@mui/icons-material';
 import {
   Alert,
   Box,
@@ -12,12 +12,12 @@ import {
   Tabs,
   Typography,
 } from '@mui/material';
-import { Language, Refresh } from '@mui/icons-material';
+import type React from 'react';
 import Grid from '../../mui/Grid';
-import { PortfolioWebsiteResponse } from '../../types/models';
+import type { PortfolioWebsiteResponse } from '../../types/models';
+import { safeExternalHref } from '../../utils/openUrl';
 import WebsiteChatbotSettings from './WebsiteChatbotSettings';
 import WebsiteChatInsights from './WebsiteChatInsights';
-import { safeExternalHref } from '../../utils/openUrl';
 
 export type WebsiteManageSection = 'overview' | 'chatbot' | 'conversations';
 export type WebsiteConfirmAction = 'redeploy' | 'delete';

@@ -1,10 +1,10 @@
 import { useMutation } from '@tanstack/react-query';
+import { useToast } from '../contexts/ToastContext';
 import { profileKeys } from '../lib/queryKeys';
 import { queryClient } from '../providers/QueryProvider';
 import { updateSystemPreferences } from '../services/profileService';
-import { Profile } from '../types/models';
 import { type AppearanceMode, buildAppearanceFeaturesPatch } from '../theme/appearance';
-import { useToast } from '../contexts/ToastContext';
+import type { Profile } from '../types/models';
 
 export const useUpdateAppearanceMode = () => {
   const { showError } = useToast();

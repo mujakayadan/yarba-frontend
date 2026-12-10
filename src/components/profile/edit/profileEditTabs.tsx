@@ -1,18 +1,18 @@
-import type { ComponentType } from 'react';
 import {
-  AccountCircle as PersonalIcon,
-  AutoStories as StoryIcon,
-  Image as MediaIcon,
-  Settings as PreferencesIcon,
   Work as ApplicationsIcon,
+  Image as MediaIcon,
+  AccountCircle as PersonalIcon,
+  Settings as PreferencesIcon,
+  AutoStories as StoryIcon,
 } from '@mui/icons-material';
+import type { ComponentType } from 'react';
 import type { ProfileEditTabProps } from '../../../types/profileEdit';
 import type { IconTabBarItem } from '../../common/IconTabBar';
+import { ApplicationPreferencesEditTab } from './ApplicationPreferencesEditTab';
+import { LifeStoryEditTab } from './LifeStoryEditTab';
 import { PersonalInfoEditTab } from './PersonalInfoEditTab';
 import { PreferencesEditTab } from './PreferencesEditTab';
-import { LifeStoryEditTab } from './LifeStoryEditTab';
 import { ProfileMediaEditTab } from './ProfileMediaEditTab';
-import { ApplicationPreferencesEditTab } from './ApplicationPreferencesEditTab';
 
 export interface ProfileEditTabConfig extends IconTabBarItem {
   Tab: ComponentType<ProfileEditTabProps>;

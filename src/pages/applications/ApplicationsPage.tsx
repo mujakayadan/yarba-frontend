@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { Link as LinkIcon } from '@mui/icons-material';
 import {
   Alert,
   Box,
@@ -12,7 +12,7 @@ import {
   Pagination,
   Paper,
   Select,
-  SelectChangeEvent,
+  type SelectChangeEvent,
   Stack,
   Table,
   TableBody,
@@ -21,15 +21,16 @@ import {
   TableHead,
   TableRow,
 } from '@mui/material';
-import { Link as LinkIcon } from '@mui/icons-material';
-import { ViewPageHeader } from '../../components/common/ViewPageHeader';
-import { safeExternalHref } from '../../utils/openUrl';
-import { PageLoadingState } from '../../components/common/PageState';
-import { EmptyState } from '../../components/common/EmptyState';
+import type React from 'react';
+import { useMemo, useState } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
 import { MobileRecordCard, ResponsiveRecordList } from '../../components/common';
+import { EmptyState } from '../../components/common/EmptyState';
+import { PageLoadingState } from '../../components/common/PageState';
+import { ViewPageHeader } from '../../components/common/ViewPageHeader';
 import { useApplications } from '../../hooks/useApplications';
 import type { JobApplication } from '../../types/application';
-import { Link as RouterLink } from 'react-router-dom';
+import { safeExternalHref } from '../../utils/openUrl';
 
 const PAGE_SIZE = 20;
 

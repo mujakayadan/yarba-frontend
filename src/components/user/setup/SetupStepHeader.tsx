@@ -1,5 +1,5 @@
-import React from 'react';
 import { Box, Step, StepLabel, Stepper, Typography } from '@mui/material';
+import type React from 'react';
 
 const SETUP_STEPS = ['Your essentials', 'Build your portfolio'];
 

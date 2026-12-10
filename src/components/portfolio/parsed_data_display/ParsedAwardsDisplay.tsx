@@ -1,6 +1,6 @@
+import { Divider, List, ListItem, ListItemText, Paper, Typography } from '@mui/material';
 import React from 'react';
-import { Typography, Paper, List, ListItem, ListItemText, Divider } from '@mui/material';
-import { Award } from '../../../types/portfolio';
+import type { Award } from '../../../types/portfolio';
 
 interface ParsedAwardsDisplayProps {
   awards: Award[];

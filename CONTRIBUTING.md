@@ -3,9 +3,9 @@
 ## Setup
 
 ```bash
-npm install
+pnpm install
 cp .env.example .env.local
-npm run dev
+pnpm run dev
 ```
 
 Use a development Google client ID and never commit populated environment files.
@@ -13,14 +13,12 @@ Use a development Google client ID and never commit populated environment files.
 ## Quality checks
 
 ```bash
-npm run lint
-npm run format:check
-npm run build
-npm test
+pnpm run check
+pnpm run build
+pnpm test
 ```
 
-Pull requests should include focused tests for behavior changes and
-documentation updates for configuration or user-facing workflow changes.
+Pull requests should target `dev`, follow Conventional Commits, and include focused tests for behavior changes plus documentation updates for configuration or user-facing workflow changes.
 
 ## Community and security
 

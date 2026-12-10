@@ -1,35 +1,36 @@
-import Grid from '../../mui/Grid';
-import React, { useState, useCallback, useEffect } from 'react';
+import ErrorOutlinedIcon from '@mui/icons-material/ErrorOutlined';
+import Visibility from '@mui/icons-material/Visibility';
+import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import {
+  Alert,
   Box,
   Button,
+  CircularProgress,
   Divider,
+  IconButton,
+  InputAdornment,
   Link,
   Paper,
   TextField,
   Typography,
-  CircularProgress,
-  Alert,
-  InputAdornment,
-  IconButton,
 } from '@mui/material';
-import Visibility from '@mui/icons-material/Visibility';
-import VisibilityOff from '@mui/icons-material/VisibilityOff';
-import ErrorOutlinedIcon from '@mui/icons-material/ErrorOutlined';
-import { type ProviderSignInResult, useAuth } from '../../contexts/AuthContext';
-import { getAuthErrorMessage } from '../../utils/errorHandler';
-import { createDebugger } from '../../utils/debug';
+import type React from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { env, shouldUseProviderOAuth } from '../../config/env';
+import { ACCOUNT_RECOVERY_TEXT } from '../../content/accountRecovery';
+import { type ProviderSignInResult, useAuth } from '../../contexts/AuthContext';
+import Grid from '../../mui/Grid';
 import { isNativeRuntime } from '../../platform/nativeRuntime';
+import { buildLegalAcceptance } from '../../services/legalService';
+import { createDebugger } from '../../utils/debug';
+import { getAuthErrorMessage } from '../../utils/errorHandler';
 import { locationToPath, resolvePostAuthPath } from '../../utils/openUrl';
 import { NATIVE_PASSWORD_POLICY_MESSAGE, validateNativePassword } from '../../utils/passwordPolicy';
-import { ACCOUNT_RECOVERY_TEXT } from '../../content/accountRecovery';
-import NativeOAuthButtons from './NativeOAuthButtons';
-import AccountRecoveryHelp from './AccountRecoveryHelp';
 import LegalAgreementFields from '../legal/LegalAgreementFields';
-import { buildLegalAcceptance } from '../../services/legalService';
+import AccountRecoveryHelp from './AccountRecoveryHelp';
 import AuthDocumentPreview from './AuthDocumentPreview';
+import NativeOAuthButtons from './NativeOAuthButtons';
 
 const debug = createDebugger('AuthForm');
 

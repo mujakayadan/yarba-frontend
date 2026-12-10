@@ -1,5 +1,5 @@
-import React from 'react';
-import { Snackbar, Alert, AlertProps } from '@mui/material';
+import { Alert, type AlertProps, Snackbar } from '@mui/material';
+import type React from 'react';
 
 interface ToastProps {
   open: boolean;

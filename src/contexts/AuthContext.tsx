@@ -1,21 +1,27 @@
-import React, { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
+import type React from 'react';
+import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import { clearAuthenticatedUserCache } from '../lib/clearUserQueryCache';
+import { subscribeToAppResume } from '../platform/appLifecycle';
+import {
+  getOnlineStatus,
+  isCurrentlyOnline,
+  subscribeToOnlineStatus,
+} from '../platform/networkStatus';
 import api from '../services/api';
 import {
   loginWithEmail,
-  registerWithEmail,
   logout,
   refreshPasswordSession,
+  registerWithEmail,
 } from '../services/authService';
-import { createDebugger } from '../utils/debug';
-import {
+import { exchangeAppleIdToken, exchangeGoogleIdToken } from '../services/oauthService';
+import type {
   LegalAcceptanceRequest,
   PasswordAuthResponse,
   UpdateSetupProgressRequest,
   User,
   UserSetupProgressResponse,
 } from '../types/models';
-import { AUTH_UNAUTHORIZED_EVENT } from '../utils/authEvents';
-import { clearAuthenticatedUserCache } from '../lib/clearUserQueryCache';
 import {
   flushAuthStorage,
   getToken,
@@ -23,13 +29,8 @@ import {
   hydrateAuthToken,
   removeToken,
 } from '../utils/auth';
-import { exchangeAppleIdToken, exchangeGoogleIdToken } from '../services/oauthService';
-import { subscribeToAppResume } from '../platform/appLifecycle';
-import {
-  getOnlineStatus,
-  isCurrentlyOnline,
-  subscribeToOnlineStatus,
-} from '../platform/networkStatus';
+import { AUTH_UNAUTHORIZED_EVENT } from '../utils/authEvents';
+import { createDebugger } from '../utils/debug';
 
 const debug = createDebugger('AuthContext');
 

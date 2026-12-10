@@ -1,7 +1,6 @@
-import api from './api';
 import { env, isDev } from '../config/env';
-import { Resume, ResumeCreateRequest } from '../types/models';
-import { ResumesForSelectionResponse } from '../types/models';
+import type { Resume, ResumeCreateRequest, ResumesForSelectionResponse } from '../types/models';
+import api from './api';
 
 // Define the type for the job extraction response
 export interface JobExtractionDetails {

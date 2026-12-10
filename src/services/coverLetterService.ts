@@ -1,5 +1,5 @@
+import type { CoverLetter, CoverLetterCreateRequest } from '../types/models';
 import api from './api';
-import { CoverLetter, CoverLetterCreateRequest } from '../types/models';
 
 // Get all cover letters with pagination
 export const getCoverLetters = async (

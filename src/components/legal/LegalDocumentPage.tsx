@@ -1,5 +1,5 @@
-import React from 'react';
 import { Box, Container, Divider, Link, List, ListItem, Paper, Typography } from '@mui/material';
+import type React from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import {
   LEGAL_CONTACT_EMAIL,

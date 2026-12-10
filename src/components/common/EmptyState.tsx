@@ -1,5 +1,5 @@
-import React from 'react';
 import { Box, Paper, Typography } from '@mui/material';
+import type React from 'react';
 
 interface EmptyStateProps {
   title: string;

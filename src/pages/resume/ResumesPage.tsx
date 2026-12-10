@@ -1,68 +1,73 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { useMutation } from '@tanstack/react-query';
 import {
+  Add as AddIcon,
+  Delete as DeleteIcon,
+  Edit as EditIcon,
+  FileCopy as FileCopyIcon,
+  Link as LinkIcon,
+  MoreVert as MoreVertIcon,
+  PictureAsPdf as PdfIcon,
+  Search as SearchIcon,
+  Visibility as VisibilityIcon,
+} from '@mui/icons-material';
+import {
+  Alert,
   Box,
-  Typography,
   Button,
-  TextField,
-  InputAdornment,
-  Menu,
-  MenuItem,
+  ButtonGroup,
+  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
   DialogContentText,
   DialogTitle,
-  CircularProgress,
-  Pagination,
   Divider,
-  Paper,
-  Tooltip,
-  Alert,
-  Select,
   FormControl,
+  InputAdornment,
   InputLabel,
-  SelectChangeEvent,
+  ListItemIcon,
+  Menu,
+  MenuItem,
+  Pagination,
+  Paper,
+  Select,
+  type SelectChangeEvent,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
   TableRow,
-  ButtonGroup,
-  ListItemIcon,
+  TextField,
+  Tooltip,
+  Typography,
 } from '@mui/material';
-import {
-  Add as AddIcon,
-  Search as SearchIcon,
-  MoreVert as MoreVertIcon,
-  FileCopy as FileCopyIcon,
-  Delete as DeleteIcon,
-  PictureAsPdf as PdfIcon,
-  Edit as EditIcon,
-  Visibility as VisibilityIcon,
-  Link as LinkIcon,
-} from '@mui/icons-material';
+import { useMutation } from '@tanstack/react-query';
+import type React from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import {
+  MobileRecordCard,
+  MoreOptionsButton,
+  PdfPreviewDialog,
+  ResponsiveRecordList,
+} from '../../components/common';
+import { EmptyState } from '../../components/common/EmptyState';
+import { useCompactDialogProps } from '../../components/common/useCompactDialog';
+import { ViewPageHeader } from '../../components/common/ViewPageHeader';
+import { useToast } from '../../contexts/ToastContext';
+import { usePdfPreview } from '../../hooks/usePdfPreview';
+import { useUserPortfolio } from '../../hooks/usePortfolio';
+import { useResumes } from '../../hooks/useResumes';
+import { resumeKeys } from '../../lib/queryKeys';
+import { queryClient } from '../../providers/QueryProvider';
 import {
   deleteResume,
   downloadResumePdf,
   getResumePdf,
   updateResume,
 } from '../../services/resumeService';
-import { Portfolio } from '../../types/models';
-import { PdfPreviewDialog } from '../../components/common';
-import { useCompactDialogProps } from '../../components/common/useCompactDialog';
-import { useToast } from '../../contexts/ToastContext';
-import { usePdfPreview } from '../../hooks/usePdfPreview';
-import { useResumes } from '../../hooks/useResumes';
-import { useUserPortfolio } from '../../hooks/usePortfolio';
-import { resumeKeys } from '../../lib/queryKeys';
-import { queryClient } from '../../providers/QueryProvider';
+import type { Portfolio } from '../../types/models';
 import { exportPdfBlob, pdfExportActionLabel, resolvePdfBlob } from '../../utils/pdfDownload';
-import { ViewPageHeader } from '../../components/common/ViewPageHeader';
-import { EmptyState } from '../../components/common/EmptyState';
-import { MobileRecordCard, MoreOptionsButton, ResponsiveRecordList } from '../../components/common';
 
 // Set up the worker for PDF.js
 // Define the API Resume interface

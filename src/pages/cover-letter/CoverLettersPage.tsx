@@ -1,65 +1,70 @@
-import React, { useState, useMemo, useCallback } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import {
+  Add as AddIcon,
+  Delete as DeleteIcon,
+  Edit as EditIcon,
+  FileCopy as FileCopyIcon,
+  MoreVert as MoreVertIcon,
+  PictureAsPdf as PdfIcon,
+  Search as SearchIcon,
+  Visibility as VisibilityIcon,
+} from '@mui/icons-material';
 import {
   Box,
-  Typography,
   Button,
-  TextField,
-  InputAdornment,
-  Menu,
-  MenuItem,
+  ButtonGroup,
+  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
   DialogContentText,
   DialogTitle,
-  CircularProgress,
-  Pagination,
   Divider,
-  Paper,
-  Tooltip,
-  Select,
   FormControl,
+  InputAdornment,
   InputLabel,
-  SelectChangeEvent,
+  ListItemIcon,
+  Menu,
+  MenuItem,
+  Pagination,
+  Paper,
+  Select,
+  type SelectChangeEvent,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
   TableRow,
-  ButtonGroup,
-  ListItemIcon,
+  TextField,
+  Tooltip,
+  Typography,
 } from '@mui/material';
-import {
-  Add as AddIcon,
-  Search as SearchIcon,
-  MoreVert as MoreVertIcon,
-  FileCopy as FileCopyIcon,
-  Delete as DeleteIcon,
-  PictureAsPdf as PdfIcon,
-  Edit as EditIcon,
-  Visibility as VisibilityIcon,
-} from '@mui/icons-material';
+import { useMutation } from '@tanstack/react-query';
+import type React from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import {
+  MobileRecordCard,
+  MoreOptionsButton,
+  PdfPreviewDialog,
+  ResponsiveRecordList,
+} from '../../components/common';
+import { EmptyState } from '../../components/common/EmptyState';
+import { useCompactDialogProps } from '../../components/common/useCompactDialog';
+import { ViewPageHeader } from '../../components/common/ViewPageHeader';
+import { useToast } from '../../contexts/ToastContext';
+import { useCoverLetters } from '../../hooks/useCoverLetters';
+import { usePdfPreview } from '../../hooks/usePdfPreview';
+import { useResumesForSelection } from '../../hooks/useResumes';
+import { coverLetterKeys } from '../../lib/queryKeys';
+import { queryClient } from '../../providers/QueryProvider';
 import {
   deleteCoverLetter,
   downloadCoverLetterPdf,
   generateCoverLetterPdf,
 } from '../../services/coverLetterService';
-import { CoverLetter } from '../../types/models';
-import { PdfPreviewDialog } from '../../components/common';
-import { useCompactDialogProps } from '../../components/common/useCompactDialog';
-import { useToast } from '../../contexts/ToastContext';
-import { usePdfPreview } from '../../hooks/usePdfPreview';
-import { useResumesForSelection } from '../../hooks/useResumes';
-import { useCoverLetters } from '../../hooks/useCoverLetters';
-import { coverLetterKeys } from '../../lib/queryKeys';
-import { queryClient } from '../../providers/QueryProvider';
+import type { CoverLetter } from '../../types/models';
 import { exportPdfBlob, pdfExportActionLabel, resolvePdfBlob } from '../../utils/pdfDownload';
-import { ViewPageHeader } from '../../components/common/ViewPageHeader';
-import { EmptyState } from '../../components/common/EmptyState';
-import { MobileRecordCard, MoreOptionsButton, ResponsiveRecordList } from '../../components/common';
 
 // Define page size options
 const PAGE_SIZE_OPTIONS = [10, 25, 50];

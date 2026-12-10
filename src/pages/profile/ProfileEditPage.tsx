@@ -1,45 +1,49 @@
-import React, { useState, useEffect, Suspense } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Close as CloseIcon } from '@mui/icons-material';
 import {
+  Alert,
   Box,
   Button,
-  Paper,
   CircularProgress,
-  Alert,
-  SelectChangeEvent,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
   IconButton,
+  Paper,
+  type SelectChangeEvent,
   Typography,
 } from '@mui/material';
-import { Close as CloseIcon } from '@mui/icons-material';
-import { pickProfileImage } from '../../platform/nativeFilePicker';
-import { isNativeRuntime } from '../../platform/nativeRuntime';
-import { extractApiErrorMessage } from '../../utils/apiErrors';
-import { validateImageFile } from '../../utils/uploadFiles';
-import { Profile } from '../../types/models';
-import { useAuth } from '../../contexts/AuthContext';
-import { useDeferredTabs } from '../../hooks/useDeferredTabs';
-import { useUserProfile } from '../../hooks/useUserProfile';
-import { useProfileMutations } from '../../hooks/useProfileMutations';
-import { TabPanelFallback, TAB_PANEL_MIN_HEIGHT } from '../../components/common/DeferredTabPanel';
+import type React from 'react';
+import { Suspense, useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { TAB_PANEL_MIN_HEIGHT, TabPanelFallback } from '../../components/common/DeferredTabPanel';
 import { EditPageActionBar } from '../../components/common/EditPageActionBar';
 import { IconTabBar } from '../../components/common/IconTabBar';
-import { PageLoadingState, PageErrorState } from '../../components/common/PageState';
-import { useToast } from '../../contexts/ToastContext';
+import { PageErrorState, PageLoadingState } from '../../components/common/PageState';
 import { PROFILE_EDIT_TABS } from '../../components/profile/edit/profileEditTabs';
-import type { ProfileEditTabProps, ProfilePreferencesForm } from '../../types/profileEdit';
+import { useAuth } from '../../contexts/AuthContext';
+import { useToast } from '../../contexts/ToastContext';
+import { useDeferredTabs } from '../../hooks/useDeferredTabs';
+import { useProfileMutations } from '../../hooks/useProfileMutations';
+import { useUserProfile } from '../../hooks/useUserProfile';
+import { pickProfileImage } from '../../platform/nativeFilePicker';
+import { isNativeRuntime } from '../../platform/nativeRuntime';
+import { buildAppearanceFeaturesPatch } from '../../theme/appearance';
+import type { Profile } from '../../types/models';
+import type {
+  ProfileEditTabProps,
+  ProfilePersonalInfoForm,
+  ProfilePreferencesForm,
+} from '../../types/profileEdit';
+import { extractApiErrorMessage } from '../../utils/apiErrors';
+import { createDebugger } from '../../utils/debug';
 import {
   emptyPersonalInfo,
   seedPersonalInfoFromProfile,
   seedPreferencesFromProfile,
 } from '../../utils/profileFormSeed';
-import { buildAppearanceFeaturesPatch } from '../../theme/appearance';
 import { parseTabIndex, tabSearchParam } from '../../utils/tabUrl';
-import { createDebugger } from '../../utils/debug';
-import type { ProfilePersonalInfoForm } from '../../types/profileEdit';
+import { validateImageFile } from '../../utils/uploadFiles';
 
 const debug = createDebugger('ProfileEditPage');
 

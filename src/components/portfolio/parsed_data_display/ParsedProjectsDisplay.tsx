@@ -1,15 +1,15 @@
-import React from 'react';
 import {
-  Typography,
   Box,
-  Paper,
+  Divider,
   List,
   ListItem,
   ListItemText,
-  Divider,
   Link as MuiLink,
+  Paper,
+  Typography,
 } from '@mui/material';
-import { Project } from '../../../types/portfolio';
+import React from 'react';
+import type { Project } from '../../../types/portfolio';
 import { safeExternalHref } from '../../../utils/openUrl';
 
 interface ParsedProjectsDisplayProps {

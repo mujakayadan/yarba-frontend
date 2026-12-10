@@ -1,8 +1,8 @@
 import { AxiosError } from 'axios';
 import { describe, expect, it } from 'vitest';
 import {
-  AUTH_ERROR_MESSAGES,
   ApiRequestError,
+  AUTH_ERROR_MESSAGES,
   extractApiErrorMessage,
   normalizeAuthRequestError,
 } from './apiErrors';

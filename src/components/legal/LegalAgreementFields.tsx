@@ -1,5 +1,5 @@
-import React from 'react';
 import { Checkbox, FormControl, FormControlLabel, FormHelperText, Link } from '@mui/material';
+import type React from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { LEGAL_VERSION } from '../../content/legalDocuments';
 

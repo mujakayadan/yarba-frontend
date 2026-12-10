@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useAuth } from '../contexts/AuthContext';
-import { coverLetterKeys, type CoverLetterListParams } from '../lib/queryKeys';
+import { type CoverLetterListParams, coverLetterKeys } from '../lib/queryKeys';
 import { getCoverLetters } from '../services/coverLetterService';
 
 export const useCoverLetters = (params: CoverLetterListParams = {}) => {

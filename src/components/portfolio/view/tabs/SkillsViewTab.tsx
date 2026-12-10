@@ -1,5 +1,5 @@
-import React from 'react';
-import { Box, Typography, Chip } from '@mui/material';
+import { Box, Chip, Typography } from '@mui/material';
+import type React from 'react';
 import type { PortfolioViewTabProps } from '../../../../types/portfolioView';
 
 export const SkillsViewTab: React.FC<PortfolioViewTabProps> = ({ portfolio }) => (
@@ -11,7 +11,11 @@ export const SkillsViewTab: React.FC<PortfolioViewTabProps> = ({ portfolio }) =>
           const colorIndex = index % 5;
           const colors = ['primary', 'secondary', 'success', 'info', 'warning'];
           const color = colors[colorIndex] as
-            'primary' | 'secondary' | 'success' | 'info' | 'warning';
+            | 'primary'
+            | 'secondary'
+            | 'success'
+            | 'info'
+            | 'warning';
 
           // Get skills directly from the skills property since that's what the API returns
           const skillsArray: string[] = skillCategory.skills || [];

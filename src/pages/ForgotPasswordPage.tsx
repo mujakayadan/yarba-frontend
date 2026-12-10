@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import MailOutlinedIcon from '@mui/icons-material/MailOutlined';
 import {
   Alert,
   Box,
@@ -10,12 +10,13 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import MailOutlinedIcon from '@mui/icons-material/MailOutlined';
+import type React from 'react';
+import { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
-import Grid from '../mui/Grid';
-import BrandedAuthAppBar from '../components/layout/BrandedAuthAppBar';
 import AccountRecoveryHelp from '../components/auth/AccountRecoveryHelp';
+import BrandedAuthAppBar from '../components/layout/BrandedAuthAppBar';
 import { ACCOUNT_RECOVERY_TEXT } from '../content/accountRecovery';
+import Grid from '../mui/Grid';
 import { forgotPassword } from '../services/authService';
 import { extractApiErrorMessage } from '../utils/apiErrors';
 

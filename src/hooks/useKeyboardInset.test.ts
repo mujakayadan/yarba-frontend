@@ -1,5 +1,5 @@
-import { createElement } from 'react';
 import { act, fireEvent, render } from '@testing-library/react';
+import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { KEYBOARD_INSET_VAR, useKeyboardInset } from './useKeyboardInset';
 

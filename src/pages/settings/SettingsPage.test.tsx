@@ -12,7 +12,9 @@ vi.mock('../profile/ProfileEditPage', () => ({
   }) => (
     <div>
       Profile settings section {sectionIndex}
-      <button onClick={() => onDirtyChange?.(true)}>Change a setting</button>
+      <button type="button" onClick={() => onDirtyChange?.(true)}>
+        Change a setting
+      </button>
     </div>
   ),
 }));

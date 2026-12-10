@@ -1,6 +1,6 @@
-import React from 'react';
-import { Box, Paper, Typography, Alert, Button, CircularProgress } from '@mui/material';
 import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
+import { Alert, Box, Button, CircularProgress, Paper, Typography } from '@mui/material';
+import type React from 'react';
 
 interface PageLoadingStateProps {
   label?: string;

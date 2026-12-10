@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useAuth } from '../contexts/AuthContext';
-import { resumeKeys, type ResumeListParams } from '../lib/queryKeys';
+import { type ResumeListParams, resumeKeys } from '../lib/queryKeys';
 import { getResumes, getResumesForSelection } from '../services/resumeService';
 
 export const useResumes = (params: ResumeListParams = {}) => {

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useDeferredTabs } from './useDeferredTabs';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Portfolio } from '../types/models';
-import {
+import { PORTFOLIO_VIEW_TAB_ITEMS } from '../components/portfolio/view/portfolioViewTabs';
+import { useToast } from '../contexts/ToastContext';
+import type { Portfolio } from '../types/models';
+import type {
   AwardFormItem,
   CareerSummaryFormState,
   CertificationFormItem,
@@ -12,14 +13,13 @@ import {
   SkillCategoryForm,
   WorkExperienceFormItem,
 } from '../types/portfolioEdit';
+import { sortByDateDesc } from '../utils/dateSort';
 import { extractApiErrorMessage, mapPortfolioToEditForm } from '../utils/portfolioEditMappers';
 import { parsePortfolioTabIndex, portfolioTabSearchParam } from '../utils/portfolioTabUrl';
-import { useToast } from '../contexts/ToastContext';
+import { hasWorkExperienceDateErrors } from '../utils/workExperienceDates';
+import { useDeferredTabs } from './useDeferredTabs';
 import { useUserPortfolio } from './usePortfolio';
 import { usePortfolioMutations } from './usePortfolioMutations';
-import { PORTFOLIO_VIEW_TAB_ITEMS } from '../components/portfolio/view/portfolioViewTabs';
-import { sortByDateDesc } from '../utils/dateSort';
-import { hasWorkExperienceDateErrors } from '../utils/workExperienceDates';
 
 export const usePortfolioEditForm = () => {
   const navigate = useNavigate();

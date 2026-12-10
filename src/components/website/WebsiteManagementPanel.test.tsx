@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import WebsiteManagementPanel from './WebsiteManagementPanel';
 import type { PortfolioWebsiteResponse } from '../../types/models';
+import WebsiteManagementPanel from './WebsiteManagementPanel';
 
 const suspendedWebsite: PortfolioWebsiteResponse = {
   website_url: 'https://example.yarba.app',

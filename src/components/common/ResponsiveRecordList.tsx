@@ -1,5 +1,5 @@
-import React from 'react';
 import { Box, Stack } from '@mui/material';
+import type React from 'react';
 
 interface ResponsiveRecordListProps {
   table: React.ReactNode;

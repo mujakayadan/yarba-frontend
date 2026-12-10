@@ -1,5 +1,5 @@
-import React from 'react';
 import { Box, CircularProgress } from '@mui/material';
+import type React from 'react';
 
 export const TAB_PANEL_MIN_HEIGHT = 120;
 

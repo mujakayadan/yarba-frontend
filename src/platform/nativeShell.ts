@@ -1,4 +1,4 @@
-import { SystemBarType, SystemBars, SystemBarsStyle } from '@capacitor/core';
+import { SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { isNativeRuntime } from './nativeRuntime';
 

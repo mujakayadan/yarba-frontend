@@ -1,38 +1,39 @@
-import Grid from '../../mui/Grid';
-import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
 import {
-  Box,
-  Button,
-  Container,
-  Paper,
-  TextField,
-  Typography,
-  Divider,
-  Stack,
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
-  IconButton,
-  Chip,
-} from '@mui/material';
-import {
-  Visibility as VisibilityIcon,
-  ExpandMore as ExpandMoreIcon,
   Add as AddIcon,
   Delete as DeleteIcon,
+  ExpandMore as ExpandMoreIcon,
   KeyboardArrowDown as KeyboardArrowDownIcon,
   KeyboardArrowUp as KeyboardArrowUpIcon,
+  Visibility as VisibilityIcon,
 } from '@mui/icons-material';
-import { getResumeById, updateResume } from '../../services/resumeService';
-import { Resume } from '../../types/models';
-import { useToast } from '../../contexts/ToastContext';
-import { ViewPageHeader } from '../../components/common/ViewPageHeader';
+import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
+  Box,
+  Button,
+  Chip,
+  Container,
+  Divider,
+  IconButton,
+  Paper,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material';
+import type React from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { EditPageActionBar } from '../../components/common/EditPageActionBar';
-import { PageLoadingState, PageErrorState } from '../../components/common/PageState';
-import { generateResumeTitle } from '../../utils/resumeTitle';
+import { PageErrorState, PageLoadingState } from '../../components/common/PageState';
+import { ViewPageHeader } from '../../components/common/ViewPageHeader';
+import { useToast } from '../../contexts/ToastContext';
 import { resumeKeys } from '../../lib/queryKeys';
+import Grid from '../../mui/Grid';
 import { queryClient } from '../../providers/QueryProvider';
+import { getResumeById, updateResume } from '../../services/resumeService';
+import type { Resume } from '../../types/models';
+import { generateResumeTitle } from '../../utils/resumeTitle';
 
 // Helpers placed outside the component to avoid initialization order issues
 const getEmptyResumeContentSkeleton = () => ({

@@ -1,6 +1,6 @@
 import { App } from '@capacitor/app';
-import { isNativeRuntime } from './nativeRuntime';
 import { classifyUrl, toInAppPath } from '../utils/openUrl';
+import { isNativeRuntime } from './nativeRuntime';
 
 export const pathFromAppUrl = (url: string): string | null => {
   const classified = classifyUrl(url);

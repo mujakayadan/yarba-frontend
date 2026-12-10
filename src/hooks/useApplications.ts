@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useAuth } from '../contexts/AuthContext';
-import { applicationKeys, type ApplicationListParams } from '../lib/queryKeys';
+import { type ApplicationListParams, applicationKeys } from '../lib/queryKeys';
 import { listApplications } from '../services/applicationService';
 
 export const useApplications = (params: ApplicationListParams = {}) => {

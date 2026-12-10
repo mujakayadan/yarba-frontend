@@ -1,6 +1,6 @@
+import { Box, Divider, List, ListItem, ListItemText, Paper, Typography } from '@mui/material';
 import React from 'react';
-import { Typography, Box, Paper, List, ListItem, ListItemText, Divider } from '@mui/material';
-import { CustomSection } from '../../../types/portfolio';
+import type { CustomSection } from '../../../types/portfolio';
 
 interface ParsedCustomSectionsDisplayProps {
   customSections?: {

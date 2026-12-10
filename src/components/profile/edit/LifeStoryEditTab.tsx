@@ -1,5 +1,5 @@
-import React from 'react';
 import { TextField } from '@mui/material';
+import type React from 'react';
 import type { ProfileEditTabProps } from '../../../types/profileEdit';
 import { EditSectionHeader } from './EditSectionHeader';
 
