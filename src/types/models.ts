@@ -185,6 +185,8 @@ export interface Portfolio {
   updated_at: string;
 }
 
+export type ResumeMatchAnalysis = Schemas['MatchAnalysis'];
+
 // Resume Interface
 export interface Resume {
   id: string;
@@ -208,6 +210,7 @@ export interface Resume {
     publications?: unknown;
     certifications?: unknown;
   };
+  match_analysis?: ResumeMatchAnalysis | null;
   latex_content?: string; // The generated LaTeX source code
   pdf_path?: string; // Path to the generated PDF file
   version: number; // Version number for tracking revisions
@@ -325,6 +328,7 @@ export interface ApiErrorResponse {
 export interface ResumeCreateRequest {
   job_description: string;
   job_description_url?: string; // Optional URL for the job description
+  template_id?: string;
 }
 
 export interface CoverLetterCreateRequest {

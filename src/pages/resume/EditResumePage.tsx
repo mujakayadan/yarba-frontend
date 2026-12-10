@@ -1,10 +1,21 @@
 import {
   KeyboardArrowDown as KeyboardArrowDownIcon,
   KeyboardArrowUp as KeyboardArrowUpIcon,
+  PictureAsPdf as PdfIcon,
   Visibility as VisibilityIcon,
 } from '@mui/icons-material';
-import { Box, Button, Container, Divider, Paper, TextField, Typography } from '@mui/material';
+import {
+  Box,
+  Button,
+  Container,
+  Divider,
+  Paper,
+  TextField,
+  Typography,
+  useMediaQuery,
+} from '@mui/material';
 import Grid from '@mui/material/Grid';
+import { useTheme } from '@mui/material/styles';
 import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -14,20 +25,32 @@ import {
   normalizeResumeContent,
 } from '../../components/career/careerSections';
 import { EditPageActionBar } from '../../components/common/EditPageActionBar';
+import { InlinePdfViewer } from '../../components/common/InlinePdfViewer';
 import { PageErrorState, PageLoadingState } from '../../components/common/PageState';
 import { ViewPageHeader } from '../../components/common/ViewPageHeader';
 import { useToast } from '../../contexts/ToastContext';
+import { useInlinePdfPreview } from '../../hooks/useInlinePdfPreview';
 import { resumeKeys } from '../../lib/queryKeys';
 import { queryClient } from '../../providers/QueryProvider';
-import { getResumeById, updateResume } from '../../services/resumeService';
+import {
+  downloadResumePdf,
+  getResumeById,
+  getResumePdf,
+  updateResume,
+} from '../../services/resumeService';
 import type { Resume } from '../../types/models';
 import { extractApiErrorMessage } from '../../utils/apiErrors';
+import { resolvePdfBlob } from '../../utils/pdfDownload';
 import { generateResumeTitle } from '../../utils/resumeTitle';
 
 const EditResumePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { showSuccess, showError } = useToast();
+  const theme = useTheme();
+  const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
+  const inlinePdf = useInlinePdfPreview();
+  const [livePreviewOpen, setLivePreviewOpen] = useState(false);
 
   const [initialResume, setInitialResume] = useState<Resume | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -85,24 +108,48 @@ const EditResumePage: React.FC = () => {
     );
   }, [companyName, content, initialResume, jobDescription, jobDescriptionUrl, jobTitle, title]);
 
+  const buildPayload = (): Partial<Resume> => ({
+    title,
+    job_title: jobTitle,
+    company_name: companyName,
+    job_description: jobDescription,
+    job_description_url: jobDescriptionUrl || undefined,
+    content: (content ?? normalizeResumeContent({})) as Resume['content'],
+  });
+
+  const persistInPlace = async () => {
+    if (!id) return;
+    const updated = await updateResume(id, buildPayload());
+    setInitialResume(updated);
+    setContent(normalizeResumeContent(updated.content));
+    queryClient.setQueryData(resumeKeys.detail(id), updated);
+    await queryClient.invalidateQueries({ queryKey: resumeKeys.all });
+  };
+
+  const handleRefreshPdf = async () => {
+    if (!id) return;
+    await inlinePdf.loadPdf(async () => {
+      if (hasChanges) {
+        await persistInPlace();
+      }
+      return resolvePdfBlob(await getResumePdf(id), () => downloadResumePdf(id));
+    });
+  };
+
+  const handleToggleLivePreview = () => {
+    const nextOpen = !livePreviewOpen;
+    setLivePreviewOpen(nextOpen);
+    if (nextOpen && !inlinePdf.pdfUrl && !inlinePdf.loading) {
+      void handleRefreshPdf();
+    }
+  };
+
   const handleSave = async () => {
     if (!id) return;
     setSaving(true);
     setError(null);
     try {
-      const payload: Partial<Resume> = {
-        title,
-        job_title: jobTitle,
-        company_name: companyName,
-        job_description: jobDescription,
-        job_description_url: jobDescriptionUrl || undefined,
-        content: (content ?? normalizeResumeContent({})) as Resume['content'],
-      };
-      const updated = await updateResume(id, payload);
-      setInitialResume(updated);
-      setContent(normalizeResumeContent(updated.content));
-      queryClient.setQueryData(resumeKeys.detail(id), updated);
-      await queryClient.invalidateQueries({ queryKey: resumeKeys.all });
+      await persistInPlace();
       showSuccess('Resume updated successfully');
       navigate(`/resumes/${id}`);
     } catch (e: unknown) {
@@ -133,105 +180,146 @@ const EditResumePage: React.FC = () => {
     );
   }
 
+  const showSplitPane = isDesktop && livePreviewOpen;
+
   return (
-    <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, px: { xs: 2.5, sm: 3 } }}>
-      <Paper elevation={3} sx={{ p: { xs: 2, sm: 3 } }}>
-        <ViewPageHeader title="Edit Resume" />
+    <Container
+      maxWidth={showSplitPane ? 'xl' : 'md'}
+      sx={{ mt: { xs: 2, sm: 4 }, mb: 4, px: { xs: 2.5, sm: 3 } }}
+    >
+      <Grid container spacing={3} sx={{ alignItems: 'flex-start' }}>
+        <Grid size={{ xs: 12, md: showSplitPane ? 6 : 12 }}>
+          <Paper elevation={3} sx={{ p: { xs: 2, sm: 3 } }}>
+            <ViewPageHeader title="Edit Resume" />
 
-        <EditPageActionBar
-          backLabel="Back to Resumes"
-          onBack={handleBack}
-          onSave={handleSave}
-          saving={saving}
-          saveDisabled={!hasChanges}
-          secondaryActions={
-            <Button variant="outlined" startIcon={<VisibilityIcon />} onClick={handleView}>
-              View
-            </Button>
-          }
-        />
+            <EditPageActionBar
+              backLabel="Back to Resumes"
+              onBack={handleBack}
+              onSave={handleSave}
+              saving={saving}
+              saveDisabled={!hasChanges}
+              secondaryActions={
+                <>
+                  {isDesktop && (
+                    <Button
+                      variant={livePreviewOpen ? 'contained' : 'outlined'}
+                      startIcon={<PdfIcon />}
+                      onClick={handleToggleLivePreview}
+                      aria-pressed={livePreviewOpen}
+                    >
+                      Live Preview
+                    </Button>
+                  )}
+                  <Button variant="outlined" startIcon={<VisibilityIcon />} onClick={handleView}>
+                    View
+                  </Button>
+                </>
+              }
+            />
 
-        <Divider sx={{ mb: 2 }} />
+            <Divider sx={{ mb: 2 }} />
 
-        <Grid container spacing={2}>
-          <Grid size={{ xs: 12, sm: 6 }}>
-            <TextField
-              label="Company Name"
-              fullWidth
-              value={companyName}
-              onChange={(e) => setCompanyName(e.target.value)}
-            />
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6 }}>
-            <TextField
-              label="Job Title"
-              fullWidth
-              value={jobTitle}
-              onChange={(e) => setJobTitle(e.target.value)}
-            />
-          </Grid>
-          <Grid size={12}>
-            <TextField
-              label="Resume Name"
-              fullWidth
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              helperText="Used in the page heading and PDF filename."
-            />
-            <Box sx={{ mt: 1 }}>
-              <Button
-                variant="text"
-                size="small"
-                onClick={() => setTitle(syncedResumeName)}
-                disabled={title === syncedResumeName}
-              >
-                Sync from company & job
-              </Button>
-            </Box>
-          </Grid>
-          <Grid size={12}>
-            <TextField
-              label="Job Description URL"
-              fullWidth
-              value={jobDescriptionUrl}
-              onChange={(e) => setJobDescriptionUrl(e.target.value)}
-              placeholder="https://example.com/job-posting"
-            />
-          </Grid>
-          <Grid size={12}>
-            <Typography variant="subtitle2" sx={{ color: 'text.secondary', mb: 0.5 }}>
-              Job Description
-            </Typography>
-            <Box
-              sx={{
-                maxHeight: jobDescriptionExpanded ? 'none' : '120px',
-                overflow: jobDescriptionExpanded ? 'visible' : 'hidden',
-              }}
-            >
-              <TextField
-                fullWidth
-                multiline
-                minRows={3}
-                value={jobDescription}
-                onChange={(e) => setJobDescription(e.target.value)}
-                placeholder="Paste or edit the job description here"
-              />
-            </Box>
-            <Button
-              size="small"
-              sx={{ mt: 0.5 }}
-              onClick={() => setJobDescriptionExpanded((prev) => !prev)}
-              endIcon={jobDescriptionExpanded ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
-            >
-              {jobDescriptionExpanded ? 'Show less' : 'View full description'}
-            </Button>
-          </Grid>
+            <Grid container spacing={2}>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  label="Company Name"
+                  fullWidth
+                  value={companyName}
+                  onChange={(e) => setCompanyName(e.target.value)}
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  label="Job Title"
+                  fullWidth
+                  value={jobTitle}
+                  onChange={(e) => setJobTitle(e.target.value)}
+                />
+              </Grid>
+              <Grid size={12}>
+                <TextField
+                  label="Resume Name"
+                  fullWidth
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  helperText="Used in the page heading and PDF filename."
+                />
+                <Box sx={{ mt: 1 }}>
+                  <Button
+                    variant="text"
+                    size="small"
+                    onClick={() => setTitle(syncedResumeName)}
+                    disabled={title === syncedResumeName}
+                  >
+                    Sync from company & job
+                  </Button>
+                </Box>
+              </Grid>
+              <Grid size={12}>
+                <TextField
+                  label="Job Description URL"
+                  fullWidth
+                  value={jobDescriptionUrl}
+                  onChange={(e) => setJobDescriptionUrl(e.target.value)}
+                  placeholder="https://example.com/job-posting"
+                />
+              </Grid>
+              <Grid size={12}>
+                <Typography variant="subtitle2" sx={{ color: 'text.secondary', mb: 0.5 }}>
+                  Job Description
+                </Typography>
+                <Box
+                  sx={{
+                    maxHeight: jobDescriptionExpanded ? 'none' : '120px',
+                    overflow: jobDescriptionExpanded ? 'visible' : 'hidden',
+                  }}
+                >
+                  <TextField
+                    fullWidth
+                    multiline
+                    minRows={3}
+                    value={jobDescription}
+                    onChange={(e) => setJobDescription(e.target.value)}
+                    placeholder="Paste or edit the job description here"
+                  />
+                </Box>
+                <Button
+                  size="small"
+                  sx={{ mt: 0.5 }}
+                  onClick={() => setJobDescriptionExpanded((prev) => !prev)}
+                  endIcon={
+                    jobDescriptionExpanded ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />
+                  }
+                >
+                  {jobDescriptionExpanded ? 'Show less' : 'View full description'}
+                </Button>
+              </Grid>
+            </Grid>
+
+            <Divider sx={{ my: 2 }} />
+
+            {content && <CareerSectionsEditor content={content} onChange={setContent} />}
+          </Paper>
         </Grid>
 
-        <Divider sx={{ my: 2 }} />
-
-        {content && <CareerSectionsEditor content={content} onChange={setContent} />}
-      </Paper>
+        {showSplitPane && (
+          <Grid size={{ xs: 12, md: 6 }}>
+            <InlinePdfViewer
+              title="Resume PDF Preview"
+              pdfUrl={inlinePdf.pdfUrl}
+              loading={inlinePdf.loading}
+              error={inlinePdf.error}
+              pageNumber={inlinePdf.pageNumber}
+              numPages={inlinePdf.numPages}
+              onRefresh={() => void handleRefreshPdf()}
+              onDocumentLoadSuccess={inlinePdf.onDocumentLoadSuccess}
+              onPrevious={inlinePdf.previousPage}
+              onNext={inlinePdf.nextPage}
+              hasUnsavedChanges={hasChanges}
+            />
+          </Grid>
+        )}
+      </Grid>
     </Container>
   );
 };

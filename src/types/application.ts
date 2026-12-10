@@ -29,26 +29,31 @@ export interface ApplicationPreferences {
   demographic_consent: DemographicConsent;
 }
 
-export interface JobApplication {
-  id: string;
-  job_url: string | null;
-  company_name: string | null;
-  job_title: string | null;
-  platform: string | null;
-  resume_id: string | null;
-  cover_letter_id: string | null;
-  status: string;
-  submitted_at: string | null;
-  error_message: string | null;
-  metadata: Record<string, unknown>;
-  created_at: string;
-  updated_at: string;
-}
+export const MANUAL_APPLICATION_STATUSES = [
+  'saved',
+  'applied',
+  'interviewing',
+  'offer',
+  'rejected',
+  'withdrawn',
+] as const;
 
-export interface PaginatedJobApplications {
-  items: JobApplication[];
-  total: number;
-}
+export const AUTOMATION_APPLICATION_STATUSES = [
+  'draft',
+  'preview_ready',
+  'submitted',
+  'failed',
+  'skipped',
+] as const;
+
+export type ManualApplicationStatus = (typeof MANUAL_APPLICATION_STATUSES)[number];
+export type AutomationApplicationStatus = (typeof AUTOMATION_APPLICATION_STATUSES)[number];
+export type ApplicationStatus = Schemas['JobApplicationResponse']['status'];
+
+export type JobApplication = Schemas['JobApplicationResponse'];
+export type ApplicationCreateRequest = Schemas['JobApplicationCreate'];
+export type ApplicationUpdateRequest = Schemas['JobApplicationUpdate'];
+export type PaginatedJobApplications = Schemas['PaginatedJobApplicationResponse'];
 
 export type AgentTokenScope =
   | 'jobs:extract'

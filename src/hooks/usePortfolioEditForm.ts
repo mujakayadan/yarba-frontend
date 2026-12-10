@@ -28,7 +28,16 @@ export const usePortfolioEditForm = () => {
   const [searchParams] = useSearchParams();
   const { showSuccess, showError } = useToast();
   const initialTab = parseTabIndex(searchParams.get('tab'), PORTFOLIO_VIEW_TAB_ITEMS.length - 1);
-  const { tabValue, renderedTab, isTabPending, handleTabChange } = useDeferredTabs(initialTab);
+  const { tabValue, renderedTab, isTabPending, handleTabChange, setTabValue, setRenderedTab } =
+    useDeferredTabs(initialTab);
+  const tabParam = searchParams.get('tab');
+
+  useEffect(() => {
+    if (tabParam === null) return;
+    const nextTab = parseTabIndex(tabParam, PORTFOLIO_VIEW_TAB_ITEMS.length - 1);
+    setTabValue(nextTab);
+    setRenderedTab(nextTab);
+  }, [tabParam, setTabValue, setRenderedTab]);
   const { data: portfolio, isLoading, isError, error: queryError } = useUserPortfolio();
   const portfolioId = portfolio?._id;
   const mutations = usePortfolioMutations(portfolioId);

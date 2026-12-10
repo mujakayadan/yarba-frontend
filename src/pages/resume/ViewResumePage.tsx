@@ -1,11 +1,14 @@
 import {
   ArrowBack as ArrowBackIcon,
   AutoFixHigh as AutoFixHighIcon,
+  MailOutlined as CoverLetterIcon,
   Delete as DeleteIcon,
+  ContentCopy as DuplicateIcon,
   Edit as EditIcon,
   KeyboardArrowDown as KeyboardArrowDownIcon,
   KeyboardArrowUp as KeyboardArrowUpIcon,
   PictureAsPdf as PdfIcon,
+  TrackChanges as TrackIcon,
   Visibility as VisibilityIcon,
 } from '@mui/icons-material';
 import {
@@ -30,12 +33,14 @@ import type React from 'react';
 import { useEffect, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { useNavigate, useParams } from 'react-router-dom';
+import { TrackApplicationDialog } from '../../components/applications/TrackApplicationDialog';
 import {
   type CareerSectionItem,
   CareerSectionsView,
 } from '../../components/career/CareerSectionsView';
 import { PdfPreviewDialog } from '../../components/common';
 import { useCompactDialogProps } from '../../components/common/useCompactDialog';
+import { AtsMatchCard } from '../../components/resume/AtsMatchCard';
 import { SUPPORT_EMAIL } from '../../constants/contact';
 import { useToast } from '../../contexts/ToastContext';
 import { usePdfPreview } from '../../hooks/usePdfPreview';
@@ -44,6 +49,7 @@ import { queryClient } from '../../providers/QueryProvider';
 import {
   deleteResume,
   downloadResumePdf,
+  duplicateResume,
   getResumeById,
   getResumePdf,
   regenerateResumeContent,
@@ -60,11 +66,13 @@ const debug = createDebugger('ViewResumePage');
 const ViewResumePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { showSuccess } = useToast();
+  const { showSuccess, showError } = useToast();
   const [resume, setResume] = useState<Resume | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [generatingPdf, setGeneratingPdf] = useState(false);
+  const [duplicating, setDuplicating] = useState(false);
+  const [trackDialogOpen, setTrackDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deletingResume, setDeletingResume] = useState(false);
   const [jobDescriptionExpanded, setJobDescriptionExpanded] = useState(false);
@@ -96,6 +104,37 @@ const ViewResumePage: React.FC = () => {
 
   const handleEdit = () => id && navigate(`/resumes/${id}/edit`);
   const handleBack = () => navigate('/resumes');
+  const handleCreateCoverLetter = () => {
+    if (id) {
+      navigate(`/cover-letters/new?resumeId=${id}`);
+    }
+  };
+  const handleTailorAgain = () => {
+    if (!resume) return;
+    navigate('/resumes/new', {
+      state: {
+        templateId: resume.template_id,
+        jobTitle: resume.job_title,
+        companyName: resume.company_name,
+      },
+    });
+  };
+  const handleDuplicate = async () => {
+    if (!id) return;
+    setDuplicating(true);
+    try {
+      const duplicated = await duplicateResume(id);
+      queryClient.setQueryData(resumeKeys.detail(duplicated.id), duplicated);
+      await queryClient.invalidateQueries({ queryKey: resumeKeys.all });
+      showSuccess('Resume duplicated');
+      navigate(`/resumes/${duplicated.id}`);
+    } catch (err: unknown) {
+      debug.error('Failed to duplicate resume:', err);
+      showError(extractApiErrorMessage(err, 'Failed to duplicate resume'));
+    } finally {
+      setDuplicating(false);
+    }
+  };
 
   const handleViewPdf = async () => {
     if (!id || !resume) return;
@@ -321,6 +360,39 @@ const ViewResumePage: React.FC = () => {
           </Button>
           <Button
             variant="outlined"
+            startIcon={<CoverLetterIcon />}
+            onClick={handleCreateCoverLetter}
+            size="small"
+          >
+            Create Cover Letter
+          </Button>
+          <Button
+            variant="outlined"
+            startIcon={duplicating ? <CircularProgress size={16} /> : <DuplicateIcon />}
+            onClick={() => void handleDuplicate()}
+            disabled={duplicating || generatingPdf || deletingResume}
+            size="small"
+          >
+            {duplicating ? 'Duplicating...' : 'Duplicate'}
+          </Button>
+          <Button
+            variant="outlined"
+            startIcon={<AutoFixHighIcon />}
+            onClick={handleTailorAgain}
+            size="small"
+          >
+            Tailor for Another Role
+          </Button>
+          <Button
+            variant="outlined"
+            startIcon={<TrackIcon />}
+            onClick={() => setTrackDialogOpen(true)}
+            size="small"
+          >
+            Track Application
+          </Button>
+          <Button
+            variant="outlined"
             startIcon={regeneratingContent ? <CircularProgress size={16} /> : <AutoFixHighIcon />}
             onClick={handleRegenerateContent}
             disabled={regeneratingContent || generatingPdf || deletingResume}
@@ -442,8 +514,22 @@ const ViewResumePage: React.FC = () => {
           )}
         </Paper>
 
+        {resume.match_analysis && <AtsMatchCard matchAnalysis={resume.match_analysis} />}
+
         <CareerSectionsView sections={sections} variant="cards" />
       </Box>
+
+      <TrackApplicationDialog
+        open={trackDialogOpen}
+        onClose={() => setTrackDialogOpen(false)}
+        initialValues={{
+          resume_id: resume.id,
+          job_title: resume.job_title ?? '',
+          company_name: resume.company_name ?? '',
+          job_url: resume.job_description_url ?? '',
+          status: 'applied',
+        }}
+      />
 
       <Dialog {...compactDialog} open={deleteDialogOpen} onClose={() => setDeleteDialogOpen(false)}>
         <DialogTitle>Delete Resume</DialogTitle>

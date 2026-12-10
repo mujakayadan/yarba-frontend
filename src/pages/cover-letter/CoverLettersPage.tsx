@@ -1,9 +1,11 @@
-import { Typography } from '@mui/material';
+import { ContentCopy as DuplicateIcon } from '@mui/icons-material';
+import { ListItemIcon, MenuItem, Typography } from '@mui/material';
 import { useMutation } from '@tanstack/react-query';
 import type React from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DocumentListPage } from '../../components/common/DocumentListPage';
+import { useToast } from '../../contexts/ToastContext';
 import { useCoverLetters } from '../../hooks/useCoverLetters';
 import { useResumesForSelection } from '../../hooks/useResumes';
 import { coverLetterKeys } from '../../lib/queryKeys';
@@ -11,13 +13,16 @@ import { queryClient } from '../../providers/QueryProvider';
 import {
   deleteCoverLetter,
   downloadCoverLetterPdf,
+  duplicateCoverLetter,
   generateCoverLetterPdf,
 } from '../../services/coverLetterService';
 import type { CoverLetter } from '../../types/models';
+import { extractApiErrorMessage } from '../../utils/apiErrors';
 import { resolvePdfBlob } from '../../utils/pdfDownload';
 
 const CoverLettersPage: React.FC = () => {
   const navigate = useNavigate();
+  const { showSuccess, showError } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -63,6 +68,17 @@ const CoverLettersPage: React.FC = () => {
     mutationFn: deleteCoverLetter,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: coverLetterKeys.all });
+    },
+  });
+
+  const duplicateCoverLetterMutation = useMutation({
+    mutationFn: duplicateCoverLetter,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: coverLetterKeys.all });
+      showSuccess('Cover letter duplicated');
+    },
+    onError: (err: unknown) => {
+      showError(extractApiErrorMessage(err, 'Failed to duplicate cover letter'));
     },
   });
 
@@ -115,6 +131,19 @@ const CoverLettersPage: React.FC = () => {
           : resolvePdfBlob(await generateCoverLetterPdf(cl.id), () => downloadCoverLetterPdf(cl.id))
       }
       getPdfFilename={(cl) => `${getCoverLetterTitle(cl)}.pdf`}
+      extraMenuItems={(cl, closeMenu) => (
+        <MenuItem
+          onClick={() => {
+            closeMenu();
+            void duplicateCoverLetterMutation.mutateAsync(cl.id).catch(() => undefined);
+          }}
+        >
+          <ListItemIcon>
+            <DuplicateIcon fontSize="small" />
+          </ListItemIcon>
+          Duplicate
+        </MenuItem>
+      )}
       deleteDialogTitle="Confirm Delete"
       deleteDialogBody="Are you sure you want to delete this cover letter? This action cannot be undone."
     />

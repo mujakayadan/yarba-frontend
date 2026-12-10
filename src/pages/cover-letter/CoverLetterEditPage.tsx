@@ -1,6 +1,7 @@
 import {
   ArrowBack as ArrowBackIcon,
   AutoFixHigh as GenerateIcon,
+  PictureAsPdf as PdfIcon,
   Visibility as VisibilityIcon,
 } from '@mui/icons-material';
 import {
@@ -12,20 +13,31 @@ import {
   Paper,
   Stack,
   TextField,
+  useMediaQuery,
 } from '@mui/material';
+import Grid from '@mui/material/Grid';
+import { useTheme } from '@mui/material/styles';
 import { useMutation } from '@tanstack/react-query';
 import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { EditPageActionBar } from '../../components/common/EditPageActionBar';
+import { InlinePdfViewer } from '../../components/common/InlinePdfViewer';
 import { ViewPageHeader } from '../../components/common/ViewPageHeader';
 import { useToast } from '../../contexts/ToastContext';
 import { useCoverLetter } from '../../hooks/useCoverLetters';
+import { useInlinePdfPreview } from '../../hooks/useInlinePdfPreview';
 import { useResume } from '../../hooks/useResumes';
 import { coverLetterKeys } from '../../lib/queryKeys';
 import { queryClient } from '../../providers/QueryProvider';
-import { generateCoverLetterContent, updateCoverLetter } from '../../services/coverLetterService';
+import {
+  downloadCoverLetterPdf,
+  generateCoverLetterContent,
+  generateCoverLetterPdf,
+  updateCoverLetter,
+} from '../../services/coverLetterService';
 import type { CoverLetter } from '../../types/models';
+import { resolvePdfBlob } from '../../utils/pdfDownload';
 
 const contentToEditableText = (content: CoverLetter['content']): string => {
   if (typeof content === 'string') {
@@ -41,6 +53,10 @@ const CoverLetterEditPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { showSuccess, showError } = useToast();
+  const theme = useTheme();
+  const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
+  const inlinePdf = useInlinePdfPreview();
+  const [livePreviewOpen, setLivePreviewOpen] = useState(false);
 
   const { data: initialCoverLetter, isLoading, isError } = useCoverLetter(id);
   const { data: resume } = useResume(initialCoverLetter?.resume_id);
@@ -114,6 +130,24 @@ const CoverLetterEditPage: React.FC = () => {
     }
   };
 
+  const handleRefreshPdf = async () => {
+    if (!id) return;
+    await inlinePdf.loadPdf(async () => {
+      if (hasChanges) {
+        await updateMutation.mutateAsync(content);
+      }
+      return resolvePdfBlob(await generateCoverLetterPdf(id), () => downloadCoverLetterPdf(id));
+    });
+  };
+
+  const handleToggleLivePreview = () => {
+    const nextOpen = !livePreviewOpen;
+    setLivePreviewOpen(nextOpen);
+    if (nextOpen && !inlinePdf.pdfUrl && !inlinePdf.loading) {
+      void handleRefreshPdf();
+    }
+  };
+
   const handleSave = async () => {
     if (!id) {
       return;
@@ -154,6 +188,8 @@ const CoverLetterEditPage: React.FC = () => {
     );
   }
 
+  const showSplitPane = isDesktop && livePreviewOpen;
+
   return (
     <Box
       sx={{
@@ -163,54 +199,88 @@ const CoverLetterEditPage: React.FC = () => {
         pb: { xs: 4, sm: 4 },
       }}
     >
-      <Paper elevation={1} sx={{ p: { xs: 2, sm: 3 } }}>
-        <ViewPageHeader title={pageTitle} />
-        <EditPageActionBar
-          backLabel="Back to Cover Letters"
-          onBack={handleBack}
-          onSave={handleSave}
-          saving={saving}
-          saveDisabled={!hasChanges}
-          secondaryActions={
-            <Button variant="outlined" startIcon={<VisibilityIcon />} onClick={handleView}>
-              View
-            </Button>
-          }
-        />
+      <Grid container spacing={3} sx={{ alignItems: 'flex-start' }}>
+        <Grid size={{ xs: 12, md: showSplitPane ? 6 : 12 }}>
+          <Paper elevation={1} sx={{ p: { xs: 2, sm: 3 } }}>
+            <ViewPageHeader title={pageTitle} />
+            <EditPageActionBar
+              backLabel="Back to Cover Letters"
+              onBack={handleBack}
+              onSave={handleSave}
+              saving={saving}
+              saveDisabled={!hasChanges}
+              secondaryActions={
+                <>
+                  {isDesktop && (
+                    <Button
+                      variant={livePreviewOpen ? 'contained' : 'outlined'}
+                      startIcon={<PdfIcon />}
+                      onClick={handleToggleLivePreview}
+                      aria-pressed={livePreviewOpen}
+                    >
+                      Live Preview
+                    </Button>
+                  )}
+                  <Button variant="outlined" startIcon={<VisibilityIcon />} onClick={handleView}>
+                    View
+                  </Button>
+                </>
+              }
+            />
 
-        <Divider sx={{ mb: 2 }} />
+            <Divider sx={{ mb: 2 }} />
 
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mb: 2 }}>
-          <Button
-            variant="outlined"
-            startIcon={<GenerateIcon />}
-            onClick={() => handleGenerate(false)}
-            disabled={generating}
-            sx={{ width: { xs: '100%', sm: 'auto' } }}
-          >
-            Generate
-          </Button>
-          <Button
-            variant="outlined"
-            startIcon={<GenerateIcon />}
-            onClick={() => handleGenerate(true)}
-            disabled={generating}
-            sx={{ width: { xs: '100%', sm: 'auto' } }}
-          >
-            Regenerate
-          </Button>
-        </Stack>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mb: 2 }}>
+              <Button
+                variant="outlined"
+                startIcon={<GenerateIcon />}
+                onClick={() => handleGenerate(false)}
+                disabled={generating}
+                sx={{ width: { xs: '100%', sm: 'auto' } }}
+              >
+                Generate
+              </Button>
+              <Button
+                variant="outlined"
+                startIcon={<GenerateIcon />}
+                onClick={() => handleGenerate(true)}
+                disabled={generating}
+                sx={{ width: { xs: '100%', sm: 'auto' } }}
+              >
+                Regenerate
+              </Button>
+            </Stack>
 
-        <TextField
-          fullWidth
-          multiline
-          minRows={16}
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
-          label="Cover Letter Content"
-          variant="outlined"
-        />
-      </Paper>
+            <TextField
+              fullWidth
+              multiline
+              minRows={16}
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              label="Cover Letter Content"
+              variant="outlined"
+            />
+          </Paper>
+        </Grid>
+
+        {showSplitPane && (
+          <Grid size={{ xs: 12, md: 6 }}>
+            <InlinePdfViewer
+              title="Cover Letter PDF Preview"
+              pdfUrl={inlinePdf.pdfUrl}
+              loading={inlinePdf.loading}
+              error={inlinePdf.error}
+              pageNumber={inlinePdf.pageNumber}
+              numPages={inlinePdf.numPages}
+              onRefresh={() => void handleRefreshPdf()}
+              onDocumentLoadSuccess={inlinePdf.onDocumentLoadSuccess}
+              onPrevious={inlinePdf.previousPage}
+              onNext={inlinePdf.nextPage}
+              hasUnsavedChanges={hasChanges}
+            />
+          </Grid>
+        )}
+      </Grid>
     </Box>
   );
 };

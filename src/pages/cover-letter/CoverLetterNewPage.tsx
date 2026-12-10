@@ -29,8 +29,8 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useCompactDialogProps } from '../../components/common/useCompactDialog';
 import { useResumesForSelection } from '../../hooks/useResumes';
 import { coverLetterKeys } from '../../lib/queryKeys';
@@ -42,6 +42,9 @@ import { extractApiErrorMessage } from '../../utils/apiErrors';
 
 const CoverLetterNewPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const preselectedResumeId = searchParams.get('resumeId') ?? '';
+  const preselectedAppliedRef = useRef(false);
   const compactDialog = useCompactDialogProps();
 
   // State
@@ -93,6 +96,19 @@ const CoverLetterNewPage: React.FC = () => {
       setError('Failed to load resumes. Please try again.');
     }
   }, [resumesIsError]);
+
+  useEffect(() => {
+    if (!preselectedResumeId || preselectedAppliedRef.current || selectedResumeId) {
+      return;
+    }
+    const matchedResume = resumes.find((resume) => resume.id === preselectedResumeId);
+    if (matchedResume) {
+      preselectedAppliedRef.current = true;
+      setSelectedResumeId(matchedResume.id);
+      setSelectedResume(matchedResume);
+      setErrors((prev) => ({ ...prev, resumeId: undefined }));
+    }
+  }, [preselectedResumeId, resumes, selectedResumeId]);
 
   const validateForm = (): boolean => {
     const newErrors: { resumeId?: string } = {};

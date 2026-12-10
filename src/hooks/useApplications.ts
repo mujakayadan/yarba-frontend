@@ -2,8 +2,16 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useAuth } from '../contexts/AuthContext';
 import { type ApplicationListParams, agentTokenKeys, applicationKeys } from '../lib/queryKeys';
 import { createAgentToken, listAgentTokens, revokeAgentToken } from '../services/agentTokenService';
-import { listApplications } from '../services/applicationService';
-import type { AgentTokenCreateRequest } from '../types/application';
+import {
+  createApplication,
+  listApplications,
+  updateApplication,
+} from '../services/applicationService';
+import type {
+  AgentTokenCreateRequest,
+  ApplicationCreateRequest,
+  ApplicationUpdateRequest,
+} from '../types/application';
 
 export const useApplications = (params: ApplicationListParams = {}) => {
   const { user } = useAuth();
@@ -16,6 +24,28 @@ export const useApplications = (params: ApplicationListParams = {}) => {
     staleTime: 0,
     placeholderData: keepPreviousData,
   });
+};
+
+export const useApplicationMutations = () => {
+  const queryClient = useQueryClient();
+
+  const createMutation = useMutation({
+    mutationFn: (payload: ApplicationCreateRequest) => createApplication(payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: applicationKeys.all });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: ApplicationUpdateRequest }) =>
+      updateApplication(id, data),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(applicationKeys.detail(updated.id), updated);
+      void queryClient.invalidateQueries({ queryKey: applicationKeys.all });
+    },
+  });
+
+  return { createMutation, updateMutation };
 };
 
 export const useAgentTokens = () => {

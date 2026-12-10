@@ -1,7 +1,6 @@
 import {
   Add as AddIcon,
   Mail as CoverLetterIcon,
-  Person as PersonIcon,
   Description as ResumeIcon,
 } from '@mui/icons-material';
 import {
@@ -22,6 +21,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { EmptyState } from '../components/common/EmptyState';
 import { GettingStartedCard } from '../components/dashboard/GettingStartedCard';
+import {
+  computePortfolioCompleteness,
+  PortfolioCompletenessCard,
+} from '../components/dashboard/PortfolioCompletenessCard';
 import { useAuth } from '../contexts/AuthContext';
 import { useCoverLetters } from '../hooks/useCoverLetters';
 import { useUserPortfolio } from '../hooks/usePortfolio';
@@ -79,14 +82,11 @@ const DashboardPage: React.FC = () => {
   const resumeCount = resumesData?.total ?? 0;
   const coverLetterCount = coverLettersData?.total ?? 0;
 
-  const portfolioComplete = useMemo(() => {
-    if (portfolioError || !portfolio) {
-      return false;
-    }
-    const hasCareerSummary = Boolean(portfolio.career_summary?.default_summary);
-    const hasSkills = portfolio.skills && portfolio.skills.length > 0;
-    return Boolean(hasCareerSummary && hasSkills);
-  }, [portfolio, portfolioError]);
+  const portfolioCompleteness = useMemo(
+    () => computePortfolioCompleteness(portfolio, portfolioError),
+    [portfolio, portfolioError]
+  );
+  const portfolioComplete = portfolioCompleteness.isComplete;
 
   const recentItems = useMemo(() => {
     const validResumes: RecentItem[] = (resumesData?.items ?? []).map((resume: Resume) => ({
@@ -128,17 +128,15 @@ const DashboardPage: React.FC = () => {
     navigate('/cover-letters');
   };
 
-  const handleEditPortfolio = () => {
-    navigate('/portfolio');
-  };
+  const firstMissingSection = portfolioCompleteness.sections.find((s) => !s.complete);
 
   const gettingStartedItems = [
     {
       label: 'Complete your portfolio',
-      description: 'Add skills and experience so AI can tailor documents accurately.',
+      description: `Portfolio is ${portfolioCompleteness.percentage}% complete. Add skills, experience, education, and projects so AI can tailor documents accurately.`,
       complete: portfolioComplete,
-      action: 'Open portfolio',
-      path: portfolio ? '/portfolio' : '/portfolio/create',
+      action: firstMissingSection ? `Add ${firstMissingSection.label}` : 'Open portfolio',
+      path: firstMissingSection ? firstMissingSection.path : '/portfolio',
     },
     {
       label: 'Review AI & document defaults',
@@ -287,39 +285,13 @@ const DashboardPage: React.FC = () => {
           </Button>
         </Paper>
 
-        {/* Portfolio Card */}
-        <Paper
-          elevation={3}
-          sx={{
-            p: 2,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            flexGrow: 1,
-            width: { xs: '100%', sm: '33%' },
-            bgcolor: portfolioComplete ? 'success.50' : 'warning.50',
-          }}
-        >
-          <PersonIcon
-            fontSize="large"
-            color={loading ? 'disabled' : portfolioComplete ? 'success' : 'warning'}
-            sx={{ mb: 1 }}
-          />
-          {loading ? (
-            <CircularProgress size={30} sx={{ my: 1 }} />
-          ) : (
-            <Typography variant="h5">{portfolioComplete ? 'Complete' : 'Incomplete'}</Typography>
-          )}
-          <Typography variant="subtitle1">Portfolio Status</Typography>
-          <Button
-            variant="outlined"
-            sx={{ mt: 2 }}
-            onClick={handleEditPortfolio}
-            disabled={loading}
-          >
-            {portfolioComplete ? 'View Portfolio' : 'Complete Portfolio'}
-          </Button>
-        </Paper>
+        {/* Portfolio Completeness Card */}
+        <PortfolioCompletenessCard
+          portfolio={portfolio}
+          loading={loading}
+          hasError={portfolioError}
+          onNavigate={navigate}
+        />
       </Stack>
 
       {/* Recent Activity */}
