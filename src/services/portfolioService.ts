@@ -1,6 +1,11 @@
 import type { Portfolio } from '../types/models';
-import type { ParsedPortfolioData } from '../types/portfolio';
+import type { Education as ParsedEducation, ParsedPortfolioData } from '../types/portfolio';
 import api from './api';
+
+export interface ParsedTranscriptResponse {
+  education: ParsedEducation[];
+  source_files: string[];
+}
 
 export const getUserPortfolio = async (): Promise<Portfolio> => {
   const response = await api.get('/portfolios/');
@@ -23,6 +28,14 @@ export const createPortfolioFromParsedData = async (
   data: ParsedPortfolioData
 ): Promise<Portfolio> => {
   const response = await api.post('/portfolios/', data);
+  return response.data;
+};
+
+export const patchPortfolio = async (
+  portfolioId: string,
+  data: Partial<ParsedPortfolioData>
+): Promise<Portfolio> => {
+  const response = await api.patch(`/portfolios/${portfolioId}`, data);
   return response.data;
 };
 
@@ -115,5 +128,28 @@ export const parsePortfolioDocument = async (file: File): Promise<ParsedPortfoli
   const formData = new FormData();
   formData.append('file', file);
   const response = await api.post<ParsedPortfolioData>('/portfolios/parse-document', formData);
+  return response.data;
+};
+
+export const parsePortfolioDocuments = async (files: File[]): Promise<ParsedPortfolioData> => {
+  const formData = new FormData();
+  for (const file of files) {
+    formData.append('files', file);
+  }
+  const response = await api.post<ParsedPortfolioData>('/portfolios/parse-documents', formData);
+  return response.data;
+};
+
+export const parseTranscriptDocuments = async (
+  files: File[]
+): Promise<ParsedTranscriptResponse> => {
+  const formData = new FormData();
+  for (const file of files) {
+    formData.append('files', file);
+  }
+  const response = await api.post<ParsedTranscriptResponse>(
+    '/portfolios/parse-transcript',
+    formData
+  );
   return response.data;
 };

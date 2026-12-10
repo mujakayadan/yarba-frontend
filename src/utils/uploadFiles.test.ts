@@ -4,7 +4,9 @@ import {
   IMAGE_MAX_BYTES,
   isDocumentFile,
   isImageFile,
+  MAX_PORTFOLIO_UPLOAD_FILES,
   validateDocumentFile,
+  validateDocumentFiles,
   validateImageFile,
 } from './uploadFiles';
 
@@ -54,5 +56,57 @@ describe('uploadFiles', () => {
         size: IMAGE_MAX_BYTES + 1,
       })
     ).toBe('That image is larger than 5 MB. Please choose a smaller photo.');
+  });
+
+  it('validates batches against file count, dedupes, and 25 MB total cap', () => {
+    const fileA = new File(['abc'], 'resume.pdf', {
+      type: 'application/pdf',
+      lastModified: 100,
+    });
+    const fileB = new File(['def'], 'transcript.docx', {
+      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      lastModified: 200,
+    });
+    const bad = new File(['txt'], 'notes.txt', { type: 'text/plain', lastModified: 300 });
+
+    const first = validateDocumentFiles([fileA, fileA, fileB, bad]);
+    expect(first.valid).toHaveLength(2);
+    expect(first.errors).toEqual(['notes.txt: Please choose a PDF or DOCX file.']);
+
+    const many = Array.from(
+      { length: MAX_PORTFOLIO_UPLOAD_FILES + 2 },
+      (_, idx) =>
+        new File(['x'], `doc-${idx}.pdf`, {
+          type: 'application/pdf',
+          lastModified: idx + 1,
+        })
+    );
+    const capped = validateDocumentFiles(many);
+    expect(capped.valid).toHaveLength(MAX_PORTFOLIO_UPLOAD_FILES);
+    expect(capped.errors[0]).toContain(`up to ${MAX_PORTFOLIO_UPLOAD_FILES} documents`);
+
+    const largeA = {
+      name: 'a.pdf',
+      type: 'application/pdf',
+      size: 9 * 1024 * 1024,
+      lastModified: 1,
+    } as File;
+    const largeB = {
+      name: 'b.pdf',
+      type: 'application/pdf',
+      size: 9 * 1024 * 1024,
+      lastModified: 2,
+    } as File;
+    const largeC = {
+      name: 'c.pdf',
+      type: 'application/pdf',
+      size: 9 * 1024 * 1024,
+      lastModified: 3,
+    } as File;
+    const totalCheck = validateDocumentFiles([largeA, largeB, largeC]);
+    expect(totalCheck.valid).toHaveLength(2);
+    expect(totalCheck.errors).toEqual([
+      'c.pdf: Adding this file would exceed the 25 MB total upload limit.',
+    ]);
   });
 });

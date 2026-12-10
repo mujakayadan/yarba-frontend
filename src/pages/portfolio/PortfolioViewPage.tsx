@@ -1,5 +1,11 @@
-import { Add as AddIcon, Edit as EditIcon } from '@mui/icons-material';
-import { Alert, Box, Paper, Typography } from '@mui/material';
+import {
+  Add as AddIcon,
+  Edit as EditIcon,
+  School as SchoolIcon,
+  UploadFile as UploadFileIcon,
+} from '@mui/icons-material';
+import { Alert, Box, Button, Paper, Typography } from '@mui/material';
+import { isAxiosError } from 'axios';
 import type React from 'react';
 import { Suspense, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -26,9 +32,19 @@ const PortfolioViewPage: React.FC = () => {
   const userPortfolioQuery = useUserPortfolio();
 
   const activeQuery = id ? portfolioByIdQuery : userPortfolioQuery;
-  const portfolio = activeQuery.data as ViewPortfolio | undefined;
+  const isMissingUserPortfolio =
+    !id &&
+    activeQuery.isError &&
+    isAxiosError(activeQuery.error) &&
+    activeQuery.error.response?.status === 404;
+  const portfolio = isMissingUserPortfolio
+    ? undefined
+    : (activeQuery.data as ViewPortfolio | undefined);
   const loading = activeQuery.isLoading;
-  const error = activeQuery.isError ? 'Failed to load portfolio. Please try again later.' : null;
+  const error =
+    activeQuery.isError && !isMissingUserPortfolio
+      ? 'Failed to load portfolio. Please try again later.'
+      : null;
 
   const sorted = useMemo(
     () => (portfolio ? getPortfolioViewSortedData(portfolio) : null),
@@ -66,10 +82,38 @@ const PortfolioViewPage: React.FC = () => {
             your professional information and generating targeted resumes and cover letters.
           </Alert>
 
-          <Box sx={{ textAlign: 'center', py: 2 }}>
-            <PagePrimaryButton size="large" startIcon={<AddIcon />} onClick={handleCreateClick}>
-              Create New Portfolio
+          <Box
+            sx={{
+              display: 'flex',
+              justifyContent: 'center',
+              gap: 1.5,
+              flexWrap: 'wrap',
+              py: 2,
+            }}
+          >
+            <PagePrimaryButton
+              size="large"
+              startIcon={<UploadFileIcon />}
+              onClick={() => navigate('/portfolio/import')}
+            >
+              Import from Resume / CV
             </PagePrimaryButton>
+            <Button
+              variant="outlined"
+              size="large"
+              startIcon={<SchoolIcon />}
+              onClick={() => navigate('/portfolio/transcript')}
+            >
+              Import Transcript
+            </Button>
+            <Button
+              variant="outlined"
+              size="large"
+              startIcon={<AddIcon />}
+              onClick={handleCreateClick}
+            >
+              Create Manually
+            </Button>
           </Box>
         </Paper>
       </Box>
@@ -80,6 +124,24 @@ const PortfolioViewPage: React.FC = () => {
     <Box sx={{ width: '100%', px: { xs: 2.5, sm: 3 }, pt: { xs: 2, sm: 3 }, pb: { xs: 3, sm: 4 } }}>
       <ViewPageHeader
         title="Portfolio"
+        secondaryAction={
+          <>
+            <Button
+              variant="outlined"
+              startIcon={<SchoolIcon />}
+              onClick={() => navigate('/portfolio/transcript')}
+            >
+              Import Transcript
+            </Button>
+            <Button
+              variant="outlined"
+              startIcon={<UploadFileIcon />}
+              onClick={() => navigate('/portfolio/import')}
+            >
+              Import Docs
+            </Button>
+          </>
+        }
         action={
           <PagePrimaryButton startIcon={<EditIcon />} onClick={handleEditClick}>
             Edit Portfolio

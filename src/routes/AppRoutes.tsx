@@ -26,6 +26,8 @@ const EditResumePage = lazy(() => import('../pages/resume/EditResumePage'));
 const CreateResumePage = lazy(() => import('../pages/resume/CreateResumePage'));
 const PortfolioCreatePage = lazy(() => import('../pages/portfolio/PortfolioCreatePage'));
 const PortfolioEditPage = lazy(() => import('../pages/portfolio/PortfolioEditPage'));
+const PortfolioImportPage = lazy(() => import('../pages/portfolio/PortfolioImportPage'));
+const PortfolioTranscriptPage = lazy(() => import('../pages/portfolio/PortfolioTranscriptPage'));
 const PortfolioViewPage = lazy(() => import('../pages/portfolio/PortfolioViewPage'));
 const CoverLettersPage = lazy(() => import('../pages/cover-letter/CoverLettersPage'));
 const CoverLetterNewPage = lazy(() => import('../pages/cover-letter/CoverLetterNewPage'));
@@ -146,6 +148,8 @@ const AppRoutes: React.FC = () => (
         <Route path="/portfolio" element={<PortfolioViewPage />} />
         <Route path="/portfolio/create" element={<PortfolioCreatePage />} />
         <Route path="/portfolio/edit" element={<PortfolioEditPage />} />
+        <Route path="/portfolio/import" element={<PortfolioImportPage />} />
+        <Route path="/portfolio/transcript" element={<PortfolioTranscriptPage />} />
         <Route path="/portfolio/:id/edit" element={<PortfolioEditLegacyRedirect />} />
         <Route path="/portfolio/:id" element={<PortfolioViewPage />} />
         <Route path="/user/agent-tokens" element={<AgentTokensPage />} />

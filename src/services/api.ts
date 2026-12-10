@@ -69,6 +69,15 @@ api.interceptors.request.use(
       debug.log('Using auth token');
     }
 
+    // Clear the default application/json Content-Type on FormData so the runtime emits multipart/form-data with boundary.
+    if (config.data instanceof FormData && config.headers) {
+      if (typeof config.headers.delete === 'function') {
+        config.headers.delete('Content-Type');
+      } else {
+        delete config.headers['Content-Type'];
+      }
+    }
+
     debug.log('Request URL:', `${config.baseURL || ''}${config.url || ''}`);
     debug.groupEnd();
     return config;

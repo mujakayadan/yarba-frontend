@@ -386,6 +386,20 @@ export interface paths {
      */
     post: operations["parse_portfolio_document_api_v1_portfolios_parse_document_post"];
   };
+  "/api/v1/portfolios/parse-documents": {
+    /**
+     * Parse Portfolio Documents
+     * @description Parse and merge multiple PDF or DOCX documents into an unsaved Portfolio payload.
+     */
+    post: operations["parse_portfolio_documents_api_v1_portfolios_parse_documents_post"];
+  };
+  "/api/v1/portfolios/parse-transcript": {
+    /**
+     * Parse Transcript Documents
+     * @description Parse one or more academic transcript files into structured Education entries.
+     */
+    post: operations["parse_transcript_documents_api_v1_portfolios_parse_transcript_post"];
+  };
   "/api/v1/portfolios/{portfolio_id}": {
     /**
      * Get Portfolio
@@ -1032,6 +1046,22 @@ export interface components {
        * @description Portfolio document (PDF or DOCX) to upload and parse.
        */
       file: string;
+    };
+    /** Body_parse_portfolio_documents_api_v1_portfolios_parse_documents_post */
+    Body_parse_portfolio_documents_api_v1_portfolios_parse_documents_post: {
+      /**
+       * Files
+       * @description One or more PDF or DOCX documents to merge and parse into a portfolio.
+       */
+      files: string[];
+    };
+    /** Body_parse_transcript_documents_api_v1_portfolios_parse_transcript_post */
+    Body_parse_transcript_documents_api_v1_portfolios_parse_transcript_post: {
+      /**
+       * Files
+       * @description One or more academic transcript documents (PDF or DOCX) to extract education and courses.
+       */
+      files: string[];
     };
     /** Body_upload_cover_letter_pdf_api_v1_cover_letters__cover_letter_id__upload_pdf_post */
     Body_upload_cover_letter_pdf_api_v1_cover_letters__cover_letter_id__upload_pdf_post: {
@@ -3225,6 +3255,16 @@ export interface components {
       } | null;
     };
     /**
+     * TranscriptParseResponse
+     * @description Parsed academic transcript payload.
+     */
+    TranscriptParseResponse: {
+      /** Education */
+      education: components["schemas"]["Education"][];
+      /** Source Files */
+      source_files: string[];
+    };
+    /**
      * UpdateSetupProgressRequest
      * @description Request schema for updating user setup progress.
      */
@@ -4996,6 +5036,56 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["Portfolio"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Parse Portfolio Documents
+   * @description Parse and merge multiple PDF or DOCX documents into an unsaved Portfolio payload.
+   */
+  parse_portfolio_documents_api_v1_portfolios_parse_documents_post: {
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["Body_parse_portfolio_documents_api_v1_portfolios_parse_documents_post"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Portfolio"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Parse Transcript Documents
+   * @description Parse one or more academic transcript files into structured Education entries.
+   */
+  parse_transcript_documents_api_v1_portfolios_parse_transcript_post: {
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["Body_parse_transcript_documents_api_v1_portfolios_parse_transcript_post"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["TranscriptParseResponse"];
         };
       };
       /** @description Validation Error */
