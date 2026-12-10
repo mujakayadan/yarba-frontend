@@ -9,6 +9,7 @@ import {
   Link as MuiLink,
 } from '@mui/material';
 import { Publication } from '../../../types/portfolio';
+import { safeExternalHref } from '../../../utils/openUrl';
 
 interface ParsedPublicationsDisplayProps {
   publications: Publication[];
@@ -25,60 +26,67 @@ const ParsedPublicationsDisplay: React.FC<ParsedPublicationsDisplayProps> = ({ p
         Publications
       </Typography>
       <List disablePadding>
-        {publications.map((pub, index) => (
-          <React.Fragment key={index}>
-            <ListItem alignItems="flex-start" sx={{ flexDirection: 'column', pl: 0 }}>
-              <ListItemText
-                primary={
-                  <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
-                    {pub.name || 'N/A'}
-                  </Typography>
-                }
-                secondary={
-                  <>
-                    {pub.publisher && (
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          color: 'text.secondary',
-                        }}
-                      >
-                        Publisher: {pub.publisher}
-                      </Typography>
-                    )}
-                    {pub.time && (
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          color: 'text.secondary',
-                        }}
-                      >
-                        Time: {pub.time}
-                      </Typography>
-                    )}
-                    {pub.link && (
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          color: 'text.secondary',
-                        }}
-                      >
-                        Link:{' '}
-                        <MuiLink href={pub.link} target="_blank" rel="noopener noreferrer">
-                          {pub.link}
-                        </MuiLink>
-                      </Typography>
-                    )}
-                  </>
-                }
-                slotProps={{
-                  secondary: { component: 'div' },
-                }}
-              />
-            </ListItem>
-            {index < publications.length - 1 && <Divider component="li" sx={{ my: 1 }} />}
-          </React.Fragment>
-        ))}
+        {publications.map((pub, index) => {
+          const safeHref = safeExternalHref(pub.link);
+          return (
+            <React.Fragment key={index}>
+              <ListItem alignItems="flex-start" sx={{ flexDirection: 'column', pl: 0 }}>
+                <ListItemText
+                  primary={
+                    <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
+                      {pub.name || 'N/A'}
+                    </Typography>
+                  }
+                  secondary={
+                    <>
+                      {pub.publisher && (
+                        <Typography
+                          variant="body2"
+                          sx={{
+                            color: 'text.secondary',
+                          }}
+                        >
+                          Publisher: {pub.publisher}
+                        </Typography>
+                      )}
+                      {pub.time && (
+                        <Typography
+                          variant="body2"
+                          sx={{
+                            color: 'text.secondary',
+                          }}
+                        >
+                          Time: {pub.time}
+                        </Typography>
+                      )}
+                      {pub.link && (
+                        <Typography
+                          variant="body2"
+                          sx={{
+                            color: 'text.secondary',
+                          }}
+                        >
+                          Link:{' '}
+                          {safeHref ? (
+                            <MuiLink href={safeHref} target="_blank" rel="noopener noreferrer">
+                              {pub.link}
+                            </MuiLink>
+                          ) : (
+                            pub.link
+                          )}
+                        </Typography>
+                      )}
+                    </>
+                  }
+                  slotProps={{
+                    secondary: { component: 'div' },
+                  }}
+                />
+              </ListItem>
+              {index < publications.length - 1 && <Divider component="li" sx={{ my: 1 }} />}
+            </React.Fragment>
+          );
+        })}
       </List>
     </Paper>
   );
