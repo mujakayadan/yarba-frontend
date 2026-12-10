@@ -1,4 +1,9 @@
-import { Link as LinkIcon } from '@mui/icons-material';
+import {
+  MailOutlined as CoverLetterIcon,
+  ContentCopy as DuplicateIcon,
+  Link as LinkIcon,
+  AutoFixHigh as TailorIcon,
+} from '@mui/icons-material';
 import {
   Alert,
   Box,
@@ -30,10 +35,12 @@ import { queryClient } from '../../providers/QueryProvider';
 import {
   deleteResume,
   downloadResumePdf,
+  duplicateResume,
   getResumePdf,
   updateResume,
 } from '../../services/resumeService';
 import type { Resume } from '../../types/models';
+import { extractApiErrorMessage } from '../../utils/apiErrors';
 import { resolvePdfBlob } from '../../utils/pdfDownload';
 
 const formatUnderscoredText = (text?: string | null): string =>
@@ -93,6 +100,17 @@ const ResumesPage: React.FC = () => {
     mutationFn: deleteResume,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: resumeKeys.all });
+    },
+  });
+
+  const duplicateResumeMutation = useMutation({
+    mutationFn: duplicateResume,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: resumeKeys.all });
+      showSuccess('Resume duplicated');
+    },
+    onError: (err: unknown) => {
+      showError(extractApiErrorMessage(err, 'Failed to duplicate resume'));
     },
   });
 
@@ -179,17 +197,58 @@ const ResumesPage: React.FC = () => {
       onDownloadPdf={(r) => downloadResumePdf(r.id)}
       getPdfFilename={(r) => (r.title ? `${r.title}.pdf` : `resume-${r.id}.pdf`)}
       extraMenuItems={(r, closeMenu) => (
-        <MenuItem
-          onClick={() => {
-            closeMenu();
-            openPortfolioDialog(r.id);
-          }}
-        >
-          <ListItemIcon>
-            <LinkIcon fontSize="small" />
-          </ListItemIcon>
-          Attach Portfolio
-        </MenuItem>
+        <>
+          <MenuItem
+            onClick={() => {
+              closeMenu();
+              navigate(`/cover-letters/new?resumeId=${r.id}`);
+            }}
+          >
+            <ListItemIcon>
+              <CoverLetterIcon fontSize="small" />
+            </ListItemIcon>
+            Create Cover Letter
+          </MenuItem>
+          <MenuItem
+            onClick={() => {
+              closeMenu();
+              void duplicateResumeMutation.mutateAsync(r.id).catch(() => undefined);
+            }}
+          >
+            <ListItemIcon>
+              <DuplicateIcon fontSize="small" />
+            </ListItemIcon>
+            Duplicate
+          </MenuItem>
+          <MenuItem
+            onClick={() => {
+              closeMenu();
+              navigate('/resumes/new', {
+                state: {
+                  templateId: r.template_id,
+                  jobTitle: getJobTitle(r) || undefined,
+                  companyName: r.company_name || undefined,
+                },
+              });
+            }}
+          >
+            <ListItemIcon>
+              <TailorIcon fontSize="small" />
+            </ListItemIcon>
+            Tailor for Another Role
+          </MenuItem>
+          <MenuItem
+            onClick={() => {
+              closeMenu();
+              openPortfolioDialog(r.id);
+            }}
+          >
+            <ListItemIcon>
+              <LinkIcon fontSize="small" />
+            </ListItemIcon>
+            Attach Portfolio
+          </MenuItem>
+        </>
       )}
       deleteDialogTitle="Delete Resume"
       deleteDialogBody="Are you sure you want to delete this resume? This action cannot be undone."

@@ -12,7 +12,11 @@ vi.mock('./api', () => ({
   },
 }));
 
-import { generateCoverLetterPdf, updateCoverLetter } from './coverLetterService';
+import {
+  duplicateCoverLetter,
+  generateCoverLetterPdf,
+  updateCoverLetter,
+} from './coverLetterService';
 
 describe('coverLetterService contract fixes', () => {
   beforeEach(() => {
@@ -36,5 +40,15 @@ describe('coverLetterService contract fixes', () => {
 
     expect(mocks.post).toHaveBeenCalledWith('/cover-letters/cl-1/pdf?timeout=45');
     expect(result).toEqual({ pdf_url: 'https://cdn.example/cl-1.pdf' });
+  });
+
+  it('duplicates a cover letter via POST /cover-letters/:id/duplicate', async () => {
+    const duplicated = { id: 'cl-copy', resume_id: 'res-1', has_pdf: false };
+    mocks.post.mockResolvedValue({ data: duplicated });
+
+    const result = await duplicateCoverLetter('cl-1');
+
+    expect(mocks.post).toHaveBeenCalledWith('/cover-letters/cl-1/duplicate');
+    expect(result).toEqual(duplicated);
   });
 });

@@ -5,10 +5,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   getResumePdf: vi.fn(),
+  duplicateResume: vi.fn(),
+  showSuccess: vi.fn(),
+  showError: vi.fn(),
 }));
 
 vi.mock('@tanstack/react-query', () => ({
-  useMutation: () => ({ mutateAsync: vi.fn() }),
+  useMutation: (opts: {
+    mutationFn: (arg: string) => Promise<unknown>;
+    onSuccess?: () => void;
+  }) => ({
+    mutateAsync: async (arg: string) => {
+      const res = await opts.mutationFn(arg);
+      opts.onSuccess?.();
+      return res;
+    },
+  }),
 }));
 
 vi.mock('../../hooks/useResumes', () => ({
@@ -59,8 +71,8 @@ vi.mock('../../hooks/usePdfPreview', () => ({
 
 vi.mock('../../contexts/ToastContext', () => ({
   useToast: () => ({
-    showSuccess: vi.fn(),
-    showError: vi.fn(),
+    showSuccess: mocks.showSuccess,
+    showError: mocks.showError,
   }),
 }));
 
@@ -71,6 +83,7 @@ vi.mock('../../providers/QueryProvider', () => ({
 vi.mock('../../services/resumeService', () => ({
   deleteResume: vi.fn(),
   downloadResumePdf: vi.fn(),
+  duplicateResume: mocks.duplicateResume,
   getResumePdf: mocks.getResumePdf,
   updateResume: vi.fn(),
 }));
@@ -110,5 +123,25 @@ describe('ResumesPage PDF loading state', () => {
     expect(within(firstCard).getByRole('progressbar')).toBeInTheDocument();
     expect(within(secondCard).getByRole('button', { name: 'See PDF' })).toBeDisabled();
     expect(within(secondCard).queryByRole('progressbar')).not.toBeInTheDocument();
+  });
+
+  it('duplicates a resume from the More options menu', async () => {
+    const user = userEvent.setup();
+    mocks.duplicateResume.mockResolvedValue({ id: 'resume-1-copy', title: 'First resume (Copy)' });
+
+    render(
+      <MemoryRouter>
+        <ResumesPage />
+      </MemoryRouter>
+    );
+
+    const moreButtons = screen.getAllByRole('button', { name: /More options for First role/i });
+    await user.click(moreButtons[0]);
+    await user.click(screen.getByRole('menuitem', { name: 'Duplicate' }));
+
+    await waitFor(() => {
+      expect(mocks.duplicateResume).toHaveBeenCalledWith('resume-1');
+    });
+    expect(mocks.showSuccess).toHaveBeenCalledWith('Resume duplicated');
   });
 });

@@ -30,6 +30,11 @@ export const createCoverLetter = async (data: CoverLetterCreateRequest): Promise
   return response.data;
 };
 
+export const duplicateCoverLetter = async (id: string): Promise<CoverLetter> => {
+  const response = await api.post(`/cover-letters/${id}/duplicate`);
+  return response.data;
+};
+
 export const updateCoverLetter = async (
   id: string,
   data: { template_id?: string; content?: string }

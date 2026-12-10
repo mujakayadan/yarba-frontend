@@ -90,13 +90,7 @@ export interface paths {
   "/api/v1/auth/me": {
     /**
      * Get Current User Info
-     * @description Get current user information.
-     *
-     * Args:
-     *     current_user: Current authenticated active user
-     *
-     * Returns:
-     *     Dict: User information
+     * @description Get current authenticated user summary.
      */
     get: operations["get_current_user_info_api_v1_auth_me_get"];
   };
@@ -204,47 +198,19 @@ export interface paths {
   "/api/v1/auth/users/me/setup-progress": {
     /**
      * Update Setup Progress
-     * @description Update the current user's setup progress.
+     * @description Update the current user's onboarding setup progress.
      */
     put: operations["update_setup_progress_api_v1_auth_users_me_setup_progress_put"];
   };
   "/api/v1/cover-letters": {
     /**
      * Get Cover Letters
-     * @description Get all cover letters for current user with optional filtering, pagination and sorting.
-     *
-     * Args:
-     *     current_user: Current authenticated user
-     *     cover_letter_service: Cover letter service
-     *     template_id: Template ID to filter by
-     *     resume_id: Resume ID to filter by
-     *     skip: Number of cover letters to skip
-     *     limit: Number of cover letters to return
-     *     sort_by: Sort field and direction
-     *
-     * Returns:
-     *     PaginatedCoverLetterResponse: Paginated list of cover letters
+     * @description List paginated cover letters for the current user.
      */
     get: operations["get_cover_letters_api_v1_cover_letters_get"];
     /**
      * Create Cover Letter
-     * @description Create a new cover letter based on an existing resume.
-     *
-     * Args:
-     *     cover_letter_data: Cover letter creation data containing:
-     *         - resume_id: Resume ID that this cover letter is based on
-     *         - generate_pdf: Optional boolean to trigger immediate PDF generation (default: False)
-     *     current_user: Current authenticated user
-     *     cover_letter_service: Cover letter service
-     *     profile_service: Profile service for accessing user preferences
-     *     portfolio_service: Portfolio service for getting active portfolio
-     *     generation_service: Cover letter generation service for PDF generation
-     *
-     * Returns:
-     *     CoverLetterResponse: Created cover letter with has_pdf=True if PDF was generated
-     *
-     * Raises:
-     *     HTTPException: If cover letter creation fails
+     * @description Create a cover letter for an existing resume and generate its content.
      */
     post: operations["create_cover_letter_api_v1_cover_letters_post"];
   };
@@ -252,147 +218,61 @@ export interface paths {
     /**
      * Get Cover Letter
      * @description Get a cover letter by ID.
-     *
-     * Args:
-     *     cover_letter_id: Cover letter ID
-     *     current_user: Current authenticated user
-     *     cover_letter_service: Cover letter service
-     *
-     * Returns:
-     *     CoverLetterResponse: Cover letter data
      */
     get: operations["get_cover_letter_api_v1_cover_letters__cover_letter_id__get"];
     /**
      * Delete Cover Letter
      * @description Delete a cover letter.
-     *
-     * Args:
-     *     cover_letter_id: Cover letter ID
-     *     current_user: Current authenticated user
-     *     cover_letter_service: Cover letter service
      */
     delete: operations["delete_cover_letter_api_v1_cover_letters__cover_letter_id__delete"];
     /**
      * Update Cover Letter
      * @description Update a cover letter.
-     *
-     * Args:
-     *     cover_letter_id: Cover letter ID
-     *     cover_letter_data: Cover letter update data
-     *     current_user: Current authenticated user
-     *     cover_letter_service: Cover letter service
-     *
-     * Returns:
-     *     CoverLetterResponse: Updated cover letter
      */
     patch: operations["update_cover_letter_api_v1_cover_letters__cover_letter_id__patch"];
+  };
+  "/api/v1/cover-letters/{cover_letter_id}/duplicate": {
+    /**
+     * Duplicate Cover Letter
+     * @description Duplicate an existing cover letter without copying its stored PDF.
+     */
+    post: operations["duplicate_cover_letter_api_v1_cover_letters__cover_letter_id__duplicate_post"];
   };
   "/api/v1/cover-letters/{cover_letter_id}/generate": {
     /**
      * Generate Cover Letter
      * @description Generate cover letter content based on job description.
-     *
-     * Args:
-     *     cover_letter_id: Cover letter ID
-     *     current_user: Current authenticated user
-     *     cover_letter_service: Cover letter service
-     *     generation_service: Cover letter generation service
-     *
-     * Returns:
-     *     CoverLetterResponse: Updated cover letter with generated content
      */
     post: operations["generate_cover_letter_api_v1_cover_letters__cover_letter_id__generate_post"];
-  };
-  "/api/v1/cover-letters/{cover_letter_id}/llm-usage": {
-    /**
-     * Get Cover Letter Llm Usage
-     * @description Get LLM usage statistics for a specific cover letter.
-     *
-     * Args:
-     *     cover_letter_id: Cover letter ID
-     *     current_user: Current authenticated user
-     *     cover_letter_service: Cover letter service
-     *     resume_service: Resume service
-     *
-     * Returns:
-     *     Cover letter LLM usage statistics
-     *
-     * Raises:
-     *     HTTPException: If cover letter is not found or access is denied
-     */
-    get: operations["get_cover_letter_llm_usage_api_v1_cover_letters__cover_letter_id__llm_usage_get"];
   };
   "/api/v1/cover-letters/{cover_letter_id}/pdf": {
     /**
      * Get Cover Letter Pdf
-     * @description Get the URL for a cover letter PDF.
-     *
-     * Args:
-     *     cover_letter_id: Cover letter ID
-     *     current_user: Current authenticated user
-     *     cover_letter_service: Cover letter service
-     *
-     * Returns:
-     *     CoverLetterPDFResponse: Object containing the PDF URL
-     *
-     * Raises:
-     *     HTTPException: If cover letter not found or PDF not available
+     * @description Get the stored PDF URL for a cover letter.
      */
     get: operations["get_cover_letter_pdf_api_v1_cover_letters__cover_letter_id__pdf_get"];
     /**
      * Generate Cover Letter Pdf
-     * @description Generate PDF for a cover letter and return its URL.
-     *
-     * NOTE: This endpoint returns a URL to the PDF file stored in S3, not the PDF content itself.
-     * Clients should use the returned URL to download or display the PDF.
-     *
-     * The PDF will be generated and stored in S3 before returning the URL.
-     *
-     * Args:
-     *     cover_letter_id: Cover letter ID
-     *     current_user: Current authenticated user
-     *     timeout: Timeout in seconds for PDF generation
-     *     cover_letter_service: Cover letter service
-     *     generation_service: Cover letter generation service
-     *
-     * Returns:
-     *     CoverLetterPDFResponse: Object containing the PDF URL
+     * @description Generate and store PDF for a cover letter, returning its storage URL.
      */
     post: operations["generate_cover_letter_pdf_api_v1_cover_letters__cover_letter_id__pdf_post"];
     /**
      * Delete Cover Letter Pdf
-     * @description Delete the PDF file for a cover letter.
-     *
-     * Args:
-     *     cover_letter_id: Cover Letter ID
-     *     current_user: Current authenticated user
-     *     cover_letter_service: Cover Letter service
-     *
-     * Returns:
-     *     Empty PDF URL
+     * @description Delete the stored PDF file for a cover letter.
      */
     delete: operations["delete_cover_letter_pdf_api_v1_cover_letters__cover_letter_id__pdf_delete"];
   };
   "/api/v1/cover-letters/{cover_letter_id}/pdf/download": {
     /**
      * Download Cover Letter Pdf
-     * @description Download cover letter PDF bytes through the API (avoids CDN CORS in browsers).
+     * @description Download cover letter PDF bytes directly through the API.
      */
     get: operations["download_cover_letter_pdf_api_v1_cover_letters__cover_letter_id__pdf_download_get"];
   };
   "/api/v1/cover-letters/{cover_letter_id}/upload-pdf": {
     /**
      * Upload Cover Letter Pdf
-     * @description Upload a PDF file for a cover letter directly instead of generating it.
-     *
-     * Args:
-     *     cover_letter_id: Cover Letter ID
-     *     file: PDF file to upload
-     *     current_user: Current authenticated user
-     *     cover_letter_service: Cover Letter service
-     *
-     * Returns:
-     *     PDF URL
+     * @description Upload a PDF file directly for a cover letter.
      */
     post: operations["upload_cover_letter_pdf_api_v1_cover_letters__cover_letter_id__upload_pdf_post"];
   };
@@ -430,13 +310,6 @@ export interface paths {
      * @description Delete the user's portfolio website and all associated resources.
      */
     delete: operations["delete_website_api_v1_portfolio_websites__delete"];
-  };
-  "/api/v1/portfolio-websites/analytics": {
-    /**
-     * Get website analytics
-     * @description Get analytics data for the user's portfolio website.
-     */
-    get: operations["get_website_analytics_api_v1_portfolio_websites_analytics_get"];
   };
   "/api/v1/portfolio-websites/chat/conversations": {
     /**
@@ -491,26 +364,11 @@ export interface paths {
     /**
      * Get Portfolios
      * @description Get the portfolio for the current user.
-     *
-     * Args:
-     *     current_user: Current authenticated user
-     *     portfolio_repository: Portfolio repository
-     *
-     * Returns:
-     *     The user's portfolio or raises 404 if not found
      */
     get: operations["get_portfolios_api_v1_portfolios__get"];
     /**
      * Create Portfolio
      * @description Create a new portfolio.
-     *
-     * Args:
-     *     portfolio_data: Portfolio data
-     *     current_user: Current authenticated user
-     *     profile_repository: Profile repository
-     *
-     * Returns:
-     *     Created portfolio
      */
     post: operations["create_portfolio_api_v1_portfolios__post"];
   };
@@ -518,24 +376,13 @@ export interface paths {
     /**
      * Get Portfolio By Profile
      * @description Get a portfolio by profile ID.
-     *
-     * Args:
-     *     profile_id: Profile ID
-     *     current_user: Current authenticated user
-     *     portfolio_repository: Portfolio repository
-     *
-     * Returns:
-     *     Portfolio
      */
     get: operations["get_portfolio_by_profile_api_v1_portfolios_by_profile__profile_id__get"];
   };
   "/api/v1/portfolios/parse-document": {
     /**
      * Parse Portfolio Document
-     * @description Uploads a portfolio document (PDF, DOCX), parses its content,
-     * and returns a Portfolio data structure based on the parsed information.
-     * This endpoint DOES NOT save the portfolio to the database.
-     * The returned data can be used to subsequently create or update a portfolio.
+     * @description Parse an uploaded PDF or DOCX document into an unsaved Portfolio payload.
      */
     post: operations["parse_portfolio_document_api_v1_portfolios_parse_document_post"];
   };
@@ -543,229 +390,77 @@ export interface paths {
     /**
      * Get Portfolio
      * @description Get a portfolio by ID.
-     *
-     * Args:
-     *     portfolio_id: Portfolio ID
-     *     current_user: Current authenticated user
-     *     portfolio_repository: Portfolio repository
-     *
-     * Returns:
-     *     Portfolio
      */
     get: operations["get_portfolio_api_v1_portfolios__portfolio_id__get"];
     /**
      * Update Portfolio
      * @description Update a portfolio.
-     *
-     * Args:
-     *     portfolio_data: Portfolio data
-     *     portfolio_id: Portfolio ID
-     *     current_user: Current authenticated user
-     *     portfolio_repository: Portfolio repository
-     *
-     * Returns:
-     *     Updated portfolio
      */
     put: operations["update_portfolio_api_v1_portfolios__portfolio_id__put"];
     /**
      * Delete Portfolio
      * @description Delete a portfolio.
-     *
-     * Args:
-     *     portfolio_id: Portfolio ID
-     *     current_user: Current authenticated user
-     *     uow: Unit of work
-     *
-     * Returns:
-     *     None
      */
     delete: operations["delete_portfolio_api_v1_portfolios__portfolio_id__delete"];
     /**
      * Patch Portfolio
      * @description Partially update a portfolio (only specified fields).
-     *
-     * Args:
-     *     portfolio_data: Portfolio data to patch
-     *     portfolio_id: Portfolio ID
-     *     current_user: Current authenticated user
-     *     portfolio_repository: Portfolio repository
-     *
-     * Returns:
-     *     Updated portfolio
      */
     patch: operations["patch_portfolio_api_v1_portfolios__portfolio_id__patch"];
   };
   "/api/v1/portfolios/{portfolio_id}/awards": {
-    /**
-     * Patch Awards
-     * @description Update only the awards section of a portfolio.
-     *
-     * Args:
-     *     awards: Awards data
-     *     portfolio_id: Portfolio ID
-     *     current_user: Current authenticated user
-     *     portfolio_repository: Portfolio repository
-     *
-     * Returns:
-     *     Updated portfolio
-     */
+    /** Patch Awards */
     patch: operations["patch_awards_api_v1_portfolios__portfolio_id__awards_patch"];
   };
   "/api/v1/portfolios/{portfolio_id}/career-summary": {
-    /**
-     * Patch Career Summary
-     * @description Update only the career summary section of a portfolio.
-     *
-     * Args:
-     *     career_summary: Career summary data
-     *     portfolio_id: Portfolio ID
-     *     current_user: Current authenticated user
-     *     portfolio_repository: Portfolio repository
-     *
-     * Returns:
-     *     Updated portfolio
-     */
+    /** Patch Career Summary */
     patch: operations["patch_career_summary_api_v1_portfolios__portfolio_id__career_summary_patch"];
   };
   "/api/v1/portfolios/{portfolio_id}/certifications": {
-    /**
-     * Patch Certifications
-     * @description Update only the certifications section of a portfolio.
-     */
+    /** Patch Certifications */
     patch: operations["patch_certifications_api_v1_portfolios__portfolio_id__certifications_patch"];
   };
   "/api/v1/portfolios/{portfolio_id}/education": {
-    /**
-     * Patch Education
-     * @description Update only the education section of a portfolio.
-     *
-     * Args:
-     *     education: Education data
-     *     portfolio_id: Portfolio ID
-     *     current_user: Current authenticated user
-     *     portfolio_repository: Portfolio repository
-     *
-     * Returns:
-     *     Updated portfolio
-     */
+    /** Patch Education */
     patch: operations["patch_education_api_v1_portfolios__portfolio_id__education_patch"];
   };
   "/api/v1/portfolios/{portfolio_id}/projects": {
-    /**
-     * Patch Projects
-     * @description Update only the projects section of a portfolio.
-     *
-     * Args:
-     *     projects: Projects data
-     *     portfolio_id: Portfolio ID
-     *     current_user: Current authenticated user
-     *     portfolio_repository: Portfolio repository
-     *
-     * Returns:
-     *     Updated portfolio
-     */
+    /** Patch Projects */
     patch: operations["patch_projects_api_v1_portfolios__portfolio_id__projects_patch"];
   };
   "/api/v1/portfolios/{portfolio_id}/publications": {
-    /**
-     * Patch Publications
-     * @description Update only the publications section of a portfolio.
-     *
-     * Args:
-     *     publications: Publications data
-     *     portfolio_id: Portfolio ID
-     *     current_user: Current authenticated user
-     *     portfolio_repository: Portfolio repository
-     *
-     * Returns:
-     *     Updated portfolio
-     */
+    /** Patch Publications */
     patch: operations["patch_publications_api_v1_portfolios__portfolio_id__publications_patch"];
   };
   "/api/v1/portfolios/{portfolio_id}/skills": {
-    /**
-     * Patch Skills
-     * @description Update only the skills section of a portfolio.
-     *
-     * Args:
-     *     skills: Skills data
-     *     portfolio_id: Portfolio ID
-     *     current_user: Current authenticated user
-     *     portfolio_repository: Portfolio repository
-     *
-     * Returns:
-     *     Updated portfolio
-     */
+    /** Patch Skills */
     patch: operations["patch_skills_api_v1_portfolios__portfolio_id__skills_patch"];
   };
   "/api/v1/portfolios/{portfolio_id}/work-experience": {
-    /**
-     * Patch Work Experience
-     * @description Update only the work experience section of a portfolio.
-     *
-     * Args:
-     *     work_experience: Work experience data
-     *     portfolio_id: Portfolio ID
-     *     current_user: Current authenticated user
-     *     portfolio_repository: Portfolio repository
-     *
-     * Returns:
-     *     Updated portfolio
-     */
+    /** Patch Work Experience */
     patch: operations["patch_work_experience_api_v1_portfolios__portfolio_id__work_experience_patch"];
   };
   "/api/v1/profiles/": {
     /**
      * Create Profile
-     * @description Create a new profile.
-     *
-     * Args:
-     *     profile_data: Profile data
-     *     current_user: Current authenticated user
-     *     profile_service: Profile service
-     *
-     * Returns:
-     *     Created profile
+     * @description Create a new profile for the current user.
      */
     post: operations["create_profile_api_v1_profiles__post"];
   };
   "/api/v1/profiles/me": {
     /**
      * Get My Profile
-     * @description Get the current user's profile.
-     *
-     * Args:
-     *     current_user: Current authenticated user
-     *     profile_service: Profile service
-     *
-     * Returns:
-     *     Profile
+     * @description Get or auto-create the current user's profile.
      */
     get: operations["get_my_profile_api_v1_profiles_me_get"];
     /**
      * Update My Profile
      * @description Update the current user's profile.
-     *
-     * Args:
-     *     profile_data: Profile data
-     *     current_user: Current authenticated user
-     *     profile_service: Profile service
-     *
-     * Returns:
-     *     Updated profile
      */
     put: operations["update_my_profile_api_v1_profiles_me_put"];
     /**
      * Patch My Profile
      * @description Patch specific fields of the current user's profile.
-     *
-     * Args:
-     *     profile_data: Fields to update
-     *     current_user: Current authenticated user
-     *     profile_service: Profile service
-     *
-     * Returns:
-     *     Updated profile
      */
     patch: operations["patch_my_profile_api_v1_profiles_me_patch"];
   };
@@ -797,85 +492,20 @@ export interface paths {
   };
   "/api/v1/profiles/me/life-story": {
     /**
-     * Get My Life Story
-     * @description Get only the life story field of the current user's profile.
-     *
-     * Args:
-     *     current_user: Current authenticated user
-     *     profile_service: Profile service
-     *
-     * Returns:
-     *     Life story content
-     */
-    get: operations["get_my_life_story_api_v1_profiles_me_life_story_get"];
-    /**
      * Patch My Life Story
-     * @description Update only the life story field of the current user's profile.
-     *
-     * Args:
-     *     life_story_data: Life story data
-     *     current_user: Current authenticated user
-     *     profile_service: Profile service
-     *
-     * Returns:
-     *     Updated profile
+     * @description Update life story on the current user's profile.
      */
     patch: operations["patch_my_life_story_api_v1_profiles_me_life_story_patch"];
-  };
-  "/api/v1/profiles/me/llm-usage": {
-    /**
-     * Get My Llm Usage
-     * @description Get the current user's LLM usage statistics.
-     *
-     * Args:
-     *     current_user: Current authenticated user
-     *     profile_service: Profile service
-     *
-     * Returns:
-     *     LLM usage statistics
-     */
-    get: operations["get_my_llm_usage_api_v1_profiles_me_llm_usage_get"];
-  };
-  "/api/v1/profiles/me/llm-usage/summary": {
-    /**
-     * Get My Llm Usage Summary
-     * @description Get a simplified summary of the current user's LLM usage statistics.
-     *
-     * This endpoint provides a dashboard-friendly overview of LLM usage without detailed breakdowns.
-     *
-     * Args:
-     *     current_user: Current authenticated user
-     *     profile_service: Profile service
-     *
-     * Returns:
-     *     Simplified LLM usage summary
-     */
-    get: operations["get_my_llm_usage_summary_api_v1_profiles_me_llm_usage_summary_get"];
   };
   "/api/v1/profiles/me/personal-information": {
     /**
      * Get My Personal Info
-     * @description Get the personal information of the current user's profile.
-     *
-     * Args:
-     *     current_user: Current authenticated user
-     *     profile_service: Profile service
-     *
-     * Returns:
-     *     Personal information
+     * @description Get personal information for the current user's profile.
      */
     get: operations["get_my_personal_info_api_v1_profiles_me_personal_information_get"];
     /**
      * Patch My Personal Info
-     * @description Patch specific personal information fields of the current user's profile.
-     *
-     * Args:
-     *     personal_info_data: Personal information fields to update
-     *     current_user: Current authenticated user
-     *     profile_service: Profile service
-     *
-     * Returns:
-     *     Updated profile
+     * @description Patch personal information on the current user's profile.
      */
     patch: operations["patch_my_personal_info_api_v1_profiles_me_personal_information_patch"];
   };
@@ -883,14 +513,6 @@ export interface paths {
     /**
      * Update My Prompt Preferences
      * @description Update the current user's prompt preferences.
-     *
-     * Args:
-     *     preferences_data: Prompt preferences data (partial updates allowed)
-     *     current_user: Current authenticated user
-     *     profile_service: Profile service
-     *
-     * Returns:
-     *     Updated profile response
      */
     put: operations["update_my_prompt_preferences_api_v1_profiles_me_preferences_prompt_put"];
   };
@@ -898,14 +520,6 @@ export interface paths {
     /**
      * Update My System Preferences
      * @description Update the current user's system preferences.
-     *
-     * Args:
-     *     preferences_data: System preferences data (partial updates allowed)
-     *     current_user: Current authenticated user
-     *     profile_service: Profile service
-     *
-     * Returns:
-     *     Updated profile response
      */
     put: operations["update_my_system_preferences_api_v1_profiles_me_preferences_system_put"];
   };
@@ -913,38 +527,16 @@ export interface paths {
     /**
      * Get My Profile Picture
      * @description Get the current user's profile picture key.
-     *
-     * Args:
-     *     current_user: Current authenticated user
-     *     profile_service: Profile service
-     *
-     * Returns:
-     *     Profile picture storage key
      */
     get: operations["get_my_profile_picture_api_v1_profiles_me_profile_picture_get"];
     /**
      * Upload Profile Picture
      * @description Upload a profile picture image.
-     *
-     * Args:
-     *     file: Profile picture image file
-     *     current_user: Current authenticated user
-     *     profile_service: Profile service
-     *
-     * Returns:
-     *     Profile picture storage key
      */
     post: operations["upload_profile_picture_api_v1_profiles_me_profile_picture_post"];
     /**
      * Delete My Profile Picture
      * @description Delete the current user's profile picture.
-     *
-     * Args:
-     *     current_user: Current authenticated user
-     *     profile_service: Profile service
-     *
-     * Returns:
-     *     Empty profile picture key
      */
     delete: operations["delete_my_profile_picture_api_v1_profiles_me_profile_picture_delete"];
   };
@@ -952,53 +544,23 @@ export interface paths {
     /**
      * Get My Signature
      * @description Get the current user's signature key and URL.
-     *
-     * Args:
-     *     current_user: Current authenticated user
-     *     profile_service: Profile service
-     *
-     * Returns:
-     *     Signature storage key and URL
      */
     get: operations["get_my_signature_api_v1_profiles_me_signature_get"];
     /**
      * Upload Signature
      * @description Upload a signature image.
-     *
-     * Args:
-     *     file: Signature image file
-     *     current_user: Current authenticated user
-     *     profile_service: Profile service
-     *
-     * Returns:
-     *     Signature storage key and URL
      */
     post: operations["upload_signature_api_v1_profiles_me_signature_post"];
     /**
      * Delete My Signature
      * @description Delete the current user's signature.
-     *
-     * Args:
-     *     current_user: Current authenticated user
-     *     profile_service: Profile service
-     *
-     * Returns:
-     *     Empty signature key and URL
      */
     delete: operations["delete_my_signature_api_v1_profiles_me_signature_delete"];
   };
   "/api/v1/profiles/{profile_id}": {
     /**
      * Get Profile
-     * @description Get a profile by ID.
-     *
-     * Args:
-     *     profile_id: Profile ID
-     *     current_user: Current authenticated user
-     *     profile_service: Profile service
-     *
-     * Returns:
-     *     Profile
+     * @description Get a profile by ID (must be owner or public).
      */
     get: operations["get_profile_api_v1_profiles__profile_id__get"];
   };
@@ -1023,56 +585,26 @@ export interface paths {
   "/api/v1/resumes": {
     /**
      * Get Resumes
-     * @description Get all resumes for the current user.
-     *
-     * Args:
-     *     current_user: Current authenticated user
-     *     skip: Number of resumes to skip
-     *     limit: Number of resumes to return
-     *     sort_by: Sort field and direction
-     *     search_term: Optional search term
-     *     resume_service: Resume service
-     *
-     * Returns:
-     *     PaginatedResumeResponse: List of resumes and total count
+     * @description List paginated resumes for the current user.
      */
     get: operations["get_resumes_api_v1_resumes_get"];
     /**
      * Create Resume
-     * @description Create a new resume.
-     *
-     * Args:
-     *     request: Resume creation request containing:
-     *         - job_description: Required description of the job being applied for
-     *         - compile_pdf: Optional boolean to trigger immediate PDF compilation (default: False)
-     *     current_user: Current authenticated user
-     *     resume_service: Resume service
-     *     resume_generation_service: Resume generation service
-     *     profile_service: Profile service
-     *     portfolio_service: Portfolio service
-     *
-     * Returns:
-     *     ResumeResponse: Created resume, with content and potentially a PDF link.
-     *
-     * Raises:
-     *     HTTPException: If resume creation or subsequent generation/compilation fails.
+     * @description Create a resume, generate tailored content via LLM, and optionally compile PDF.
      */
     post: operations["create_resume_api_v1_resumes_post"];
   };
   "/api/v1/resumes/list-for-selection": {
     /**
      * List Resumes For Selection
-     * @description Get a list of resumes for selection, containing only ID and formatted name.
+     * @description Get a compact list of resumes for dropdown selection.
      */
     get: operations["list_resumes_for_selection_api_v1_resumes_list_for_selection_get"];
   };
   "/api/v1/resumes/templates": {
     /**
      * Get Available Templates
-     * @description Get available resume templates.
-     *
-     * Returns:
-     *     List[Dict[str, str]]: List of available templates with id, name, and description
+     * @description Get available resume LaTeX templates.
      */
     get: operations["get_available_templates_api_v1_resumes_templates_get"];
   };
@@ -1080,188 +612,51 @@ export interface paths {
     /**
      * Get Resume
      * @description Get a resume by ID.
-     *
-     * Args:
-     *     resume_id: Resume ID
-     *     current_user: Current authenticated user
-     *     resume_service: Resume service
-     *
-     * Returns:
-     *     ResumeResponse: Resume
-     *
-     * Raises:
-     *     HTTPException: If resume not found
      */
     get: operations["get_resume_api_v1_resumes__resume_id__get"];
     /**
      * Update Resume
      * @description Update a resume.
-     *
-     * Args:
-     *     resume_id: Resume ID
-     *     request: Resume update request
-     *     current_user: Current authenticated user
-     *     resume_service: Resume service
-     *
-     * Returns:
-     *     ResumeResponse: Updated resume
-     *
-     * Raises:
-     *     HTTPException: If resume not found or update fails
      */
     put: operations["update_resume_api_v1_resumes__resume_id__put"];
     /**
      * Delete Resume
      * @description Delete a resume.
-     *
-     * Args:
-     *     resume_id: ID of the resume to delete
-     *     current_user: Current authenticated user
-     *     resume_service: Resume service
-     *
-     * Returns:
-     *     None
-     *
-     * Raises:
-     *     HTTPException: If resume deletion fails
      */
     delete: operations["delete_resume_api_v1_resumes__resume_id__delete"];
   };
-  "/api/v1/resumes/{resume_id}/cover-letters": {
+  "/api/v1/resumes/{resume_id}/duplicate": {
     /**
-     * Get cover letters for a resume
-     * @description Get all cover letters associated with a resume.
-     *
-     * Args:
-     *     resume_id: Resume ID
-     *     current_user: Current authenticated user
-     *     resume_service: Resume service
-     *     cover_letter_service: Cover letter service
-     *
-     * Returns:
-     *     List[CoverLetterResponse]: List of cover letters associated with the resume
-     *
-     * Raises:
-     *     HTTPException: If resume not found or doesn't belong to the user
+     * Duplicate Resume
+     * @description Duplicate an existing resume without copying its stored PDF.
      */
-    get: operations["get_resume_cover_letters_api_v1_resumes__resume_id__cover_letters_get"];
-  };
-  "/api/v1/resumes/{resume_id}/llm-usage": {
-    /**
-     * Get Resume Llm Usage
-     * @description Get LLM usage statistics for a specific resume.
-     *
-     * Args:
-     *     resume_id: Resume ID
-     *     current_user: Current authenticated user
-     *     resume_service: Resume service
-     *
-     * Returns:
-     *     Resume LLM usage statistics
-     *
-     * Raises:
-     *     HTTPException: If resume is not found or access is denied
-     */
-    get: operations["get_resume_llm_usage_api_v1_resumes__resume_id__llm_usage_get"];
+    post: operations["duplicate_resume_api_v1_resumes__resume_id__duplicate_post"];
   };
   "/api/v1/resumes/{resume_id}/pdf": {
     /**
      * Get Resume Pdf
-     * @description Get resume PDF URL from S3.
-     *
-     * NOTE: This endpoint returns a URL to the PDF file stored in S3, not the PDF content itself.
-     * Clients should use the returned URL to download or display the PDF.
-     *
-     * If the PDF doesn't exist yet, it will be generated and stored in S3 before returning the URL.
-     *
-     * Args:
-     *     resume_id: Resume ID
-     *     current_user: Current authenticated user
-     *     timeout: Timeout in seconds for PDF generation if needed
-     *     resume_service: Resume service
-     *     resume_generation_service: Resume generation service
-     *
-     * Returns:
-     *     ResumePDFResponse: Object containing the PDF URL
+     * @description Get or compile and store the resume PDF URL.
      */
     get: operations["get_resume_pdf_api_v1_resumes__resume_id__pdf_get"];
     /**
      * Delete Resume Pdf
-     * @description Delete the PDF file for a resume.
-     *
-     * Args:
-     *     resume_id: Resume ID
-     *     current_user: Current authenticated user
-     *     resume_service: Resume service
-     *
-     * Returns:
-     *     Empty PDF URL
+     * @description Delete the stored PDF file for a resume.
      */
     delete: operations["delete_resume_pdf_api_v1_resumes__resume_id__pdf_delete"];
   };
   "/api/v1/resumes/{resume_id}/pdf/download": {
     /**
      * Download Resume Pdf
-     * @description Download resume PDF bytes through the API (avoids CDN CORS in browsers).
+     * @description Download resume PDF bytes directly through the API.
      */
     get: operations["download_resume_pdf_api_v1_resumes__resume_id__pdf_download_get"];
-  };
-  "/api/v1/resumes/{resume_id}/populate-text-content": {
-    /**
-     * Populate Resume Text Content
-     * @description Populate or update the complete textual content of an existing resume using LLM.
-     * This focuses only on the textual content, not PDF generation.
-     *
-     * Args:
-     *     resume_id: Resume ID
-     *     current_user: Current authenticated user
-     *     resume_generation_service: Resume generation service
-     *     resume_service: Resume service
-     *
-     * Returns:
-     *     ResumeResponse: Resume with updated textual content
-     *
-     * Raises:
-     *     HTTPException: If content population fails or resume is not found
-     */
-    post: operations["populate_resume_text_content_api_v1_resumes__resume_id__populate_text_content_post"];
   };
   "/api/v1/resumes/{resume_id}/regenerate": {
     /**
      * Regenerate Resume
-     * @description Regenerate a resume.
-     *
-     * Args:
-     *     resume_id: Resume ID
-     *     current_user: Current authenticated user
-     *     generate_pdf: Whether to regenerate the PDF as well
-     *     resume_service: Resume service
-     *     resume_generation_service: Resume generation service
-     *     profile_service: Profile service
-     *
-     * Returns:
-     *     ResumeResponse: Regenerated resume
-     *
-     * Raises:
-     *     HTTPException: If resume regeneration fails
+     * @description Regenerate resume content and optionally recompile PDF.
      */
     post: operations["regenerate_resume_api_v1_resumes__resume_id__regenerate_post"];
-  };
-  "/api/v1/resumes/{resume_id}/upload-pdf": {
-    /**
-     * Upload Resume Pdf
-     * @description Upload a PDF file for a resume directly instead of generating it.
-     *
-     * Args:
-     *     resume_id: Resume ID
-     *     file: PDF file to upload
-     *     current_user: Current authenticated user
-     *     resume_service: Resume service
-     *
-     * Returns:
-     *     PDF URL
-     */
-    post: operations["upload_resume_pdf_api_v1_resumes__resume_id__upload_pdf_post"];
   };
   "/api/v1/webhooks/resend": {
     /**
@@ -1651,14 +1046,6 @@ export interface components {
       /** File */
       file: string;
     };
-    /** Body_upload_resume_pdf_api_v1_resumes__resume_id__upload_pdf_post */
-    Body_upload_resume_pdf_api_v1_resumes__resume_id__upload_pdf_post: {
-      /**
-       * File
-       * @description PDF file to upload
-       */
-      file: string;
-    };
     /** Body_upload_signature_api_v1_profiles_me_signature_post */
     Body_upload_signature_api_v1_profiles_me_signature_post: {
       /** File */
@@ -1726,10 +1113,7 @@ export interface components {
        */
       new_password: string;
     };
-    /**
-     * ChatMessage
-     * @description A single message in chat history.
-     */
+    /** ChatMessage */
     ChatMessage: {
       /** Content */
       content: string;
@@ -1756,50 +1140,7 @@ export interface components {
       /** @description Resume ID that this cover letter is based on */
       resume_id: components["schemas"]["PydanticObjectId"];
     };
-    /**
-     * CoverLetterLLMUsageResponse
-     * @description Response model for cover letter LLM usage statistics.
-     */
-    CoverLetterLLMUsageResponse: {
-      /**
-       * Company Name
-       * @description Company name
-       */
-      company_name?: string | null;
-      /**
-       * Cover Letter Id
-       * @description Cover letter ID
-       */
-      cover_letter_id: string;
-      /**
-       * Created At
-       * Format: date-time
-       * @description When the cover letter was created
-       */
-      created_at: string;
-      /**
-       * Job Title
-       * @description Job title
-       */
-      job_title?: string | null;
-      /**
-       * Resume Id
-       * @description Resume ID
-       */
-      resume_id: string;
-      /**
-       * Updated At
-       * Format: date-time
-       * @description When the cover letter was last updated
-       */
-      updated_at: string;
-      /** @description LLM usage statistics */
-      usage: components["schemas"]["LLMUsageStats"];
-    };
-    /**
-     * CoverLetterPDFResponse
-     * @description Response model for cover letter PDF URL.
-     */
+    /** CoverLetterPDFResponse */
     CoverLetterPDFResponse: {
       /** Pdf Url */
       pdf_url?: string | null;
@@ -1834,6 +1175,11 @@ export interface components {
       /** Template Id */
       template_id?: string | null;
       /**
+       * Title
+       * @description Cover letter title
+       */
+      title?: string | null;
+      /**
        * Updated At
        * Format: date-time
        * @description Last update timestamp
@@ -1851,6 +1197,8 @@ export interface components {
       content?: string | null;
       /** Template Id */
       template_id?: string | null;
+      /** Title */
+      title?: string | null;
     };
     /**
      * CustomSections
@@ -2088,13 +1436,16 @@ export interface components {
       metadata?: {
         [key: string]: unknown;
       };
+      /** Notes */
+      notes?: string | null;
       /** Resume Id */
       resume_id?: string | null;
       /**
        * Status
        * @default draft
+       * @enum {string}
        */
-      status?: string;
+      status?: "draft" | "preview_ready" | "submitted" | "failed" | "skipped" | "saved" | "applied" | "interviewing" | "offer" | "rejected" | "withdrawn";
     };
     /** JobApplicationResponse */
     JobApplicationResponse: {
@@ -2119,12 +1470,17 @@ export interface components {
       metadata: {
         [key: string]: unknown;
       };
+      /** Notes */
+      notes?: string | null;
       /** Platform */
       platform: string | null;
       /** Resume Id */
       resume_id: string | null;
-      /** Status */
-      status: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "draft" | "preview_ready" | "submitted" | "failed" | "skipped" | "saved" | "applied" | "interviewing" | "offer" | "rejected" | "withdrawn";
       /** Submitted At */
       submitted_at: string | null;
       /**
@@ -2135,14 +1491,26 @@ export interface components {
     };
     /** JobApplicationUpdate */
     JobApplicationUpdate: {
+      /** Company Name */
+      company_name?: string | null;
+      /** Cover Letter Id */
+      cover_letter_id?: string | null;
       /** Error Message */
       error_message?: string | null;
+      /** Job Title */
+      job_title?: string | null;
+      /** Job Url */
+      job_url?: string | null;
       /** Metadata */
       metadata?: {
         [key: string]: unknown;
       } | null;
+      /** Notes */
+      notes?: string | null;
+      /** Resume Id */
+      resume_id?: string | null;
       /** Status */
-      status: string;
+      status?: ("draft" | "preview_ready" | "submitted" | "failed" | "skipped" | "saved" | "applied" | "interviewing" | "offer" | "rejected" | "withdrawn") | null;
     };
     /**
      * JobDetails
@@ -2308,85 +1676,6 @@ export interface components {
         };
       };
     };
-    /**
-     * LLMUsageStats
-     * @description LLM usage statistics for a specific resume.
-     */
-    LLMUsageStats: {
-      /**
-       * Last Used
-       * @description Last time LLM was used for this resume
-       */
-      last_used?: string | null;
-      /**
-       * Total Cost
-       * @description Total cost in USD for this resume
-       * @default 0
-       */
-      total_cost?: number;
-      /**
-       * Total Input Tokens
-       * @description Total number of input tokens
-       * @default 0
-       */
-      total_input_tokens?: number;
-      /**
-       * Total Output Tokens
-       * @description Total number of output tokens
-       * @default 0
-       */
-      total_output_tokens?: number;
-      /**
-       * Total Tokens
-       * @description Total number of tokens used for this resume
-       * @default 0
-       */
-      total_tokens?: number;
-      /**
-       * Usage By Model
-       * @description Usage breakdown by model: {model_name: {tokens: count, cost: amount}}
-       */
-      usage_by_model?: {
-        [key: string]: {
-          [key: string]: number;
-        };
-      };
-      /**
-       * Usage By Operation
-       * @description Usage breakdown by operation type: {operation: {tokens: count, cost: amount}}
-       */
-      usage_by_operation?: {
-        [key: string]: {
-          [key: string]: number;
-        };
-      };
-    };
-    /**
-     * LLMUsageSummary
-     * @description Simplified response model for LLM usage summary statistics.
-     */
-    LLMUsageSummary: {
-      /** Cost Limit Percentage */
-      cost_limit_percentage: number;
-      /** Current Month Cost */
-      current_month_cost: number;
-      /** Current Month Tokens */
-      current_month_tokens: number;
-      /** Model Count */
-      model_count: number;
-      /** Monthly Cost Limit */
-      monthly_cost_limit: number | null;
-      /** Monthly Quota */
-      monthly_quota: number | null;
-      /** Operation Count */
-      operation_count: number;
-      /** Total Cost */
-      total_cost: number;
-      /** Total Tokens */
-      total_tokens: number;
-      /** Usage Limit Percentage */
-      usage_limit_percentage: number;
-    };
     /** LegalAcceptanceRequest */
     LegalAcceptanceRequest: {
       /**
@@ -2476,14 +1765,6 @@ export interface components {
       life_story: string;
     };
     /**
-     * LifeStoryResponse
-     * @description Response model for returning just the life story.
-     */
-    LifeStoryResponse: {
-      /** Life Story */
-      life_story?: string | null;
-    };
-    /**
      * LogisticsPreferences
      * @description Non-sensitive application logistics.
      */
@@ -2496,6 +1777,32 @@ export interface components {
       notice_period?: string | null;
       /** Referral Source */
       referral_source?: string | null;
+    };
+    /**
+     * MatchAnalysis
+     * @description ATS match score and missing-skills analysis against the target job description.
+     */
+    MatchAnalysis: {
+      /**
+       * Matched Keywords
+       * @description Job description keywords and skills present in the candidate's tailored resume
+       */
+      matched_keywords?: string[];
+      /**
+       * Missing Skills
+       * @description Required or preferred skills from the job description missing from the candidate's portfolio
+       */
+      missing_skills?: string[];
+      /**
+       * Score
+       * @description Estimated ATS match score from 0 to 100
+       */
+      score: number;
+      /**
+       * Tailoring Notes
+       * @description Actionable notes explaining tailoring decisions or key skill gaps
+       */
+      tailoring_notes?: string[];
     };
     /**
      * MessageResponse
@@ -2798,10 +2105,7 @@ export interface components {
        */
       work_experience?: components["schemas"]["WorkExperience"][];
     };
-    /**
-     * PortfolioChatConversationDetailResponse
-     * @description Full conversation transcript for owner review.
-     */
+    /** PortfolioChatConversationDetailResponse */
     PortfolioChatConversationDetailResponse: {
       /** Calendly Mentioned */
       calendly_mentioned: boolean;
@@ -2830,10 +2134,7 @@ export interface components {
       /** User Agent */
       user_agent?: string | null;
     };
-    /**
-     * PortfolioChatConversationListResponse
-     * @description Paginated conversation list with stats.
-     */
+    /** PortfolioChatConversationListResponse */
     PortfolioChatConversationListResponse: {
       /** Conversations */
       conversations: components["schemas"]["PortfolioChatConversationSummary"][];
@@ -2841,10 +2142,7 @@ export interface components {
       /** Total */
       total: number;
     };
-    /**
-     * PortfolioChatConversationSummary
-     * @description Summary row for conversation list.
-     */
+    /** PortfolioChatConversationSummary */
     PortfolioChatConversationSummary: {
       /** Calendly Mentioned */
       calendly_mentioned: boolean;
@@ -2867,10 +2165,7 @@ export interface components {
       /** Subdomain */
       subdomain: string;
     };
-    /**
-     * PortfolioChatMessageResponse
-     * @description A message in a stored conversation.
-     */
+    /** PortfolioChatMessageResponse */
     PortfolioChatMessageResponse: {
       /** Content */
       content: string;
@@ -2882,10 +2177,7 @@ export interface components {
       /** Role */
       role: string;
     };
-    /**
-     * PortfolioChatRequest
-     * @description Request body for portfolio chatbot.
-     */
+    /** PortfolioChatRequest */
     PortfolioChatRequest: {
       /** Conversation Id */
       conversation_id?: string | null;
@@ -2896,20 +2188,14 @@ export interface components {
       /** Subdomain */
       subdomain: string;
     };
-    /**
-     * PortfolioChatResponse
-     * @description Response from portfolio chatbot.
-     */
+    /** PortfolioChatResponse */
     PortfolioChatResponse: {
       /** Conversation Id */
       conversation_id: string;
       /** Response */
       response: string;
     };
-    /**
-     * PortfolioChatStats
-     * @description Aggregate chat metrics for the owner dashboard.
-     */
+    /** PortfolioChatStats */
     PortfolioChatStats: {
       /** Conversations This Week */
       conversations_this_week: number;
@@ -3208,10 +2494,7 @@ export interface components {
       /** Life Story */
       life_story?: string | null;
     };
-    /**
-     * ProfilePictureResponse
-     * @description Response model for profile picture storage key.
-     */
+    /** ProfilePictureResponse */
     ProfilePictureResponse: {
       /** Profile Picture Key */
       profile_picture_key?: string | null;
@@ -3677,50 +2960,7 @@ export interface components {
        */
       template_id?: string | null;
     };
-    /**
-     * ResumeLLMUsageResponse
-     * @description Response model for resume LLM usage statistics.
-     */
-    ResumeLLMUsageResponse: {
-      /**
-       * Company Name
-       * @description Company name
-       */
-      company_name?: string | null;
-      /**
-       * Created At
-       * Format: date-time
-       * @description When the resume was created
-       */
-      created_at: string;
-      /**
-       * Job Title
-       * @description Job title
-       */
-      job_title?: string | null;
-      /**
-       * Resume Id
-       * @description Resume ID
-       */
-      resume_id: string;
-      /**
-       * Title
-       * @description Resume title
-       */
-      title?: string | null;
-      /**
-       * Updated At
-       * Format: date-time
-       * @description When the resume was last updated
-       */
-      updated_at: string;
-      /** @description LLM usage statistics */
-      usage: components["schemas"]["LLMUsageStats"];
-    };
-    /**
-     * ResumePDFResponse
-     * @description Response model for resume PDF URL.
-     */
+    /** ResumePDFResponse */
     ResumePDFResponse: {
       /** Pdf Url */
       pdf_url?: string | null;
@@ -3771,6 +3011,8 @@ export interface components {
        * @description Job title
        */
       job_title?: string | null;
+      /** @description ATS match score and missing-skills analysis */
+      match_analysis?: components["schemas"]["MatchAnalysis"] | null;
       /** @description Portfolio ID */
       portfolio_id: components["schemas"]["PydanticObjectId"];
       /** @description Profile ID */
@@ -3796,7 +3038,7 @@ export interface components {
     };
     /**
      * ResumeSelectionItem
-     * @description Schema for a single resume item in a selection list.
+     * @description Compact resume item for dropdown selection.
      */
     ResumeSelectionItem: {
       /** @description Resume ID */
@@ -4136,56 +3378,6 @@ export interface components {
      * @enum {string}
      */
     VeteranStatus: "decline_to_answer" | "not_a_veteran" | "veteran";
-    /**
-     * WebsiteAnalytics
-     * @description Website analytics data.
-     */
-    WebsiteAnalytics: {
-      /**
-       * Avg Session Duration
-       * @default 0
-       */
-      avg_session_duration?: number;
-      /**
-       * Bounce Rate
-       * @default 0
-       */
-      bounce_rate?: number;
-      /**
-       * Page Views
-       * @default 0
-       */
-      page_views?: number;
-      /**
-       * Period End
-       * Format: date-time
-       */
-      period_end: string;
-      /**
-       * Period Start
-       * Format: date-time
-       */
-      period_start: string;
-      /**
-       * Top Pages
-       * @default []
-       */
-      top_pages?: {
-          [key: string]: number;
-        }[];
-      /**
-       * Traffic Sources
-       * @default {}
-       */
-      traffic_sources?: {
-        [key: string]: number;
-      };
-      /**
-       * Unique Visitors
-       * @default 0
-       */
-      unique_visitors?: number;
-    };
     /**
      * WebsitePublicationAcknowledgement
      * @description Evidence that a user confirmed public-content publication requirements.
@@ -4722,13 +3914,7 @@ export interface operations {
   };
   /**
    * Get Current User Info
-   * @description Get current user information.
-   *
-   * Args:
-   *     current_user: Current authenticated active user
-   *
-   * Returns:
-   *     Dict: User information
+   * @description Get current authenticated user summary.
    */
   get_current_user_info_api_v1_auth_me_get: {
     responses: {
@@ -5085,7 +4271,7 @@ export interface operations {
   };
   /**
    * Update Setup Progress
-   * @description Update the current user's setup progress.
+   * @description Update the current user's onboarding setup progress.
    */
   update_setup_progress_api_v1_auth_users_me_setup_progress_put: {
     requestBody: {
@@ -5110,32 +4296,15 @@ export interface operations {
   };
   /**
    * Get Cover Letters
-   * @description Get all cover letters for current user with optional filtering, pagination and sorting.
-   *
-   * Args:
-   *     current_user: Current authenticated user
-   *     cover_letter_service: Cover letter service
-   *     template_id: Template ID to filter by
-   *     resume_id: Resume ID to filter by
-   *     skip: Number of cover letters to skip
-   *     limit: Number of cover letters to return
-   *     sort_by: Sort field and direction
-   *
-   * Returns:
-   *     PaginatedCoverLetterResponse: Paginated list of cover letters
+   * @description List paginated cover letters for the current user.
    */
   get_cover_letters_api_v1_cover_letters_get: {
     parameters: {
       query?: {
-        /** @description Filter by template ID */
         template_id?: string | null;
-        /** @description Filter by resume ID */
         resume_id?: components["schemas"]["PydanticObjectId"] | null;
-        /** @description Number of cover letters to skip */
         skip?: number;
-        /** @description Number of cover letters to return */
         limit?: number;
-        /** @description Sort field and direction */
         sort_by?: string;
       };
     };
@@ -5156,23 +4325,7 @@ export interface operations {
   };
   /**
    * Create Cover Letter
-   * @description Create a new cover letter based on an existing resume.
-   *
-   * Args:
-   *     cover_letter_data: Cover letter creation data containing:
-   *         - resume_id: Resume ID that this cover letter is based on
-   *         - generate_pdf: Optional boolean to trigger immediate PDF generation (default: False)
-   *     current_user: Current authenticated user
-   *     cover_letter_service: Cover letter service
-   *     profile_service: Profile service for accessing user preferences
-   *     portfolio_service: Portfolio service for getting active portfolio
-   *     generation_service: Cover letter generation service for PDF generation
-   *
-   * Returns:
-   *     CoverLetterResponse: Created cover letter with has_pdf=True if PDF was generated
-   *
-   * Raises:
-   *     HTTPException: If cover letter creation fails
+   * @description Create a cover letter for an existing resume and generate its content.
    */
   create_cover_letter_api_v1_cover_letters_post: {
     requestBody: {
@@ -5198,14 +4351,6 @@ export interface operations {
   /**
    * Get Cover Letter
    * @description Get a cover letter by ID.
-   *
-   * Args:
-   *     cover_letter_id: Cover letter ID
-   *     current_user: Current authenticated user
-   *     cover_letter_service: Cover letter service
-   *
-   * Returns:
-   *     CoverLetterResponse: Cover letter data
    */
   get_cover_letter_api_v1_cover_letters__cover_letter_id__get: {
     parameters: {
@@ -5232,11 +4377,6 @@ export interface operations {
   /**
    * Delete Cover Letter
    * @description Delete a cover letter.
-   *
-   * Args:
-   *     cover_letter_id: Cover letter ID
-   *     current_user: Current authenticated user
-   *     cover_letter_service: Cover letter service
    */
   delete_cover_letter_api_v1_cover_letters__cover_letter_id__delete: {
     parameters: {
@@ -5261,15 +4401,6 @@ export interface operations {
   /**
    * Update Cover Letter
    * @description Update a cover letter.
-   *
-   * Args:
-   *     cover_letter_id: Cover letter ID
-   *     cover_letter_data: Cover letter update data
-   *     current_user: Current authenticated user
-   *     cover_letter_service: Cover letter service
-   *
-   * Returns:
-   *     CoverLetterResponse: Updated cover letter
    */
   update_cover_letter_api_v1_cover_letters__cover_letter_id__patch: {
     parameters: {
@@ -5299,17 +4430,34 @@ export interface operations {
     };
   };
   /**
+   * Duplicate Cover Letter
+   * @description Duplicate an existing cover letter without copying its stored PDF.
+   */
+  duplicate_cover_letter_api_v1_cover_letters__cover_letter_id__duplicate_post: {
+    parameters: {
+      path: {
+        /** @description Cover letter ID */
+        cover_letter_id: components["schemas"]["PydanticObjectId"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["CoverLetterResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
    * Generate Cover Letter
    * @description Generate cover letter content based on job description.
-   *
-   * Args:
-   *     cover_letter_id: Cover letter ID
-   *     current_user: Current authenticated user
-   *     cover_letter_service: Cover letter service
-   *     generation_service: Cover letter generation service
-   *
-   * Returns:
-   *     CoverLetterResponse: Updated cover letter with generated content
    */
   generate_cover_letter_api_v1_cover_letters__cover_letter_id__generate_post: {
     parameters: {
@@ -5334,57 +4482,8 @@ export interface operations {
     };
   };
   /**
-   * Get Cover Letter Llm Usage
-   * @description Get LLM usage statistics for a specific cover letter.
-   *
-   * Args:
-   *     cover_letter_id: Cover letter ID
-   *     current_user: Current authenticated user
-   *     cover_letter_service: Cover letter service
-   *     resume_service: Resume service
-   *
-   * Returns:
-   *     Cover letter LLM usage statistics
-   *
-   * Raises:
-   *     HTTPException: If cover letter is not found or access is denied
-   */
-  get_cover_letter_llm_usage_api_v1_cover_letters__cover_letter_id__llm_usage_get: {
-    parameters: {
-      path: {
-        /** @description Cover Letter ID */
-        cover_letter_id: components["schemas"]["PydanticObjectId"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["CoverLetterLLMUsageResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
    * Get Cover Letter Pdf
-   * @description Get the URL for a cover letter PDF.
-   *
-   * Args:
-   *     cover_letter_id: Cover letter ID
-   *     current_user: Current authenticated user
-   *     cover_letter_service: Cover letter service
-   *
-   * Returns:
-   *     CoverLetterPDFResponse: Object containing the PDF URL
-   *
-   * Raises:
-   *     HTTPException: If cover letter not found or PDF not available
+   * @description Get the stored PDF URL for a cover letter.
    */
   get_cover_letter_pdf_api_v1_cover_letters__cover_letter_id__pdf_get: {
     parameters: {
@@ -5414,27 +4513,11 @@ export interface operations {
   };
   /**
    * Generate Cover Letter Pdf
-   * @description Generate PDF for a cover letter and return its URL.
-   *
-   * NOTE: This endpoint returns a URL to the PDF file stored in S3, not the PDF content itself.
-   * Clients should use the returned URL to download or display the PDF.
-   *
-   * The PDF will be generated and stored in S3 before returning the URL.
-   *
-   * Args:
-   *     cover_letter_id: Cover letter ID
-   *     current_user: Current authenticated user
-   *     timeout: Timeout in seconds for PDF generation
-   *     cover_letter_service: Cover letter service
-   *     generation_service: Cover letter generation service
-   *
-   * Returns:
-   *     CoverLetterPDFResponse: Object containing the PDF URL
+   * @description Generate and store PDF for a cover letter, returning its storage URL.
    */
   generate_cover_letter_pdf_api_v1_cover_letters__cover_letter_id__pdf_post: {
     parameters: {
       query?: {
-        /** @description Timeout in seconds for PDF generation */
         timeout?: number;
       };
       path: {
@@ -5459,15 +4542,7 @@ export interface operations {
   };
   /**
    * Delete Cover Letter Pdf
-   * @description Delete the PDF file for a cover letter.
-   *
-   * Args:
-   *     cover_letter_id: Cover Letter ID
-   *     current_user: Current authenticated user
-   *     cover_letter_service: Cover Letter service
-   *
-   * Returns:
-   *     Empty PDF URL
+   * @description Delete the stored PDF file for a cover letter.
    */
   delete_cover_letter_pdf_api_v1_cover_letters__cover_letter_id__pdf_delete: {
     parameters: {
@@ -5493,7 +4568,7 @@ export interface operations {
   };
   /**
    * Download Cover Letter Pdf
-   * @description Download cover letter PDF bytes through the API (avoids CDN CORS in browsers).
+   * @description Download cover letter PDF bytes directly through the API.
    */
   download_cover_letter_pdf_api_v1_cover_letters__cover_letter_id__pdf_download_get: {
     parameters: {
@@ -5519,16 +4594,7 @@ export interface operations {
   };
   /**
    * Upload Cover Letter Pdf
-   * @description Upload a PDF file for a cover letter directly instead of generating it.
-   *
-   * Args:
-   *     cover_letter_id: Cover Letter ID
-   *     file: PDF file to upload
-   *     current_user: Current authenticated user
-   *     cover_letter_service: Cover Letter service
-   *
-   * Returns:
-   *     PDF URL
+   * @description Upload a PDF file directly for a cover letter.
    */
   upload_cover_letter_pdf_api_v1_cover_letters__cover_letter_id__upload_pdf_post: {
     parameters: {
@@ -5676,20 +4742,6 @@ export interface operations {
       /** @description Successful Response */
       204: {
         content: never;
-      };
-    };
-  };
-  /**
-   * Get website analytics
-   * @description Get analytics data for the user's portfolio website.
-   */
-  get_website_analytics_api_v1_portfolio_websites_analytics_get: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["WebsiteAnalytics"];
-        };
       };
     };
   };
@@ -5867,13 +4919,6 @@ export interface operations {
   /**
    * Get Portfolios
    * @description Get the portfolio for the current user.
-   *
-   * Args:
-   *     current_user: Current authenticated user
-   *     portfolio_repository: Portfolio repository
-   *
-   * Returns:
-   *     The user's portfolio or raises 404 if not found
    */
   get_portfolios_api_v1_portfolios__get: {
     responses: {
@@ -5888,14 +4933,6 @@ export interface operations {
   /**
    * Create Portfolio
    * @description Create a new portfolio.
-   *
-   * Args:
-   *     portfolio_data: Portfolio data
-   *     current_user: Current authenticated user
-   *     profile_repository: Profile repository
-   *
-   * Returns:
-   *     Created portfolio
    */
   create_portfolio_api_v1_portfolios__post: {
     requestBody: {
@@ -5921,14 +4958,6 @@ export interface operations {
   /**
    * Get Portfolio By Profile
    * @description Get a portfolio by profile ID.
-   *
-   * Args:
-   *     profile_id: Profile ID
-   *     current_user: Current authenticated user
-   *     portfolio_repository: Portfolio repository
-   *
-   * Returns:
-   *     Portfolio
    */
   get_portfolio_by_profile_api_v1_portfolios_by_profile__profile_id__get: {
     parameters: {
@@ -5954,10 +4983,7 @@ export interface operations {
   };
   /**
    * Parse Portfolio Document
-   * @description Uploads a portfolio document (PDF, DOCX), parses its content,
-   * and returns a Portfolio data structure based on the parsed information.
-   * This endpoint DOES NOT save the portfolio to the database.
-   * The returned data can be used to subsequently create or update a portfolio.
+   * @description Parse an uploaded PDF or DOCX document into an unsaved Portfolio payload.
    */
   parse_portfolio_document_api_v1_portfolios_parse_document_post: {
     requestBody: {
@@ -5983,14 +5009,6 @@ export interface operations {
   /**
    * Get Portfolio
    * @description Get a portfolio by ID.
-   *
-   * Args:
-   *     portfolio_id: Portfolio ID
-   *     current_user: Current authenticated user
-   *     portfolio_repository: Portfolio repository
-   *
-   * Returns:
-   *     Portfolio
    */
   get_portfolio_api_v1_portfolios__portfolio_id__get: {
     parameters: {
@@ -6017,15 +5035,6 @@ export interface operations {
   /**
    * Update Portfolio
    * @description Update a portfolio.
-   *
-   * Args:
-   *     portfolio_data: Portfolio data
-   *     portfolio_id: Portfolio ID
-   *     current_user: Current authenticated user
-   *     portfolio_repository: Portfolio repository
-   *
-   * Returns:
-   *     Updated portfolio
    */
   update_portfolio_api_v1_portfolios__portfolio_id__put: {
     parameters: {
@@ -6057,14 +5066,6 @@ export interface operations {
   /**
    * Delete Portfolio
    * @description Delete a portfolio.
-   *
-   * Args:
-   *     portfolio_id: Portfolio ID
-   *     current_user: Current authenticated user
-   *     uow: Unit of work
-   *
-   * Returns:
-   *     None
    */
   delete_portfolio_api_v1_portfolios__portfolio_id__delete: {
     parameters: {
@@ -6089,15 +5090,6 @@ export interface operations {
   /**
    * Patch Portfolio
    * @description Partially update a portfolio (only specified fields).
-   *
-   * Args:
-   *     portfolio_data: Portfolio data to patch
-   *     portfolio_id: Portfolio ID
-   *     current_user: Current authenticated user
-   *     portfolio_repository: Portfolio repository
-   *
-   * Returns:
-   *     Updated portfolio
    */
   patch_portfolio_api_v1_portfolios__portfolio_id__patch: {
     parameters: {
@@ -6126,19 +5118,7 @@ export interface operations {
       };
     };
   };
-  /**
-   * Patch Awards
-   * @description Update only the awards section of a portfolio.
-   *
-   * Args:
-   *     awards: Awards data
-   *     portfolio_id: Portfolio ID
-   *     current_user: Current authenticated user
-   *     portfolio_repository: Portfolio repository
-   *
-   * Returns:
-   *     Updated portfolio
-   */
+  /** Patch Awards */
   patch_awards_api_v1_portfolios__portfolio_id__awards_patch: {
     parameters: {
       path: {
@@ -6166,19 +5146,7 @@ export interface operations {
       };
     };
   };
-  /**
-   * Patch Career Summary
-   * @description Update only the career summary section of a portfolio.
-   *
-   * Args:
-   *     career_summary: Career summary data
-   *     portfolio_id: Portfolio ID
-   *     current_user: Current authenticated user
-   *     portfolio_repository: Portfolio repository
-   *
-   * Returns:
-   *     Updated portfolio
-   */
+  /** Patch Career Summary */
   patch_career_summary_api_v1_portfolios__portfolio_id__career_summary_patch: {
     parameters: {
       path: {
@@ -6206,10 +5174,7 @@ export interface operations {
       };
     };
   };
-  /**
-   * Patch Certifications
-   * @description Update only the certifications section of a portfolio.
-   */
+  /** Patch Certifications */
   patch_certifications_api_v1_portfolios__portfolio_id__certifications_patch: {
     parameters: {
       path: {
@@ -6237,19 +5202,7 @@ export interface operations {
       };
     };
   };
-  /**
-   * Patch Education
-   * @description Update only the education section of a portfolio.
-   *
-   * Args:
-   *     education: Education data
-   *     portfolio_id: Portfolio ID
-   *     current_user: Current authenticated user
-   *     portfolio_repository: Portfolio repository
-   *
-   * Returns:
-   *     Updated portfolio
-   */
+  /** Patch Education */
   patch_education_api_v1_portfolios__portfolio_id__education_patch: {
     parameters: {
       path: {
@@ -6277,19 +5230,7 @@ export interface operations {
       };
     };
   };
-  /**
-   * Patch Projects
-   * @description Update only the projects section of a portfolio.
-   *
-   * Args:
-   *     projects: Projects data
-   *     portfolio_id: Portfolio ID
-   *     current_user: Current authenticated user
-   *     portfolio_repository: Portfolio repository
-   *
-   * Returns:
-   *     Updated portfolio
-   */
+  /** Patch Projects */
   patch_projects_api_v1_portfolios__portfolio_id__projects_patch: {
     parameters: {
       path: {
@@ -6317,19 +5258,7 @@ export interface operations {
       };
     };
   };
-  /**
-   * Patch Publications
-   * @description Update only the publications section of a portfolio.
-   *
-   * Args:
-   *     publications: Publications data
-   *     portfolio_id: Portfolio ID
-   *     current_user: Current authenticated user
-   *     portfolio_repository: Portfolio repository
-   *
-   * Returns:
-   *     Updated portfolio
-   */
+  /** Patch Publications */
   patch_publications_api_v1_portfolios__portfolio_id__publications_patch: {
     parameters: {
       path: {
@@ -6357,19 +5286,7 @@ export interface operations {
       };
     };
   };
-  /**
-   * Patch Skills
-   * @description Update only the skills section of a portfolio.
-   *
-   * Args:
-   *     skills: Skills data
-   *     portfolio_id: Portfolio ID
-   *     current_user: Current authenticated user
-   *     portfolio_repository: Portfolio repository
-   *
-   * Returns:
-   *     Updated portfolio
-   */
+  /** Patch Skills */
   patch_skills_api_v1_portfolios__portfolio_id__skills_patch: {
     parameters: {
       path: {
@@ -6397,19 +5314,7 @@ export interface operations {
       };
     };
   };
-  /**
-   * Patch Work Experience
-   * @description Update only the work experience section of a portfolio.
-   *
-   * Args:
-   *     work_experience: Work experience data
-   *     portfolio_id: Portfolio ID
-   *     current_user: Current authenticated user
-   *     portfolio_repository: Portfolio repository
-   *
-   * Returns:
-   *     Updated portfolio
-   */
+  /** Patch Work Experience */
   patch_work_experience_api_v1_portfolios__portfolio_id__work_experience_patch: {
     parameters: {
       path: {
@@ -6439,15 +5344,7 @@ export interface operations {
   };
   /**
    * Create Profile
-   * @description Create a new profile.
-   *
-   * Args:
-   *     profile_data: Profile data
-   *     current_user: Current authenticated user
-   *     profile_service: Profile service
-   *
-   * Returns:
-   *     Created profile
+   * @description Create a new profile for the current user.
    */
   create_profile_api_v1_profiles__post: {
     requestBody: {
@@ -6472,14 +5369,7 @@ export interface operations {
   };
   /**
    * Get My Profile
-   * @description Get the current user's profile.
-   *
-   * Args:
-   *     current_user: Current authenticated user
-   *     profile_service: Profile service
-   *
-   * Returns:
-   *     Profile
+   * @description Get or auto-create the current user's profile.
    */
   get_my_profile_api_v1_profiles_me_get: {
     responses: {
@@ -6494,14 +5384,6 @@ export interface operations {
   /**
    * Update My Profile
    * @description Update the current user's profile.
-   *
-   * Args:
-   *     profile_data: Profile data
-   *     current_user: Current authenticated user
-   *     profile_service: Profile service
-   *
-   * Returns:
-   *     Updated profile
    */
   update_my_profile_api_v1_profiles_me_put: {
     requestBody: {
@@ -6527,14 +5409,6 @@ export interface operations {
   /**
    * Patch My Profile
    * @description Patch specific fields of the current user's profile.
-   *
-   * Args:
-   *     profile_data: Fields to update
-   *     current_user: Current authenticated user
-   *     profile_service: Profile service
-   *
-   * Returns:
-   *     Updated profile
    */
   patch_my_profile_api_v1_profiles_me_patch: {
     requestBody: {
@@ -6695,37 +5569,8 @@ export interface operations {
     };
   };
   /**
-   * Get My Life Story
-   * @description Get only the life story field of the current user's profile.
-   *
-   * Args:
-   *     current_user: Current authenticated user
-   *     profile_service: Profile service
-   *
-   * Returns:
-   *     Life story content
-   */
-  get_my_life_story_api_v1_profiles_me_life_story_get: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["LifeStoryResponse"];
-        };
-      };
-    };
-  };
-  /**
    * Patch My Life Story
-   * @description Update only the life story field of the current user's profile.
-   *
-   * Args:
-   *     life_story_data: Life story data
-   *     current_user: Current authenticated user
-   *     profile_service: Profile service
-   *
-   * Returns:
-   *     Updated profile
+   * @description Update life story on the current user's profile.
    */
   patch_my_life_story_api_v1_profiles_me_life_story_patch: {
     requestBody: {
@@ -6749,59 +5594,8 @@ export interface operations {
     };
   };
   /**
-   * Get My Llm Usage
-   * @description Get the current user's LLM usage statistics.
-   *
-   * Args:
-   *     current_user: Current authenticated user
-   *     profile_service: Profile service
-   *
-   * Returns:
-   *     LLM usage statistics
-   */
-  get_my_llm_usage_api_v1_profiles_me_llm_usage_get: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["LLMUsageResponse"];
-        };
-      };
-    };
-  };
-  /**
-   * Get My Llm Usage Summary
-   * @description Get a simplified summary of the current user's LLM usage statistics.
-   *
-   * This endpoint provides a dashboard-friendly overview of LLM usage without detailed breakdowns.
-   *
-   * Args:
-   *     current_user: Current authenticated user
-   *     profile_service: Profile service
-   *
-   * Returns:
-   *     Simplified LLM usage summary
-   */
-  get_my_llm_usage_summary_api_v1_profiles_me_llm_usage_summary_get: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["LLMUsageSummary"];
-        };
-      };
-    };
-  };
-  /**
    * Get My Personal Info
-   * @description Get the personal information of the current user's profile.
-   *
-   * Args:
-   *     current_user: Current authenticated user
-   *     profile_service: Profile service
-   *
-   * Returns:
-   *     Personal information
+   * @description Get personal information for the current user's profile.
    */
   get_my_personal_info_api_v1_profiles_me_personal_information_get: {
     responses: {
@@ -6815,15 +5609,7 @@ export interface operations {
   };
   /**
    * Patch My Personal Info
-   * @description Patch specific personal information fields of the current user's profile.
-   *
-   * Args:
-   *     personal_info_data: Personal information fields to update
-   *     current_user: Current authenticated user
-   *     profile_service: Profile service
-   *
-   * Returns:
-   *     Updated profile
+   * @description Patch personal information on the current user's profile.
    */
   patch_my_personal_info_api_v1_profiles_me_personal_information_patch: {
     requestBody: {
@@ -6849,14 +5635,6 @@ export interface operations {
   /**
    * Update My Prompt Preferences
    * @description Update the current user's prompt preferences.
-   *
-   * Args:
-   *     preferences_data: Prompt preferences data (partial updates allowed)
-   *     current_user: Current authenticated user
-   *     profile_service: Profile service
-   *
-   * Returns:
-   *     Updated profile response
    */
   update_my_prompt_preferences_api_v1_profiles_me_preferences_prompt_put: {
     requestBody: {
@@ -6882,14 +5660,6 @@ export interface operations {
   /**
    * Update My System Preferences
    * @description Update the current user's system preferences.
-   *
-   * Args:
-   *     preferences_data: System preferences data (partial updates allowed)
-   *     current_user: Current authenticated user
-   *     profile_service: Profile service
-   *
-   * Returns:
-   *     Updated profile response
    */
   update_my_system_preferences_api_v1_profiles_me_preferences_system_put: {
     requestBody: {
@@ -6915,13 +5685,6 @@ export interface operations {
   /**
    * Get My Profile Picture
    * @description Get the current user's profile picture key.
-   *
-   * Args:
-   *     current_user: Current authenticated user
-   *     profile_service: Profile service
-   *
-   * Returns:
-   *     Profile picture storage key
    */
   get_my_profile_picture_api_v1_profiles_me_profile_picture_get: {
     responses: {
@@ -6936,14 +5699,6 @@ export interface operations {
   /**
    * Upload Profile Picture
    * @description Upload a profile picture image.
-   *
-   * Args:
-   *     file: Profile picture image file
-   *     current_user: Current authenticated user
-   *     profile_service: Profile service
-   *
-   * Returns:
-   *     Profile picture storage key
    */
   upload_profile_picture_api_v1_profiles_me_profile_picture_post: {
     requestBody: {
@@ -6969,13 +5724,6 @@ export interface operations {
   /**
    * Delete My Profile Picture
    * @description Delete the current user's profile picture.
-   *
-   * Args:
-   *     current_user: Current authenticated user
-   *     profile_service: Profile service
-   *
-   * Returns:
-   *     Empty profile picture key
    */
   delete_my_profile_picture_api_v1_profiles_me_profile_picture_delete: {
     responses: {
@@ -6990,13 +5738,6 @@ export interface operations {
   /**
    * Get My Signature
    * @description Get the current user's signature key and URL.
-   *
-   * Args:
-   *     current_user: Current authenticated user
-   *     profile_service: Profile service
-   *
-   * Returns:
-   *     Signature storage key and URL
    */
   get_my_signature_api_v1_profiles_me_signature_get: {
     responses: {
@@ -7011,14 +5752,6 @@ export interface operations {
   /**
    * Upload Signature
    * @description Upload a signature image.
-   *
-   * Args:
-   *     file: Signature image file
-   *     current_user: Current authenticated user
-   *     profile_service: Profile service
-   *
-   * Returns:
-   *     Signature storage key and URL
    */
   upload_signature_api_v1_profiles_me_signature_post: {
     requestBody: {
@@ -7044,13 +5777,6 @@ export interface operations {
   /**
    * Delete My Signature
    * @description Delete the current user's signature.
-   *
-   * Args:
-   *     current_user: Current authenticated user
-   *     profile_service: Profile service
-   *
-   * Returns:
-   *     Empty signature key and URL
    */
   delete_my_signature_api_v1_profiles_me_signature_delete: {
     responses: {
@@ -7064,15 +5790,7 @@ export interface operations {
   };
   /**
    * Get Profile
-   * @description Get a profile by ID.
-   *
-   * Args:
-   *     profile_id: Profile ID
-   *     current_user: Current authenticated user
-   *     profile_service: Profile service
-   *
-   * Returns:
-   *     Profile
+   * @description Get a profile by ID (must be owner or public).
    */
   get_profile_api_v1_profiles__profile_id__get: {
     parameters: {
@@ -7170,29 +5888,14 @@ export interface operations {
   };
   /**
    * Get Resumes
-   * @description Get all resumes for the current user.
-   *
-   * Args:
-   *     current_user: Current authenticated user
-   *     skip: Number of resumes to skip
-   *     limit: Number of resumes to return
-   *     sort_by: Sort field and direction
-   *     search_term: Optional search term
-   *     resume_service: Resume service
-   *
-   * Returns:
-   *     PaginatedResumeResponse: List of resumes and total count
+   * @description List paginated resumes for the current user.
    */
   get_resumes_api_v1_resumes_get: {
     parameters: {
       query?: {
-        /** @description Number of resumes to skip */
         skip?: number;
-        /** @description Number of resumes to return */
         limit?: number;
-        /** @description Sort field and direction */
         sort_by?: string;
-        /** @description Search term for title, company_name, job_title, and job_description */
         search_term?: string | null;
       };
     };
@@ -7213,23 +5916,7 @@ export interface operations {
   };
   /**
    * Create Resume
-   * @description Create a new resume.
-   *
-   * Args:
-   *     request: Resume creation request containing:
-   *         - job_description: Required description of the job being applied for
-   *         - compile_pdf: Optional boolean to trigger immediate PDF compilation (default: False)
-   *     current_user: Current authenticated user
-   *     resume_service: Resume service
-   *     resume_generation_service: Resume generation service
-   *     profile_service: Profile service
-   *     portfolio_service: Portfolio service
-   *
-   * Returns:
-   *     ResumeResponse: Created resume, with content and potentially a PDF link.
-   *
-   * Raises:
-   *     HTTPException: If resume creation or subsequent generation/compilation fails.
+   * @description Create a resume, generate tailored content via LLM, and optionally compile PDF.
    */
   create_resume_api_v1_resumes_post: {
     requestBody: {
@@ -7254,7 +5941,7 @@ export interface operations {
   };
   /**
    * List Resumes For Selection
-   * @description Get a list of resumes for selection, containing only ID and formatted name.
+   * @description Get a compact list of resumes for dropdown selection.
    */
   list_resumes_for_selection_api_v1_resumes_list_for_selection_get: {
     parameters: {
@@ -7280,10 +5967,7 @@ export interface operations {
   };
   /**
    * Get Available Templates
-   * @description Get available resume templates.
-   *
-   * Returns:
-   *     List[Dict[str, str]]: List of available templates with id, name, and description
+   * @description Get available resume LaTeX templates.
    */
   get_available_templates_api_v1_resumes_templates_get: {
     responses: {
@@ -7300,17 +5984,6 @@ export interface operations {
   /**
    * Get Resume
    * @description Get a resume by ID.
-   *
-   * Args:
-   *     resume_id: Resume ID
-   *     current_user: Current authenticated user
-   *     resume_service: Resume service
-   *
-   * Returns:
-   *     ResumeResponse: Resume
-   *
-   * Raises:
-   *     HTTPException: If resume not found
    */
   get_resume_api_v1_resumes__resume_id__get: {
     parameters: {
@@ -7337,18 +6010,6 @@ export interface operations {
   /**
    * Update Resume
    * @description Update a resume.
-   *
-   * Args:
-   *     resume_id: Resume ID
-   *     request: Resume update request
-   *     current_user: Current authenticated user
-   *     resume_service: Resume service
-   *
-   * Returns:
-   *     ResumeResponse: Updated resume
-   *
-   * Raises:
-   *     HTTPException: If resume not found or update fails
    */
   update_resume_api_v1_resumes__resume_id__put: {
     parameters: {
@@ -7380,17 +6041,6 @@ export interface operations {
   /**
    * Delete Resume
    * @description Delete a resume.
-   *
-   * Args:
-   *     resume_id: ID of the resume to delete
-   *     current_user: Current authenticated user
-   *     resume_service: Resume service
-   *
-   * Returns:
-   *     None
-   *
-   * Raises:
-   *     HTTPException: If resume deletion fails
    */
   delete_resume_api_v1_resumes__resume_id__delete: {
     parameters: {
@@ -7413,22 +6063,10 @@ export interface operations {
     };
   };
   /**
-   * Get cover letters for a resume
-   * @description Get all cover letters associated with a resume.
-   *
-   * Args:
-   *     resume_id: Resume ID
-   *     current_user: Current authenticated user
-   *     resume_service: Resume service
-   *     cover_letter_service: Cover letter service
-   *
-   * Returns:
-   *     List[CoverLetterResponse]: List of cover letters associated with the resume
-   *
-   * Raises:
-   *     HTTPException: If resume not found or doesn't belong to the user
+   * Duplicate Resume
+   * @description Duplicate an existing resume without copying its stored PDF.
    */
-  get_resume_cover_letters_api_v1_resumes__resume_id__cover_letters_get: {
+  duplicate_resume_api_v1_resumes__resume_id__duplicate_post: {
     parameters: {
       path: {
         /** @description Resume ID */
@@ -7437,46 +6075,9 @@ export interface operations {
     };
     responses: {
       /** @description Successful Response */
-      200: {
+      201: {
         content: {
-          "application/json": components["schemas"]["CoverLetterResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Resume Llm Usage
-   * @description Get LLM usage statistics for a specific resume.
-   *
-   * Args:
-   *     resume_id: Resume ID
-   *     current_user: Current authenticated user
-   *     resume_service: Resume service
-   *
-   * Returns:
-   *     Resume LLM usage statistics
-   *
-   * Raises:
-   *     HTTPException: If resume is not found or access is denied
-   */
-  get_resume_llm_usage_api_v1_resumes__resume_id__llm_usage_get: {
-    parameters: {
-      path: {
-        /** @description Resume ID */
-        resume_id: components["schemas"]["PydanticObjectId"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ResumeLLMUsageResponse"];
+          "application/json": components["schemas"]["ResumeResponse"];
         };
       };
       /** @description Validation Error */
@@ -7489,27 +6090,11 @@ export interface operations {
   };
   /**
    * Get Resume Pdf
-   * @description Get resume PDF URL from S3.
-   *
-   * NOTE: This endpoint returns a URL to the PDF file stored in S3, not the PDF content itself.
-   * Clients should use the returned URL to download or display the PDF.
-   *
-   * If the PDF doesn't exist yet, it will be generated and stored in S3 before returning the URL.
-   *
-   * Args:
-   *     resume_id: Resume ID
-   *     current_user: Current authenticated user
-   *     timeout: Timeout in seconds for PDF generation if needed
-   *     resume_service: Resume service
-   *     resume_generation_service: Resume generation service
-   *
-   * Returns:
-   *     ResumePDFResponse: Object containing the PDF URL
+   * @description Get or compile and store the resume PDF URL.
    */
   get_resume_pdf_api_v1_resumes__resume_id__pdf_get: {
     parameters: {
       query?: {
-        /** @description Timeout in seconds for PDF generation if needed */
         timeout?: number;
       };
       path: {
@@ -7534,15 +6119,7 @@ export interface operations {
   };
   /**
    * Delete Resume Pdf
-   * @description Delete the PDF file for a resume.
-   *
-   * Args:
-   *     resume_id: Resume ID
-   *     current_user: Current authenticated user
-   *     resume_service: Resume service
-   *
-   * Returns:
-   *     Empty PDF URL
+   * @description Delete the stored PDF file for a resume.
    */
   delete_resume_pdf_api_v1_resumes__resume_id__pdf_delete: {
     parameters: {
@@ -7568,12 +6145,11 @@ export interface operations {
   };
   /**
    * Download Resume Pdf
-   * @description Download resume PDF bytes through the API (avoids CDN CORS in browsers).
+   * @description Download resume PDF bytes directly through the API.
    */
   download_resume_pdf_api_v1_resumes__resume_id__pdf_download_get: {
     parameters: {
       query?: {
-        /** @description Timeout in seconds for PDF generation if needed */
         timeout?: number;
       };
       path: {
@@ -7597,66 +6173,12 @@ export interface operations {
     };
   };
   /**
-   * Populate Resume Text Content
-   * @description Populate or update the complete textual content of an existing resume using LLM.
-   * This focuses only on the textual content, not PDF generation.
-   *
-   * Args:
-   *     resume_id: Resume ID
-   *     current_user: Current authenticated user
-   *     resume_generation_service: Resume generation service
-   *     resume_service: Resume service
-   *
-   * Returns:
-   *     ResumeResponse: Resume with updated textual content
-   *
-   * Raises:
-   *     HTTPException: If content population fails or resume is not found
-   */
-  populate_resume_text_content_api_v1_resumes__resume_id__populate_text_content_post: {
-    parameters: {
-      path: {
-        /** @description Resume ID */
-        resume_id: components["schemas"]["PydanticObjectId"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ResumeResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
    * Regenerate Resume
-   * @description Regenerate a resume.
-   *
-   * Args:
-   *     resume_id: Resume ID
-   *     current_user: Current authenticated user
-   *     generate_pdf: Whether to regenerate the PDF as well
-   *     resume_service: Resume service
-   *     resume_generation_service: Resume generation service
-   *     profile_service: Profile service
-   *
-   * Returns:
-   *     ResumeResponse: Regenerated resume
-   *
-   * Raises:
-   *     HTTPException: If resume regeneration fails
+   * @description Regenerate resume content and optionally recompile PDF.
    */
   regenerate_resume_api_v1_resumes__resume_id__regenerate_post: {
     parameters: {
       query?: {
-        /** @description Whether to regenerate the PDF as well */
         generate_pdf?: boolean;
       };
       path: {
@@ -7669,46 +6191,6 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["ResumeResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Upload Resume Pdf
-   * @description Upload a PDF file for a resume directly instead of generating it.
-   *
-   * Args:
-   *     resume_id: Resume ID
-   *     file: PDF file to upload
-   *     current_user: Current authenticated user
-   *     resume_service: Resume service
-   *
-   * Returns:
-   *     PDF URL
-   */
-  upload_resume_pdf_api_v1_resumes__resume_id__upload_pdf_post: {
-    parameters: {
-      path: {
-        /** @description Resume ID */
-        resume_id: components["schemas"]["PydanticObjectId"];
-      };
-    };
-    requestBody: {
-      content: {
-        "multipart/form-data": components["schemas"]["Body_upload_resume_pdf_api_v1_resumes__resume_id__upload_pdf_post"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ResumePDFResponse"];
         };
       };
       /** @description Validation Error */

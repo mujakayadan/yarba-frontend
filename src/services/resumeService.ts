@@ -51,8 +51,14 @@ export const createResume = async (data: ResumeCreateRequest): Promise<Resume> =
     job_description: data.job_description,
     generate_pdf: true,
     ...(data.job_description_url ? { job_description_url: data.job_description_url } : {}),
+    ...(data.template_id ? { template_id: data.template_id } : {}),
   };
   const response = await api.post('/resumes', requestData);
+  return response.data;
+};
+
+export const duplicateResume = async (id: string): Promise<Resume> => {
+  const response = await api.post(`/resumes/${id}/duplicate`);
   return response.data;
 };
 

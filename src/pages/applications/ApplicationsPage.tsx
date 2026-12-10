@@ -1,9 +1,8 @@
-import { Link as LinkIcon } from '@mui/icons-material';
+import { Add as AddIcon, Link as LinkIcon } from '@mui/icons-material';
 import {
   Alert,
   Box,
   Button,
-  Chip,
   CircularProgress,
   FormControl,
   InputLabel,
@@ -20,52 +19,62 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  Typography,
 } from '@mui/material';
 import type React from 'react';
 import { useMemo, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
+import { TrackApplicationDialog } from '../../components/applications/TrackApplicationDialog';
 import { MobileRecordCard, ResponsiveRecordList } from '../../components/common';
 import { EmptyState } from '../../components/common/EmptyState';
 import { PageLoadingState } from '../../components/common/PageState';
 import { ViewPageHeader } from '../../components/common/ViewPageHeader';
-import { useApplications } from '../../hooks/useApplications';
-import type { JobApplication } from '../../types/application';
+import { useToast } from '../../contexts/ToastContext';
+import { useApplicationMutations, useApplications } from '../../hooks/useApplications';
+import {
+  type ApplicationStatus,
+  AUTOMATION_APPLICATION_STATUSES,
+  type JobApplication,
+  MANUAL_APPLICATION_STATUSES,
+} from '../../types/application';
+import { extractApiErrorMessage } from '../../utils/apiErrors';
 import { formatDate } from '../../utils/date';
 import { safeExternalHref } from '../../utils/openUrl';
 
 const PAGE_SIZE = 20;
 
-const STATUS_OPTIONS = [
-  { value: '', label: 'All statuses' },
-  { value: 'draft', label: 'Draft' },
-  { value: 'preview_ready', label: 'Preview ready' },
-  { value: 'submitted', label: 'Submitted' },
-  { value: 'failed', label: 'Failed' },
-];
-
-const statusColor = (
-  status: string
-): 'default' | 'primary' | 'success' | 'warning' | 'error' | 'info' => {
-  switch (status) {
-    case 'submitted':
-      return 'success';
-    case 'preview_ready':
-      return 'info';
-    case 'failed':
-      return 'error';
-    case 'draft':
-      return 'default';
-    default:
-      return 'warning';
-  }
-};
+const ALL_STATUSES = [...MANUAL_APPLICATION_STATUSES, ...AUTOMATION_APPLICATION_STATUSES] as const;
 
 const formatStatus = (status: string) =>
   status.replace(/_/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
 
+const STATUS_FILTER_OPTIONS = [
+  { value: '', label: 'All statuses' },
+  ...ALL_STATUSES.map((status) => ({ value: status, label: formatStatus(status) })),
+];
+
+const getRowStatusOptions = (currentStatus: ApplicationStatus): ApplicationStatus[] => {
+  const base: ApplicationStatus[] = [...MANUAL_APPLICATION_STATUSES];
+  if (!base.includes(currentStatus)) {
+    base.push(currentStatus);
+  }
+  return base;
+};
+
+const getApplicationNotes = (application: JobApplication): string => {
+  if (typeof application.notes === 'string' && application.notes.trim()) {
+    return application.notes;
+  }
+  const metaNotes = application.metadata?.notes;
+  return typeof metaNotes === 'string' ? metaNotes : '';
+};
+
 const ApplicationsPage: React.FC = () => {
+  const { showSuccess, showError } = useToast();
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('');
+  const [trackDialogOpen, setTrackDialogOpen] = useState(false);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const listParams = useMemo(
     () => ({
@@ -77,6 +86,7 @@ const ApplicationsPage: React.FC = () => {
   );
 
   const { data, isLoading, isFetching, isError } = useApplications(listParams);
+  const { updateMutation } = useApplicationMutations();
   const applications = data?.items ?? [];
   const total = data?.total ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -84,6 +94,21 @@ const ApplicationsPage: React.FC = () => {
   const handleStatusChange = (event: SelectChangeEvent) => {
     setStatusFilter(event.target.value);
     setPage(1);
+  };
+
+  const handleInlineStatusUpdate = async (applicationId: string, nextStatus: ApplicationStatus) => {
+    setUpdatingId(applicationId);
+    try {
+      await updateMutation.mutateAsync({
+        id: applicationId,
+        data: { status: nextStatus },
+      });
+      showSuccess('Application status updated');
+    } catch (err: unknown) {
+      showError(extractApiErrorMessage(err, 'Failed to update application status'));
+    } finally {
+      setUpdatingId(null);
+    }
   };
 
   if (isLoading) {
@@ -94,7 +119,16 @@ const ApplicationsPage: React.FC = () => {
     <Box sx={{ px: { xs: 2.5, sm: 3 }, pt: 2, pb: 3 }}>
       <ViewPageHeader
         title="Applications"
-        description="Track job applications prepared and submitted through Yarba automation agents."
+        description="Track job applications manually or monitor those prepared through Yarba automation agents."
+        action={
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={() => setTrackDialogOpen(true)}
+          >
+            Track Application
+          </Button>
+        }
       />
 
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mb: 3 }}>
@@ -106,7 +140,7 @@ const ApplicationsPage: React.FC = () => {
             label="Status"
             onChange={handleStatusChange}
           >
-            {STATUS_OPTIONS.map((option) => (
+            {STATUS_FILTER_OPTIONS.map((option) => (
               <MenuItem key={option.value || 'all'} value={option.value}>
                 {option.label}
               </MenuItem>
@@ -124,8 +158,17 @@ const ApplicationsPage: React.FC = () => {
       {applications.length === 0 ? (
         <EmptyState
           title="No applications yet"
-          description="Agents will create records when they prepare or submit applications."
+          description="Track applications manually or let automation agents log them when they prepare or submit."
           primaryAction={
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={() => setTrackDialogOpen(true)}
+            >
+              Track Application
+            </Button>
+          }
+          secondaryAction={
             <Button component={RouterLink} to="/user/agent-tokens" variant="outlined">
               Set up agent access
             </Button>
@@ -135,6 +178,8 @@ const ApplicationsPage: React.FC = () => {
         <ResponsiveRecordList
           cards={applications.map((application: JobApplication) => {
             const safeJobHref = safeExternalHref(application.job_url);
+            const rowNotes = getApplicationNotes(application);
+            const rowStatusOptions = getRowStatusOptions(application.status);
             return (
               <MobileRecordCard
                 key={application.id}
@@ -156,14 +201,32 @@ const ApplicationsPage: React.FC = () => {
                   ) : undefined
                 }
               >
-                <Box sx={{ mt: 1 }}>
-                  <Chip
-                    label={formatStatus(application.status)}
-                    size="small"
-                    color={statusColor(application.status)}
-                    variant="outlined"
-                  />
-                </Box>
+                <Stack spacing={1} sx={{ mt: 1 }}>
+                  <FormControl size="small" fullWidth>
+                    <Select
+                      aria-label={`Status for ${application.job_title || application.company_name || application.id}`}
+                      value={application.status}
+                      disabled={updatingId === application.id}
+                      onChange={(e) =>
+                        void handleInlineStatusUpdate(
+                          application.id,
+                          e.target.value as ApplicationStatus
+                        )
+                      }
+                    >
+                      {rowStatusOptions.map((statusOption) => (
+                        <MenuItem key={statusOption} value={statusOption}>
+                          {formatStatus(statusOption)}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                  {rowNotes && (
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                      {rowNotes}
+                    </Typography>
+                  )}
+                </Stack>
               </MobileRecordCard>
             );
           })}
@@ -176,6 +239,7 @@ const ApplicationsPage: React.FC = () => {
                       <TableCell>Company</TableCell>
                       <TableCell>Job title</TableCell>
                       <TableCell>Status</TableCell>
+                      <TableCell>Notes</TableCell>
                       <TableCell>Created</TableCell>
                       <TableCell>Updated</TableCell>
                       <TableCell align="right">Link</TableCell>
@@ -184,17 +248,37 @@ const ApplicationsPage: React.FC = () => {
                   <TableBody>
                     {applications.map((application: JobApplication) => {
                       const safeJobHref = safeExternalHref(application.job_url);
+                      const rowNotes = getApplicationNotes(application);
+                      const rowStatusOptions = getRowStatusOptions(application.status);
                       return (
                         <TableRow key={application.id} hover>
                           <TableCell>{application.company_name || '—'}</TableCell>
                           <TableCell>{application.job_title || '—'}</TableCell>
                           <TableCell>
-                            <Chip
-                              label={formatStatus(application.status)}
+                            <Select
                               size="small"
-                              color={statusColor(application.status)}
-                              variant="outlined"
-                            />
+                              aria-label={`Status for ${application.job_title || application.company_name || application.id}`}
+                              value={application.status}
+                              disabled={updatingId === application.id}
+                              onChange={(e) =>
+                                void handleInlineStatusUpdate(
+                                  application.id,
+                                  e.target.value as ApplicationStatus
+                                )
+                              }
+                              sx={{ minWidth: 140 }}
+                            >
+                              {rowStatusOptions.map((statusOption) => (
+                                <MenuItem key={statusOption} value={statusOption}>
+                                  {formatStatus(statusOption)}
+                                </MenuItem>
+                              ))}
+                            </Select>
+                          </TableCell>
+                          <TableCell sx={{ maxWidth: 240 }}>
+                            <Typography variant="body2" noWrap title={rowNotes || undefined}>
+                              {rowNotes || '—'}
+                            </Typography>
                           </TableCell>
                           <TableCell>
                             {formatDate(application.created_at, { withTime: true })}
@@ -247,6 +331,8 @@ const ApplicationsPage: React.FC = () => {
           />
         </Box>
       )}
+
+      <TrackApplicationDialog open={trackDialogOpen} onClose={() => setTrackDialogOpen(false)} />
     </Box>
   );
 };

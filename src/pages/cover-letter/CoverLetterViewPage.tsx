@@ -1,8 +1,10 @@
 import {
   ArrowBack as ArrowBackIcon,
   Delete as DeleteIcon,
+  ContentCopy as DuplicateIcon,
   Edit as EditIcon,
   PictureAsPdf as PdfIcon,
+  TrackChanges as TrackIcon,
 } from '@mui/icons-material';
 import {
   Alert,
@@ -26,9 +28,11 @@ import { useMutation } from '@tanstack/react-query';
 import type React from 'react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { TrackApplicationDialog } from '../../components/applications/TrackApplicationDialog';
 import { PdfPreviewDialog } from '../../components/common/PdfPreviewDialog';
 import { useCompactDialogProps } from '../../components/common/useCompactDialog';
 import { env } from '../../config/env';
+import { useToast } from '../../contexts/ToastContext';
 import { useCoverLetter } from '../../hooks/useCoverLetters';
 import { usePdfPreview } from '../../hooks/usePdfPreview';
 import { useResume } from '../../hooks/useResumes';
@@ -38,6 +42,7 @@ import { queryClient } from '../../providers/QueryProvider';
 import {
   deleteCoverLetter,
   downloadCoverLetterPdf,
+  duplicateCoverLetter,
   generateCoverLetterPdf,
 } from '../../services/coverLetterService';
 import { extractApiErrorMessage } from '../../utils/apiErrors';
@@ -51,6 +56,7 @@ const debug = createDebugger('CoverLetterViewPage');
 const CoverLetterViewPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { showSuccess, showError } = useToast();
   const {
     data: coverLetter,
     isLoading: loading,
@@ -66,6 +72,8 @@ const CoverLetterViewPage: React.FC = () => {
   const { data: resumeData } = useResume(coverLetter?.resume_id);
 
   const [generatingPdf, setGeneratingPdf] = useState(false);
+  const [duplicating, setDuplicating] = useState(false);
+  const [trackDialogOpen, setTrackDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deletingCoverLetter, setDeletingCoverLetter] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -103,6 +111,23 @@ const CoverLetterViewPage: React.FC = () => {
   const handleEdit = () => {
     if (id) {
       navigate(`/cover-letters/${id}/edit`);
+    }
+  };
+
+  const handleDuplicate = async () => {
+    if (!id) return;
+    setDuplicating(true);
+    try {
+      const duplicated = await duplicateCoverLetter(id);
+      queryClient.setQueryData(coverLetterKeys.detail(duplicated.id), duplicated);
+      await queryClient.invalidateQueries({ queryKey: coverLetterKeys.all });
+      showSuccess('Cover letter duplicated');
+      navigate(`/cover-letters/${duplicated.id}`);
+    } catch (err: unknown) {
+      debug.error('Failed to duplicate cover letter:', err);
+      showError(extractApiErrorMessage(err, 'Failed to duplicate cover letter'));
+    } finally {
+      setDuplicating(false);
     }
   };
 
@@ -289,6 +314,21 @@ const CoverLetterViewPage: React.FC = () => {
           </Button>
           <Button startIcon={<EditIcon />} onClick={handleEdit} variant="outlined">
             Edit
+          </Button>
+          <Button
+            startIcon={duplicating ? <CircularProgress size={16} /> : <DuplicateIcon />}
+            onClick={() => void handleDuplicate()}
+            variant="outlined"
+            disabled={duplicating || generatingPdf}
+          >
+            {duplicating ? 'Duplicating...' : 'Duplicate'}
+          </Button>
+          <Button
+            startIcon={<TrackIcon />}
+            onClick={() => setTrackDialogOpen(true)}
+            variant="outlined"
+          >
+            Track Application
           </Button>
           <Button
             startIcon={<DeleteIcon />}
@@ -520,6 +560,19 @@ const CoverLetterViewPage: React.FC = () => {
           </Button>
         </DialogActions>
       </Dialog>
+
+      <TrackApplicationDialog
+        open={trackDialogOpen}
+        onClose={() => setTrackDialogOpen(false)}
+        initialValues={{
+          resume_id: coverLetter.resume_id,
+          cover_letter_id: coverLetter.id,
+          job_title: resumeData?.job_title ?? '',
+          company_name: resumeData?.company_name ?? '',
+          job_url: resumeData?.job_description_url ?? '',
+          status: 'applied',
+        }}
+      />
 
       <PdfPreviewDialog
         open={pdfPreview.open}

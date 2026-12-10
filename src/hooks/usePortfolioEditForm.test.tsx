@@ -132,4 +132,14 @@ describe('usePortfolioEditForm', () => {
     expect(result.current.careerSummary.default_summary).toBe('Updated summary from server');
     expect(result.current.skills[0].skills).toEqual(['Python', 'Go']);
   });
+
+  it('reads initial tab index from ?tab= query parameter', () => {
+    const tabWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+      <MemoryRouter initialEntries={['/portfolio/edit?tab=3']}>{children}</MemoryRouter>
+    );
+    const { result } = renderHook(() => usePortfolioEditForm(), { wrapper: tabWrapper });
+
+    expect(result.current.tabValue).toBe(3);
+    expect(result.current.renderedTab).toBe(3);
+  });
 });
