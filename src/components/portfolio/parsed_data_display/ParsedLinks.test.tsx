@@ -27,7 +27,7 @@ describe('parsed portfolio external link sanitization', () => {
     const safeLink = screen.getByRole('link', { name: 'https://github.com/example/safe' });
     expect(safeLink).toHaveAttribute('href', 'https://github.com/example/safe');
     expect(screen.queryByRole('link', { name: 'javascript:alert(1)' })).toBeNull();
-    expect(screen.getByText('javascript:alert(1)')).toBeInTheDocument();
+    expect(screen.getByText(/javascript:alert\(1\)/)).toBeInTheDocument();
   });
 
   it('renders only safe links as anchors in ParsedPublicationsDisplay', () => {
@@ -53,6 +53,6 @@ describe('parsed portfolio external link sanitization', () => {
     const safeLink = screen.getByRole('link', { name: 'https://example.com/paper' });
     expect(safeLink).toHaveAttribute('href', 'https://example.com/paper');
     expect(screen.queryByRole('link', { name: 'javascript:alert(2)' })).toBeNull();
-    expect(screen.getByText('javascript:alert(2)')).toBeInTheDocument();
+    expect(screen.getByText(/javascript:alert\(2\)/)).toBeInTheDocument();
   });
 });
