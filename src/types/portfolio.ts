@@ -30,8 +30,19 @@ export interface PortfolioSection {
   entries: SectionEntry[];
 }
 
+export interface ExtractedPersonalInfo {
+  full_name?: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+  linkedin?: string;
+  github?: string;
+  website?: string;
+}
+
 export interface ParsedPortfolioData {
   sections: PortfolioSection[];
+  personal_information?: ExtractedPersonalInfo | null;
 }
 
 export interface ParsedTranscriptResponse {
