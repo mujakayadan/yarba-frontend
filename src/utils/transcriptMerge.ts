@@ -1,5 +1,10 @@
-import type { Education as ParsedEducation } from '../types/portfolio';
-import type { EducationFormItem } from '../types/portfolioEdit';
+import {
+  createEmptyEntry,
+  createSectionId,
+  normalizeClientSections,
+  type PortfolioSection,
+  type SectionEntry,
+} from '../types/portfolio';
 
 const normalizeText = (value?: string): string =>
   (value ?? '')
@@ -8,7 +13,7 @@ const normalizeText = (value?: string): string =>
     .replace(/\s+/g, ' ')
     .trim();
 
-const dedupeCourses = (
+const dedupeStrings = (
   existing: string[],
   incoming: string[]
 ): { merged: string[]; added: number } => {
@@ -38,28 +43,15 @@ const dedupeCourses = (
   return { merged: result, added };
 };
 
-export const toEducationFormItem = (edu: ParsedEducation): EducationFormItem => ({
-  degree_type: edu.degree_type ?? '',
-  degree: edu.degree ?? '',
-  university_name: edu.university_name ?? '',
-  time: edu.time ?? '',
-  location: edu.location ?? '',
-  GPA: edu.GPA ?? '',
-  transcript: dedupeCourses([], edu.transcript ?? []).merged,
-});
-
-const findMatchingEducationIndex = (
-  items: EducationFormItem[],
-  candidate: EducationFormItem
-): number => {
-  const candidateSchool = normalizeText(candidate.university_name);
-  const candidateDegree = normalizeText(candidate.degree);
+const findMatchingEntryIndex = (entries: SectionEntry[], candidate: SectionEntry): number => {
+  const candidateSchool = normalizeText(candidate.subtitle);
+  const candidateDegree = normalizeText(candidate.title);
   if (!candidateSchool) {
     return -1;
   }
 
-  const schoolMatches = items
-    .map((item, idx) => ({ item, idx, school: normalizeText(item.university_name) }))
+  const schoolMatches = entries
+    .map((entry, idx) => ({ entry, idx, school: normalizeText(entry.subtitle) }))
     .filter(
       ({ school }) =>
         school.length > 0 &&
@@ -71,10 +63,10 @@ const findMatchingEducationIndex = (
   if (schoolMatches.length === 0) {
     return -1;
   }
+
   if (schoolMatches.length === 1) {
     const single = schoolMatches[0];
-    const existingDegree = normalizeText(single.item.degree);
-    // Avoid merging e.g. BS and MS at the same school when both degrees are explicitly distinct.
+    const existingDegree = normalizeText(single.entry.title);
     if (
       existingDegree &&
       candidateDegree &&
@@ -88,8 +80,8 @@ const findMatchingEducationIndex = (
   }
 
   if (candidateDegree) {
-    const degreeMatch = schoolMatches.find(({ item }) => {
-      const deg = normalizeText(item.degree);
+    const degreeMatch = schoolMatches.find(({ entry }) => {
+      const deg = normalizeText(entry.title);
       return (
         deg === candidateDegree || deg.includes(candidateDegree) || candidateDegree.includes(deg)
       );
@@ -103,53 +95,91 @@ const findMatchingEducationIndex = (
 };
 
 export interface TranscriptMergeResult {
-  merged: EducationFormItem[];
+  sections: PortfolioSection[];
+  educationSectionIndex: number;
   matchedCount: number;
   addedCount: number;
   addedCoursesCount: number;
 }
 
-export const mergeEducationFromTranscript = (
-  existing: EducationFormItem[],
-  parsed: ParsedEducation[]
+export const mergeEducationSection = (
+  existingSections: PortfolioSection[],
+  parsedSection: PortfolioSection
 ): TranscriptMergeResult => {
-  const merged = existing.map((item) => ({
-    ...item,
-    transcript: [...item.transcript],
+  const sections = normalizeClientSections(existingSections).map((section) => ({
+    ...section,
+    groups: section.groups.map((g) => ({ ...g, tags: [...g.tags] })),
+    entries: section.entries.map((e) => ({ ...e, bullets: [...e.bullets] })),
   }));
+
+  const existingEduIndex = sections.findIndex(
+    (section) =>
+      section.layout === 'timeline' &&
+      (section.title.toLowerCase().includes('education') ||
+        section.title.toLowerCase().includes('academic'))
+  );
+
+  const targetEntries = existingEduIndex >= 0 ? [...sections[existingEduIndex].entries] : [];
 
   let matchedCount = 0;
   let addedCount = 0;
   let addedCoursesCount = 0;
 
-  for (const rawEntry of parsed) {
-    const incoming = toEducationFormItem(rawEntry);
-    const matchIdx = findMatchingEducationIndex(merged, incoming);
+  for (const rawEntry of parsedSection.entries ?? []) {
+    const incoming: SectionEntry = {
+      ...createEmptyEntry(),
+      ...rawEntry,
+      bullets: dedupeStrings([], rawEntry.bullets ?? []).merged,
+    };
+    const matchIdx = findMatchingEntryIndex(targetEntries, incoming);
 
     if (matchIdx >= 0) {
-      const target = merged[matchIdx];
-      const { merged: mergedCourses, added } = dedupeCourses(
-        target.transcript,
-        incoming.transcript
-      );
-      merged[matchIdx] = {
+      const target = targetEntries[matchIdx];
+      const { merged: mergedBullets, added } = dedupeStrings(target.bullets, incoming.bullets);
+      targetEntries[matchIdx] = {
         ...target,
-        degree_type: target.degree_type || incoming.degree_type,
-        degree: target.degree || incoming.degree,
-        university_name: target.university_name || incoming.university_name,
-        time: target.time || incoming.time,
+        title: target.title || incoming.title,
+        subtitle: target.subtitle || incoming.subtitle,
         location: target.location || incoming.location,
-        GPA: target.GPA || incoming.GPA,
-        transcript: mergedCourses,
+        period: target.period || incoming.period,
+        meta: target.meta || incoming.meta,
+        description: target.description || incoming.description,
+        bullets: mergedBullets,
       };
       matchedCount += 1;
       addedCoursesCount += added;
     } else {
-      merged.push(incoming);
+      targetEntries.push(incoming);
       addedCount += 1;
-      addedCoursesCount += incoming.transcript.length;
+      addedCoursesCount += incoming.bullets.length;
     }
   }
 
-  return { merged, matchedCount, addedCount, addedCoursesCount };
+  let educationSectionIndex = existingEduIndex;
+  if (existingEduIndex >= 0) {
+    sections[existingEduIndex] = {
+      ...sections[existingEduIndex],
+      entries: targetEntries,
+    };
+  } else {
+    educationSectionIndex = sections.length;
+    sections.push({
+      id: parsedSection.id || createSectionId(),
+      title: parsedSection.title || 'Education',
+      layout: 'timeline',
+      order: sections.length,
+      enabled: true,
+      text: '',
+      groups: [],
+      entries: targetEntries,
+    });
+  }
+
+  return {
+    sections: normalizeClientSections(sections),
+    educationSectionIndex,
+    matchedCount,
+    addedCount,
+    addedCoursesCount,
+  };
 };

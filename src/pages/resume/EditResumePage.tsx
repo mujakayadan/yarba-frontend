@@ -19,15 +19,11 @@ import { useTheme } from '@mui/material/styles';
 import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { CareerSectionsEditor } from '../../components/career/CareerSectionsEditor';
-import {
-  type NormalizedResumeContent,
-  normalizeResumeContent,
-} from '../../components/career/careerSections';
 import { EditPageActionBar } from '../../components/common/EditPageActionBar';
 import { InlinePdfViewer } from '../../components/common/InlinePdfViewer';
 import { PageErrorState, PageLoadingState } from '../../components/common/PageState';
 import { ViewPageHeader } from '../../components/common/ViewPageHeader';
+import { SectionsEditor } from '../../components/sections/SectionsEditor';
 import { useToast } from '../../contexts/ToastContext';
 import { useInlinePdfPreview } from '../../hooks/useInlinePdfPreview';
 import { resumeKeys } from '../../lib/queryKeys';
@@ -39,6 +35,7 @@ import {
   updateResume,
 } from '../../services/resumeService';
 import type { Resume } from '../../types/models';
+import { normalizeClientSections, type PortfolioSection } from '../../types/portfolio';
 import { extractApiErrorMessage } from '../../utils/apiErrors';
 import { resolvePdfBlob } from '../../utils/pdfDownload';
 import { generateResumeTitle } from '../../utils/resumeTitle';
@@ -62,7 +59,7 @@ const EditResumePage: React.FC = () => {
   const [companyName, setCompanyName] = useState('');
   const [jobDescription, setJobDescription] = useState('');
   const [jobDescriptionUrl, setJobDescriptionUrl] = useState('');
-  const [content, setContent] = useState<NormalizedResumeContent | null>(null);
+  const [sections, setSections] = useState<PortfolioSection[]>([]);
   const [jobDescriptionExpanded, setJobDescriptionExpanded] = useState(false);
 
   useEffect(() => {
@@ -78,7 +75,7 @@ const EditResumePage: React.FC = () => {
         setCompanyName(resume.company_name || '');
         setJobDescription(resume.job_description || '');
         setJobDescriptionUrl(resume.job_description_url || '');
-        setContent(normalizeResumeContent(resume.content));
+        setSections(normalizeClientSections(resume.content?.sections ?? []));
       } catch (e: unknown) {
         setError(extractApiErrorMessage(e, 'Failed to load resume'));
       } finally {
@@ -97,16 +94,16 @@ const EditResumePage: React.FC = () => {
 
   const hasChanges = useMemo(() => {
     if (!initialResume) return false;
-    const initialNormalized = normalizeResumeContent(initialResume.content);
+    const initialSections = normalizeClientSections(initialResume.content?.sections ?? []);
     return (
       title !== (initialResume.title || '') ||
       jobTitle !== (initialResume.job_title || '') ||
       companyName !== (initialResume.company_name || '') ||
       jobDescription !== (initialResume.job_description || '') ||
       jobDescriptionUrl !== (initialResume.job_description_url || '') ||
-      JSON.stringify(content) !== JSON.stringify(initialNormalized)
+      JSON.stringify(sections) !== JSON.stringify(initialSections)
     );
-  }, [companyName, content, initialResume, jobDescription, jobDescriptionUrl, jobTitle, title]);
+  }, [companyName, initialResume, jobDescription, jobDescriptionUrl, jobTitle, sections, title]);
 
   const buildPayload = (): Partial<Resume> => ({
     title,
@@ -114,14 +111,17 @@ const EditResumePage: React.FC = () => {
     company_name: companyName,
     job_description: jobDescription,
     job_description_url: jobDescriptionUrl || undefined,
-    content: (content ?? normalizeResumeContent({})) as Resume['content'],
+    content: {
+      ...(initialResume?.content ?? {}),
+      sections: normalizeClientSections(sections),
+    },
   });
 
   const persistInPlace = async () => {
     if (!id) return;
     const updated = await updateResume(id, buildPayload());
     setInitialResume(updated);
-    setContent(normalizeResumeContent(updated.content));
+    setSections(normalizeClientSections(updated.content?.sections ?? []));
     queryClient.setQueryData(resumeKeys.detail(id), updated);
     await queryClient.invalidateQueries({ queryKey: resumeKeys.all });
   };
@@ -298,7 +298,7 @@ const EditResumePage: React.FC = () => {
 
             <Divider sx={{ my: 2 }} />
 
-            {content && <CareerSectionsEditor content={content} onChange={setContent} />}
+            <SectionsEditor sections={sections} onChange={setSections} />
           </Paper>
         </Grid>
 

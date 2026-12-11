@@ -11,10 +11,7 @@ import {
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  type CareerSectionItem,
-  CareerSectionsView,
-} from '../../../components/career/CareerSectionsView';
+import { SectionsView } from '../../../components/sections/SectionsView';
 import {
   SetupStepHeader,
   setupActionBarSx,
@@ -22,16 +19,12 @@ import {
 } from '../../../components/user/setup/SetupStepHeader';
 import { useAuth } from '../../../contexts/AuthContext';
 import { createPortfolioFromParsedData } from '../../../services/portfolioService';
-import type { ParsedPortfolioData } from '../../../types/portfolio';
+import { normalizeClientSections, type ParsedPortfolioData } from '../../../types/portfolio';
 import { extractApiErrorMessage } from '../../../utils/apiErrors';
 import {
   clearParsedPortfolioDraft,
   readParsedPortfolioDraft,
 } from '../../../utils/onboardingDraft';
-
-const normalizeCertificationItems = (
-  items?: Array<string | { name?: string; issuer?: string; date?: string }>
-) => (items ?? []).map((item) => (typeof item === 'string' ? { name: item } : item));
 
 const PortfolioReviewPage: React.FC = () => {
   const navigate = useNavigate();
@@ -44,8 +37,8 @@ const PortfolioReviewPage: React.FC = () => {
   useEffect(() => {
     try {
       const parsed = readParsedPortfolioDraft();
-      if (parsed) {
-        setParsedData(parsed);
+      if (parsed && Array.isArray(parsed.sections)) {
+        setParsedData({ sections: normalizeClientSections(parsed.sections) });
       } else {
         setError('No parsed data found. Please upload your document first.');
       }
@@ -112,59 +105,7 @@ const PortfolioReviewPage: React.FC = () => {
     );
   }
 
-  const normalizedCertifications = normalizeCertificationItems(
-    parsedData.certifications as Array<string | { name?: string }> | undefined
-  );
-  const totalCourses = (parsedData.education ?? []).reduce(
-    (sum, edu) => sum + (edu.transcript?.length ?? 0),
-    0
-  );
-
-  const sections: CareerSectionItem[] = [
-    {
-      key: 'career_summary',
-      title: 'Career Summary',
-      data: parsedData.career_summary ?? {},
-      defaultExpanded: true,
-    },
-    { key: 'skills', title: 'Skills', data: parsedData.skills ?? [] },
-    {
-      key: 'work_experience',
-      title: 'Work Experience',
-      data: parsedData.work_experience ?? [],
-    },
-    { key: 'education', title: 'Education', data: parsedData.education ?? [] },
-    { key: 'projects', title: 'Projects', data: parsedData.projects ?? [] },
-    ...(normalizedCertifications.length > 0
-      ? [
-          {
-            key: 'certifications' as const,
-            title: 'Certifications',
-            data: normalizedCertifications,
-          },
-        ]
-      : []),
-    ...(parsedData.awards && parsedData.awards.length > 0
-      ? [{ key: 'awards' as const, title: 'Awards', data: parsedData.awards }]
-      : []),
-    ...(parsedData.publications && parsedData.publications.length > 0
-      ? [
-          {
-            key: 'publications' as const,
-            title: 'Publications',
-            data: parsedData.publications,
-          },
-        ]
-      : []),
-  ];
-
-  const summaryParts = [
-    `${parsedData.work_experience?.length ?? 0} roles`,
-    `${parsedData.skills?.length ?? 0} skill categories`,
-    `${parsedData.education?.length ?? 0} education entries`,
-    ...(totalCourses > 0 ? [`${totalCourses} courses`] : []),
-    `${parsedData.projects?.length ?? 0} projects`,
-  ];
+  const sectionNames = parsedData.sections.map((section) => section.title).join(', ');
 
   return (
     <Container component="main" maxWidth={false} sx={setupPageContainerSx}>
@@ -180,11 +121,13 @@ const PortfolioReviewPage: React.FC = () => {
         <SetupStepHeader
           activeStep={1}
           title="Review your portfolio"
-          description="Check the information Yarba extracted before completing setup. You can edit every section later from Portfolio."
+          description="Check the sections Yarba discovered before completing setup. You can add, rename, reorder, or edit every section later from Portfolio."
         />
 
         <Alert severity="success" sx={{ mb: 3 }}>
-          Extracted {summaryParts.join(' • ')}.
+          Discovered {parsedData.sections.length}{' '}
+          {parsedData.sections.length === 1 ? 'section' : 'sections'}
+          {sectionNames ? `: ${sectionNames}.` : '.'}
         </Alert>
 
         {error && (
@@ -195,7 +138,7 @@ const PortfolioReviewPage: React.FC = () => {
 
         <Divider sx={{ mb: 4 }} />
 
-        <CareerSectionsView sections={sections} variant="accordions" sortByDate />
+        <SectionsView sections={parsedData.sections} variant="accordions" />
 
         <Divider sx={{ my: 4 }} />
 

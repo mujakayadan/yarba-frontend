@@ -1,88 +1,110 @@
-import { Box, Paper, Typography } from '@mui/material';
+import { School as SchoolIcon } from '@mui/icons-material';
+import { Alert, Box, Button, Typography } from '@mui/material';
 import type React from 'react';
-import { Suspense } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { EditPageActionBar } from '../../components/common/EditPageActionBar';
-import { IconTabBar } from '../../components/common/IconTabBar';
 import { PageErrorState, PageLoadingState } from '../../components/common/PageState';
-import { TAB_PANEL_MIN_HEIGHT, TabPanelFallback } from '../../components/common/TabPanel';
-import { PORTFOLIO_EDIT_TABS } from '../../components/portfolio/edit/portfolioEditTabs';
-import { usePortfolioEditForm } from '../../hooks/usePortfolioEditForm';
+import { SectionsEditor } from '../../components/sections/SectionsEditor';
+import { useToast } from '../../contexts/ToastContext';
+import { useUpdatePortfolioSections, useUserPortfolio } from '../../hooks/usePortfolio';
+import { normalizeClientSections, type PortfolioSection } from '../../types/portfolio';
+import { extractApiErrorMessage } from '../../utils/apiErrors';
 
 const PortfolioEditPage: React.FC = () => {
   const navigate = useNavigate();
-  const form = usePortfolioEditForm();
-  const ActiveTab = PORTFOLIO_EDIT_TABS[form.renderedTab]?.Tab;
+  const { showSuccess, showError } = useToast();
+  const portfolioQuery = useUserPortfolio();
+  const portfolio = portfolioQuery.data;
+  const updateMutation = useUpdatePortfolioSections(portfolio?._id);
 
-  if (form.loading) {
+  const [sections, setSections] = useState<PortfolioSection[]>([]);
+  const [initialized, setInitialized] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (portfolio && !initialized) {
+      setSections(normalizeClientSections(portfolio.sections ?? []));
+      setInitialized(true);
+    }
+  }, [portfolio, initialized]);
+
+  if (portfolioQuery.isLoading) {
     return <PageLoadingState />;
   }
 
-  if (form.error && !form.portfolio) {
+  if (portfolioQuery.isError && !portfolio) {
     return (
       <PageErrorState
         title="Edit Portfolio"
-        message={form.error}
-        backLabel="Back to Portfolios"
+        message={extractApiErrorMessage(portfolioQuery.error, 'Failed to load portfolio.')}
+        backLabel="Back to Portfolio"
         onBack={() => navigate('/portfolio')}
       />
     );
   }
 
-  if (!form.portfolio) {
+  if (!portfolio) {
     return (
       <PageErrorState
         title="Edit Portfolio"
-        message="Portfolio not found. Please try again or create a new portfolio."
-        backLabel="Back to Portfolios"
+        message="Portfolio not found. Create or import a portfolio first."
+        backLabel="Back to Portfolio"
         onBack={() => navigate('/portfolio')}
       />
     );
   }
+
+  const handleSave = async () => {
+    setSaveError(null);
+    try {
+      await updateMutation.mutateAsync(normalizeClientSections(sections));
+      showSuccess('Portfolio saved');
+      navigate('/portfolio');
+    } catch (err: unknown) {
+      const message = extractApiErrorMessage(err, 'Failed to save portfolio sections.');
+      setSaveError(message);
+      showError(message);
+    }
+  };
 
   return (
-    <Box sx={{ width: '100%', px: { xs: 2.5, sm: 3 }, pt: { xs: 2, sm: 3 }, pb: { xs: 3, sm: 4 } }}>
+    <Box
+      sx={{
+        width: '100%',
+        maxWidth: 1080,
+        mx: 'auto',
+        px: { xs: 2.5, sm: 3 },
+        pt: { xs: 2, sm: 3 },
+        pb: { xs: 4, sm: 5 },
+      }}
+    >
       <Typography component="h1" variant="h5" sx={{ mb: 2 }}>
         Edit Portfolio
       </Typography>
       <EditPageActionBar
         backLabel="Back to Portfolio"
-        onBack={form.handleCancel}
-        onSave={form.handleSave}
-        saving={form.saving}
+        onBack={() => navigate('/portfolio')}
+        onSave={handleSave}
+        saving={updateMutation.isPending}
+        secondaryActions={
+          <Button
+            variant="outlined"
+            startIcon={<SchoolIcon />}
+            onClick={() => navigate('/portfolio/transcript')}
+          >
+            Import Transcript
+          </Button>
+        }
       />
 
-      <Paper elevation={1} sx={{ mb: 4 }}>
-        <IconTabBar
-          tabValue={form.tabValue}
-          onChange={form.handleTabChange}
-          tabs={PORTFOLIO_EDIT_TABS}
-          idPrefix="portfolio-edit"
-          ariaLabel="portfolio edit tabs"
-        />
+      {saveError && (
+        <Alert severity="error" sx={{ mb: 3 }}>
+          {saveError}
+        </Alert>
+      )}
 
-        <div
-          role="tabpanel"
-          id={`portfolio-edit-tabpanel-${form.renderedTab}`}
-          aria-labelledby={`portfolio-edit-tab-${form.renderedTab}`}
-          aria-busy={form.isTabPending}
-        >
-          <Box
-            sx={{
-              p: { xs: 2, sm: 3 },
-              minHeight: TAB_PANEL_MIN_HEIGHT,
-              opacity: form.isTabPending ? 0.6 : 1,
-              transition: 'opacity 150ms',
-            }}
-          >
-            {ActiveTab && (
-              <Suspense fallback={<TabPanelFallback />}>
-                <ActiveTab form={form} />
-              </Suspense>
-            )}
-          </Box>
-        </div>
-      </Paper>
+      <SectionsEditor sections={sections} onChange={setSections} />
     </Box>
   );
 };

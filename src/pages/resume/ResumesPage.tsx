@@ -51,18 +51,7 @@ const formatUnderscoredText = (text?: string | null): string =>
         .join(' ')
     : '-';
 
-const getJobTitle = (resume: Resume): string => {
-  if (resume.job_title) return resume.job_title;
-  const summary = resume.content?.career_summary;
-  if (typeof summary === 'string') {
-    try {
-      return (JSON.parse(summary) as { job_title?: string }).job_title || '';
-    } catch {
-      return '';
-    }
-  }
-  return '';
-};
+const getJobTitle = (resume: Resume): string => resume.job_title || '';
 
 const ResumesPage: React.FC = () => {
   const navigate = useNavigate();

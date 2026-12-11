@@ -1,76 +1,89 @@
-export interface CareerSummary {
-  job_titles: string[];
-  default_job_title: string;
-  years_of_experience: string;
-  default_summary: string;
+export type SectionLayout = 'summary' | 'grouped_tags' | 'timeline' | 'bullets';
+
+export interface TagGroup {
+  label: string;
+  tags: string[];
 }
 
-export interface Skill {
-  category: string;
-  skills: string[];
-}
-
-export interface WorkExperience {
-  job_title: string;
-  company: string;
-  location?: string;
-  time?: string;
-  start_date?: string;
-  end_date?: string;
-  current?: boolean;
-  responsibilities: string[];
-}
-
-export interface Education {
-  degree_type?: string;
-  degree: string;
-  university_name: string;
-  time?: string;
-  location?: string;
-  GPA?: string;
-  transcript?: string[];
-}
-
-export interface Project {
-  name: string;
-  bullet_points: string[];
-  date?: string;
-  link?: string;
-}
-
-export interface Award {
-  name: string;
-  explanation?: string;
-}
-
-export interface Publication {
-  name: string;
-  publisher?: string;
-  link?: string;
-  time?: string;
-}
-
-export interface CustomSection {
+export interface SectionEntry {
   title: string;
-  content: string | string[] | object; // JSON string for complex objects needs to be parsed
+  subtitle: string;
+  location: string;
+  period: string;
+  start_date?: string | null;
+  end_date?: string | null;
+  current?: boolean;
+  url?: string | null;
+  meta: string;
+  description: string;
+  bullets: string[];
 }
 
-export interface PortfolioLLMSchema {
-  career_summary: CareerSummary;
-  skills: Skill[];
-  work_experience: WorkExperience[];
-  education: Education[];
-  projects: Project[];
-  awards: Award[];
-  publications: Publication[];
-  certifications: string[];
-  custom_sections?: {
-    // Making custom_sections optional as per general practice
-    sections: CustomSection[];
-  };
-  professional_title?: string; // Added based on the note in the API doc
+export interface PortfolioSection {
+  id: string;
+  title: string;
+  layout: SectionLayout;
+  order: number;
+  enabled: boolean;
+  text: string;
+  groups: TagGroup[];
+  entries: SectionEntry[];
 }
 
-// This type represents the data returned by the /api/v1/portfolios/parse-document endpoint
-// It's essentially PortfolioLLMSchema without database-generated fields.
-export type ParsedPortfolioData = PortfolioLLMSchema;
+export interface ParsedPortfolioData {
+  sections: PortfolioSection[];
+}
+
+export interface ParsedTranscriptResponse {
+  section: PortfolioSection;
+  source_files: string[];
+}
+
+export const createSectionId = (): string =>
+  typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID().replace(/-/g, '').slice(0, 12)
+    : `sec_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+
+export const createEmptyEntry = (): SectionEntry => ({
+  title: '',
+  subtitle: '',
+  location: '',
+  period: '',
+  start_date: null,
+  end_date: null,
+  current: false,
+  url: null,
+  meta: '',
+  description: '',
+  bullets: [],
+});
+
+export const createEmptySection = (
+  title: string,
+  layout: SectionLayout,
+  order: number
+): PortfolioSection => ({
+  id: createSectionId(),
+  title,
+  layout,
+  order,
+  enabled: true,
+  text: '',
+  groups: layout === 'grouped_tags' ? [{ label: '', tags: [] }] : [],
+  entries: layout === 'timeline' || layout === 'bullets' ? [createEmptyEntry()] : [],
+});
+
+export const normalizeClientSections = (sections: PortfolioSection[]): PortfolioSection[] =>
+  sections.map((section, idx) => ({
+    ...section,
+    id: section.id || createSectionId(),
+    order: idx,
+    enabled: section.enabled ?? true,
+    text: section.text ?? '',
+    groups: section.groups ?? [],
+    entries: (section.entries ?? []).map((entry) => ({
+      ...createEmptyEntry(),
+      ...entry,
+      bullets: entry.bullets ?? [],
+    })),
+  }));

@@ -1,4 +1,5 @@
 import type { components } from './api.generated';
+import type { PortfolioSection } from './portfolio';
 
 type Schemas = components['schemas'];
 
@@ -117,70 +118,8 @@ export interface Profile {
 export interface Portfolio {
   _id: string;
   user_id: string;
-  profile_id: string;
-  career_summary?: {
-    job_titles: string[];
-    years_of_experience: string;
-    default_summary: string;
-    default_job_title?: string;
-  };
-  skills: {
-    category: string;
-    skills: string[];
-  }[];
-  work_experience: {
-    job_title: string;
-    company: string;
-    location?: string;
-    time: string;
-    start_date?: string; // Format: "YYYY-MM"
-    end_date?: string; // Format: "YYYY-MM"
-    current: boolean;
-    responsibilities: string[];
-  }[];
-  education: {
-    institution: string;
-    degree: string;
-    field_of_study: string;
-    location?: string;
-    start_date: string; // Format: "YYYY-MM"
-    end_date?: string; // Format: "YYYY-MM"
-    current: boolean;
-    description?: string;
-    courses?: string[];
-  }[];
-  projects: {
-    name: string;
-    description: string;
-    url?: string;
-    link?: string;
-    start_date?: string; // Format: "YYYY-MM"
-    end_date?: string; // Format: "YYYY-MM"
-    current: boolean;
-    technologies: string[];
-    achievements: string[];
-  }[];
-  certifications: {
-    name: string;
-    issuer: string;
-    date: string; // Format: "YYYY-MM"
-    url?: string;
-    description?: string;
-  }[];
-  awards: {
-    title: string;
-    issuer: string;
-    date: string; // Format: "YYYY-MM"
-    description?: string;
-  }[];
-  publications: {
-    title: string;
-    publisher: string;
-    date: string; // Format: "YYYY-MM"
-    url?: string;
-    description?: string;
-    authors?: string[];
-  }[];
+  profile_id?: string | null;
+  sections: PortfolioSection[];
   created_at: string;
   updated_at: string;
 }
@@ -200,15 +139,16 @@ export interface Resume {
   job_description?: string;
   job_description_url?: string; // Optional URL for the job description
   content?: {
-    personal_information?: unknown;
-    career_summary?: unknown;
-    skills?: unknown;
-    work_experience?: unknown;
-    education?: unknown;
-    projects?: unknown;
-    awards?: unknown;
-    publications?: unknown;
-    certifications?: unknown;
+    personal_information?: {
+      full_name?: string;
+      email?: string;
+      phone?: string;
+      address?: string;
+      website?: string;
+      linkedin?: string;
+      github?: string;
+    };
+    sections?: PortfolioSection[];
   };
   match_analysis?: ResumeMatchAnalysis | null;
   latex_content?: string; // The generated LaTeX source code
