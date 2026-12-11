@@ -4,23 +4,15 @@ import type React from 'react';
 import { createContext, useContext, useEffect, useMemo } from 'react';
 import { useUserProfile } from '../hooks/useUserProfile';
 import { applyNativeShell } from '../platform/nativeShell';
-import {
-  type AppearanceMode,
-  getNavVariant,
-  getPaletteMode,
-  type NavVariant,
-  resolveAppearanceMode,
-} from '../theme/appearance';
+import { type AppearanceMode, getPaletteMode, resolveAppearanceMode } from '../theme/appearance';
 import { createAppTheme } from '../theme/createAppTheme';
 
 interface AppearanceContextValue {
   appearance: AppearanceMode;
-  navVariant: NavVariant;
 }
 
 const AppearanceContext = createContext<AppearanceContextValue>({
   appearance: 'default',
-  navVariant: 'gradient',
 });
 
 export const useAppearance = (): AppearanceContextValue => useContext(AppearanceContext);
@@ -32,7 +24,6 @@ interface AppThemeProviderProps {
 export const AppThemeProvider: React.FC<AppThemeProviderProps> = ({ children }) => {
   const { data: profile } = useUserProfile();
   const appearance = resolveAppearanceMode(profile?.system_preferences?.features);
-  const navVariant = getNavVariant(appearance);
   const paletteMode = getPaletteMode(appearance);
 
   const theme = useMemo(() => createAppTheme(paletteMode), [paletteMode]);
@@ -41,7 +32,7 @@ export const AppThemeProvider: React.FC<AppThemeProviderProps> = ({ children }) 
     void applyNativeShell(paletteMode);
   }, [paletteMode]);
 
-  const contextValue = useMemo(() => ({ appearance, navVariant }), [appearance, navVariant]);
+  const contextValue = useMemo(() => ({ appearance }), [appearance]);
 
   return (
     <AppearanceContext.Provider value={contextValue}>
