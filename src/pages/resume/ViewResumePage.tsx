@@ -258,7 +258,7 @@ const ViewResumePage: React.FC = () => {
 
   if (error) {
     return (
-      <Box sx={{ width: '100%', p: 3, pl: { xs: 2.5, md: 3 }, pt: 2 }}>
+      <Box sx={{ width: '100%', py: 1 }}>
         <Alert severity="error" sx={{ mb: 3 }}>
           {error}
         </Alert>
@@ -271,7 +271,7 @@ const ViewResumePage: React.FC = () => {
 
   if (!resume) {
     return (
-      <Box sx={{ width: '100%', p: 3, pl: { xs: 2.5, md: 3 }, pt: 2 }}>
+      <Box sx={{ width: '100%', py: 1 }}>
         <Alert severity="warning">Resume not found</Alert>
         <Button startIcon={<ArrowBackIcon />} onClick={handleBack} sx={{ mt: 2 }}>
           Back to Resumes
@@ -287,7 +287,7 @@ const ViewResumePage: React.FC = () => {
   const safeJobUrl = safeExternalHref(resume.job_description_url);
 
   return (
-    <Box sx={{ width: '100%', p: 3, pl: { xs: 2.5, md: 3 }, pt: 2 }}>
+    <Box sx={{ width: '100%', pb: 3 }}>
       <Breadcrumbs sx={{ mb: 2 }}>
         <Link underline="hover" color="inherit" onClick={handleBack} sx={{ cursor: 'pointer' }}>
           Resumes

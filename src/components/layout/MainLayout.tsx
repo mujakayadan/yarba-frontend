@@ -98,11 +98,12 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, hideDrawer = false })
       >
         <Box
           sx={{
-            maxWidth: 1120,
+            maxWidth: 1360,
             mx: 'auto',
             px: {
               xs: `max(16px, ${SAFE_AREA.left})`,
-              sm: 3,
+              sm: 2.5,
+              lg: 3,
             },
             minHeight: 60,
             display: 'flex',
@@ -383,13 +384,14 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, hideDrawer = false })
         sx={{
           flexGrow: 1,
           width: '100%',
-          maxWidth: 1120,
+          maxWidth: 1360,
           mx: 'auto',
           px: {
             xs: `max(16px, ${SAFE_AREA.left})`,
-            sm: 3,
+            sm: 2.5,
+            lg: 3,
           },
-          pt: { xs: 3, sm: 4 },
+          pt: { xs: 2.5, sm: 3.5 },
           pb: `calc(40px + var(--keyboard-inset, 0px))`,
         }}
       >
