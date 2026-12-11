@@ -1,12 +1,16 @@
-import { ArrowBack as ArrowBackIcon, Settings as SettingsIcon } from '@mui/icons-material';
+import {
+  ArrowBack as ArrowBackIcon,
+  RestartAlt as ResetIcon,
+  Settings as SettingsIcon,
+} from '@mui/icons-material';
 import {
   Alert,
   Box,
   Button,
   Card,
   CardContent,
+  Chip,
   CircularProgress,
-  Container,
   Divider,
   FormControlLabel,
   Paper,
@@ -17,43 +21,171 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import Grid from '@mui/material/Grid';
 import type React from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { TabPanel } from '../../components/common/TabPanel';
 import { ViewPageHeader } from '../../components/common/ViewPageHeader';
 import { useToast } from '../../contexts/ToastContext';
 import { useUserProfile } from '../../hooks/useUserProfile';
-import { applicationKeys, coverLetterKeys, resumeKeys } from '../../lib/queryKeys';
+import { applicationKeys, coverLetterKeys, profileKeys, resumeKeys } from '../../lib/queryKeys';
 import { queryClient } from '../../providers/QueryProvider';
 import { createApplication } from '../../services/applicationService';
 import { createCoverLetter } from '../../services/coverLetterService';
+import { updatePromptPreferences } from '../../services/profileService';
 import {
   createResume,
   extractJobDetails,
   type JobExtractionDetails,
 } from '../../services/resumeService';
-import type { CoverLetter, ResumeCreateRequest } from '../../types/models';
+import type { CoverLetter, Profile, ResumeCreateRequest } from '../../types/models';
 import { extractApiErrorMessage } from '../../utils/apiErrors';
 
-const preferenceRowSx = {
-  display: 'flex',
-  justifyContent: 'space-between',
-  alignItems: 'flex-start',
-  gap: 1.5,
-  flexWrap: 'wrap',
-} as const;
+interface InlineLimits {
+  career_summary_min_words: number;
+  career_summary_max_words: number;
+  work_experience_max_jobs: number;
+  work_experience_bullet_points_per_job: number;
+  project_max_projects: number;
+  project_bullet_points_per_project: number;
+  skills_max_categories: number;
+  skills_min_per_category: number;
+  skills_max_per_category: number;
+  education_max_entries: number;
+  education_max_courses: number;
+  awards_max_awards: number;
+  publications_max_publications: number;
+}
 
-const preferenceColumnSx = {
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 1,
-  '& > .MuiBox-root > .MuiTypography-root:last-child': {
-    minWidth: 0,
-    textAlign: 'right',
+const DEFAULT_INLINE_LIMITS: InlineLimits = {
+  career_summary_min_words: 35,
+  career_summary_max_words: 75,
+  work_experience_max_jobs: 4,
+  work_experience_bullet_points_per_job: 4,
+  project_max_projects: 3,
+  project_bullet_points_per_project: 3,
+  skills_max_categories: 4,
+  skills_min_per_category: 3,
+  skills_max_per_category: 8,
+  education_max_entries: 2,
+  education_max_courses: 4,
+  awards_max_awards: 3,
+  publications_max_publications: 3,
+};
+
+const extractInlineLimits = (prefs?: Profile['prompt_preferences']): InlineLimits => ({
+  career_summary_min_words:
+    prefs?.career_summary?.min_words ?? DEFAULT_INLINE_LIMITS.career_summary_min_words,
+  career_summary_max_words:
+    prefs?.career_summary?.max_words ?? DEFAULT_INLINE_LIMITS.career_summary_max_words,
+  work_experience_max_jobs:
+    prefs?.work_experience?.max_jobs ?? DEFAULT_INLINE_LIMITS.work_experience_max_jobs,
+  work_experience_bullet_points_per_job:
+    prefs?.work_experience?.bullet_points_per_job ??
+    DEFAULT_INLINE_LIMITS.work_experience_bullet_points_per_job,
+  project_max_projects: prefs?.project?.max_projects ?? DEFAULT_INLINE_LIMITS.project_max_projects,
+  project_bullet_points_per_project:
+    prefs?.project?.bullet_points_per_project ??
+    DEFAULT_INLINE_LIMITS.project_bullet_points_per_project,
+  skills_max_categories:
+    prefs?.skills?.max_categories ?? DEFAULT_INLINE_LIMITS.skills_max_categories,
+  skills_min_per_category:
+    prefs?.skills?.min_per_category ?? DEFAULT_INLINE_LIMITS.skills_min_per_category,
+  skills_max_per_category:
+    prefs?.skills?.max_per_category ?? DEFAULT_INLINE_LIMITS.skills_max_per_category,
+  education_max_entries:
+    prefs?.education?.max_entries ?? DEFAULT_INLINE_LIMITS.education_max_entries,
+  education_max_courses:
+    prefs?.education?.max_courses ?? DEFAULT_INLINE_LIMITS.education_max_courses,
+  awards_max_awards: prefs?.awards?.max_awards ?? DEFAULT_INLINE_LIMITS.awards_max_awards,
+  publications_max_publications:
+    prefs?.publications?.max_publications ?? DEFAULT_INLINE_LIMITS.publications_max_publications,
+});
+
+const buildPromptPreferencesPatch = (
+  existing: Profile['prompt_preferences'] | undefined,
+  limits: InlineLimits
+): Partial<NonNullable<Profile['prompt_preferences']>> => ({
+  ...existing,
+  career_summary: {
+    min_words: limits.career_summary_min_words,
+    max_words: limits.career_summary_max_words,
   },
-} as const;
+  work_experience: {
+    max_jobs: limits.work_experience_max_jobs,
+    bullet_points_per_job: limits.work_experience_bullet_points_per_job,
+  },
+  project: {
+    max_projects: limits.project_max_projects,
+    bullet_points_per_project: limits.project_bullet_points_per_project,
+  },
+  skills: {
+    max_categories: limits.skills_max_categories,
+    min_per_category: limits.skills_min_per_category,
+    max_per_category: limits.skills_max_per_category,
+  },
+  education: {
+    max_entries: limits.education_max_entries,
+    max_courses: limits.education_max_courses,
+  },
+  awards: {
+    max_awards: limits.awards_max_awards,
+  },
+  publications: {
+    max_publications: limits.publications_max_publications,
+  },
+});
+
+const INLINE_LIMIT_GROUPS: Array<{
+  title: string;
+  fields: Array<{ name: keyof InlineLimits; label: string; max: number }>;
+}> = [
+  {
+    title: 'Career Summary',
+    fields: [
+      { name: 'career_summary_min_words', label: 'Min words', max: 100 },
+      { name: 'career_summary_max_words', label: 'Max words', max: 500 },
+    ],
+  },
+  {
+    title: 'Work Experience',
+    fields: [
+      { name: 'work_experience_max_jobs', label: 'Max jobs', max: 10 },
+      { name: 'work_experience_bullet_points_per_job', label: 'Bullets / job', max: 10 },
+    ],
+  },
+  {
+    title: 'Projects',
+    fields: [
+      { name: 'project_max_projects', label: 'Max projects', max: 10 },
+      { name: 'project_bullet_points_per_project', label: 'Bullets / project', max: 10 },
+    ],
+  },
+  {
+    title: 'Skills',
+    fields: [
+      { name: 'skills_max_categories', label: 'Max categories', max: 10 },
+      { name: 'skills_min_per_category', label: 'Min / group', max: 10 },
+      { name: 'skills_max_per_category', label: 'Max / group', max: 20 },
+    ],
+  },
+  {
+    title: 'Education',
+    fields: [
+      { name: 'education_max_entries', label: 'Max entries', max: 5 },
+      { name: 'education_max_courses', label: 'Max courses', max: 10 },
+    ],
+  },
+  {
+    title: 'Awards & Publications',
+    fields: [
+      { name: 'awards_max_awards', label: 'Max awards', max: 10 },
+      { name: 'publications_max_publications', label: 'Max publications', max: 10 },
+    ],
+  },
+];
 
 interface TailorLocationState {
   templateId?: string;
@@ -91,6 +223,44 @@ const CreateResumePage: React.FC = () => {
   const [applyKit, setApplyKit] = useState(false);
   const [applyKitStatus, setApplyKitStatus] = useState<string | null>(null);
   const [partialResult, setPartialResult] = useState<ApplyKitPartialResult | null>(null);
+  const [limits, setLimits] = useState<InlineLimits>(() =>
+    extractInlineLimits(profile?.prompt_preferences)
+  );
+  const [limitsDirty, setLimitsDirty] = useState(false);
+  const [savingLimits, setSavingLimits] = useState(false);
+
+  useEffect(() => {
+    if (profile?.prompt_preferences && !limitsDirty) {
+      setLimits(extractInlineLimits(profile.prompt_preferences));
+    }
+  }, [profile?.prompt_preferences, limitsDirty]);
+
+  const handleLimitChange = (field: keyof InlineLimits, rawValue: string) => {
+    const parsed = Math.max(0, Number.parseInt(rawValue || '0', 10) || 0);
+    setLimits((prev) => ({ ...prev, [field]: parsed }));
+    setLimitsDirty(true);
+  };
+
+  const handleResetLimits = () => {
+    setLimits(extractInlineLimits(profile?.prompt_preferences));
+    setLimitsDirty(false);
+  };
+
+  const handleSaveLimits = async () => {
+    setSavingLimits(true);
+    try {
+      await updatePromptPreferences(
+        buildPromptPreferencesPatch(profile?.prompt_preferences, limits)
+      );
+      await queryClient.invalidateQueries({ queryKey: profileKeys.all });
+      setLimitsDirty(false);
+      showSuccess('Generation limits saved');
+    } catch (err: unknown) {
+      setError(extractApiErrorMessage(err, 'Failed to save generation limits.'));
+    } finally {
+      setSavingLimits(false);
+    }
+  };
 
   const handleTabChange = (_event: React.SyntheticEvent, newValue: number) => {
     setTabValue(newValue);
@@ -177,6 +347,15 @@ const CreateResumePage: React.FC = () => {
         return;
       }
 
+      if (limitsDirty) {
+        setApplyKitStatus(applyKit ? 'Saving tweaked generation limits...' : null);
+        await updatePromptPreferences(
+          buildPromptPreferencesPatch(profile?.prompt_preferences, limits)
+        );
+        await queryClient.invalidateQueries({ queryKey: profileKeys.all });
+        setLimitsDirty(false);
+      }
+
       setApplyKitStatus(applyKit ? 'Creating tailored resume...' : null);
       const resumeData: ResumeCreateRequest = {
         job_description: jobDescToUse,
@@ -254,14 +433,7 @@ const CreateResumePage: React.FC = () => {
   };
 
   return (
-    <Container
-      maxWidth="md"
-      sx={{
-        px: { xs: 2.5, sm: 3 },
-        pt: { xs: 2, sm: 3 },
-        pb: { xs: 3, sm: 4 },
-      }}
-    >
+    <Box sx={{ width: '100%', pb: 4 }}>
       <Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/resumes')} sx={{ mb: 1 }}>
         Back to resumes
       </Button>
@@ -550,7 +722,7 @@ const CreateResumePage: React.FC = () => {
       )}
 
       {!loading && (
-        <Card elevation={1} sx={{ mb: 3, borderRadius: 2 }}>
+        <Card variant="outlined" sx={{ mb: 3, borderRadius: 2.5 }}>
           <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
             <Box
               sx={{
@@ -562,18 +734,47 @@ const CreateResumePage: React.FC = () => {
                 mb: 2,
               }}
             >
-              <Typography variant="h6">Resume Preferences</Typography>
-              <Button
-                variant="outlined"
-                startIcon={<SettingsIcon />}
-                onClick={handleEditPreferences}
-                size="small"
-                sx={{ alignSelf: { xs: 'stretch', sm: 'auto' } }}
-              >
-                Edit Preferences
-              </Button>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexWrap: 'wrap' }}>
+                <Typography variant="h6">Generation Limits</Typography>
+                {limitsDirty && <Chip label="Modified" size="small" color="warning" />}
+              </Box>
+              <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+                {limitsDirty && (
+                  <>
+                    <Button
+                      variant="text"
+                      size="small"
+                      startIcon={<ResetIcon />}
+                      onClick={handleResetLimits}
+                      disabled={savingLimits}
+                    >
+                      Reset
+                    </Button>
+                    <Button
+                      variant="contained"
+                      size="small"
+                      onClick={handleSaveLimits}
+                      disabled={savingLimits}
+                    >
+                      {savingLimits ? 'Saving...' : 'Save limits'}
+                    </Button>
+                  </>
+                )}
+                <Button
+                  variant="outlined"
+                  startIcon={<SettingsIcon />}
+                  onClick={handleEditPreferences}
+                  size="small"
+                >
+                  All AI Settings
+                </Button>
+              </Stack>
             </Box>
-            <Divider sx={{ mb: 2 }} />
+            <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
+              Tweak section density right here before generating—any edits are automatically applied
+              when you create this resume.
+            </Typography>
+            <Divider sx={{ mb: 2.5 }} />
 
             {profileLoading ? (
               <Box sx={{ display: 'flex', justifyContent: 'center', my: 2 }}>
@@ -581,102 +782,47 @@ const CreateResumePage: React.FC = () => {
               </Box>
             ) : (
               <Box
-                sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 3 }}
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' },
+                  gap: 2,
+                }}
               >
-                <Box>
-                  <Typography variant="subtitle2" gutterBottom color="primary">
-                    Content Limits
-                  </Typography>
-
-                  <Box sx={preferenceColumnSx}>
-                    {[
-                      {
-                        label: 'Career Summary:',
-                        value: `${profile?.prompt_preferences?.career_summary?.min_words || 'Not set'} - ${profile?.prompt_preferences?.career_summary?.max_words || 'Not set'} words`,
-                      },
-                      {
-                        label: 'Work Experience:',
-                        value: `Max ${profile?.prompt_preferences?.work_experience?.max_jobs || 'Not set'} jobs, ${profile?.prompt_preferences?.work_experience?.bullet_points_per_job || 'Not set'} bullets each`,
-                      },
-                      {
-                        label: 'Projects:',
-                        value: `Max ${profile?.prompt_preferences?.project?.max_projects || 'Not set'} projects, ${profile?.prompt_preferences?.project?.bullet_points_per_project || 'Not set'} bullets each`,
-                      },
-                      {
-                        label: 'Skills:',
-                        value: `${profile?.prompt_preferences?.skills?.max_categories || 'Not set'} categories, ${profile?.prompt_preferences?.skills?.min_per_category || 'Not set'}-${profile?.prompt_preferences?.skills?.max_per_category || 'Not set'} skills each`,
-                      },
-                      {
-                        label: 'Education:',
-                        value: `Max ${profile?.prompt_preferences?.education?.max_entries || 'Not set'} entries, ${profile?.prompt_preferences?.education?.max_courses || 'Not set'} courses`,
-                      },
-                      {
-                        label: 'Awards:',
-                        value: `Max ${profile?.prompt_preferences?.awards?.max_awards || 'Not set'} awards`,
-                      },
-                      {
-                        label: 'Publications:',
-                        value: `Max ${profile?.prompt_preferences?.publications?.max_publications || 'Not set'} publications`,
-                      },
-                      {
-                        label: 'Cover Letter:',
-                        value: `${profile?.prompt_preferences?.cover_letter?.paragraphs || 'Not set'} paragraphs, age ${profile?.prompt_preferences?.cover_letter?.target_age || 'Not set'}`,
-                      },
-                    ].map(({ label, value }) => (
-                      <Box key={label} sx={preferenceRowSx}>
-                        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                          {label}
-                        </Typography>
-                        <Typography variant="body2">{value}</Typography>
-                      </Box>
-                    ))}
-                  </Box>
-                </Box>
-
-                <Box>
-                  <Typography variant="subtitle2" gutterBottom color="primary">
-                    System Settings
-                  </Typography>
-
-                  <Box sx={preferenceColumnSx}>
-                    <Box sx={preferenceRowSx}>
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          color: 'text.secondary',
-                        }}
-                      >
-                        Security Check:
-                      </Typography>
-                      <Typography variant="body2">
-                        {profile?.system_preferences?.features?.check_clearance
-                          ? 'Enabled'
-                          : 'Disabled'}
-                      </Typography>
-                    </Box>
-
-                    <Box sx={preferenceRowSx}>
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          color: 'text.secondary',
-                        }}
-                      >
-                        Model:
-                      </Typography>
-                      <Typography variant="body2">
-                        {profile?.system_preferences?.llm?.model_name || 'Not set'} (Temperature:{' '}
-                        {profile?.system_preferences?.llm?.temperature || 'Default'})
-                      </Typography>
-                    </Box>
-                  </Box>
-                </Box>
+                {INLINE_LIMIT_GROUPS.map((group) => (
+                  <Paper
+                    key={group.title}
+                    variant="outlined"
+                    sx={{ p: 2, borderRadius: 2, bgcolor: 'background.default' }}
+                  >
+                    <Typography variant="subtitle2" sx={{ mb: 1.5 }}>
+                      {group.title}
+                    </Typography>
+                    <Grid container spacing={1.25}>
+                      {group.fields.map((field) => (
+                        <Grid
+                          size={{ xs: 12, sm: group.fields.length === 3 ? 4 : 6 }}
+                          key={field.name}
+                        >
+                          <TextField
+                            fullWidth
+                            size="small"
+                            type="number"
+                            label={field.label}
+                            value={limits[field.name]}
+                            onChange={(e) => handleLimitChange(field.name, e.target.value)}
+                            slotProps={{ htmlInput: { min: 0, max: field.max } }}
+                          />
+                        </Grid>
+                      ))}
+                    </Grid>
+                  </Paper>
+                ))}
               </Box>
             )}
           </CardContent>
         </Card>
       )}
-    </Container>
+    </Box>
   );
 };
 

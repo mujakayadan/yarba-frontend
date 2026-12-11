@@ -24,7 +24,7 @@ const BrandedAuthAppBar: React.FC = () => {
     >
       <Box
         sx={{
-          maxWidth: 1120,
+          maxWidth: 1360,
           mx: 'auto',
           minHeight: 60,
           px: { xs: `max(16px, ${SAFE_AREA.left})`, sm: 3 },
