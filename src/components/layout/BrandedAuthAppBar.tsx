@@ -1,35 +1,76 @@
-import { AppBar, Toolbar } from '@mui/material';
+import { Box, Typography, useTheme } from '@mui/material';
 import type React from 'react';
 import { Link as RouterLink } from 'react-router-dom';
-import { brandedAppBarHeight, SAFE_AREA } from '../../theme/safeArea';
-import { headerGradient } from '../../theme/tokens';
+import { SERIF_FONT_FAMILY } from '../../theme/fonts';
+import { SAFE_AREA } from '../../theme/safeArea';
 
-const BrandedAuthAppBar: React.FC = () => (
-  <AppBar
-    position="sticky"
-    sx={{
-      backgroundColor: 'transparent',
-      backgroundImage: headerGradient(),
-      boxShadow: 3,
-      pt: SAFE_AREA.top,
-      height: brandedAppBarHeight,
-    }}
-  >
-    <Toolbar
+const BrandedAuthAppBar: React.FC = () => {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
+
+  return (
+    <Box
+      component="header"
       sx={{
-        minHeight: { xs: 56, sm: 56, md: 64 },
-        width: '100%',
-        maxWidth: 1200,
-        mx: 'auto',
-        pl: { xs: `max(8px, ${SAFE_AREA.left})`, sm: 2 },
-        pr: { xs: `max(8px, ${SAFE_AREA.right})`, sm: 2 },
+        position: 'sticky',
+        top: 0,
+        zIndex: (t) => t.zIndex.appBar,
+        pt: SAFE_AREA.top,
+        bgcolor: isDark ? 'rgba(22, 21, 19, 0.88)' : 'rgba(250, 248, 244, 0.88)',
+        backdropFilter: 'blur(12px)',
+        borderBottom: '1px solid',
+        borderColor: 'divider',
       }}
     >
-      <RouterLink to="/" aria-label="YARBA home" style={{ display: 'flex', alignItems: 'center' }}>
-        <img src="/logo.svg" alt="YARBA" style={{ height: 44, width: 'auto' }} />
-      </RouterLink>
-    </Toolbar>
-  </AppBar>
-);
+      <Box
+        sx={{
+          maxWidth: 1120,
+          mx: 'auto',
+          minHeight: 60,
+          px: { xs: `max(16px, ${SAFE_AREA.left})`, sm: 3 },
+          display: 'flex',
+          alignItems: 'center',
+        }}
+      >
+        <Box
+          component={RouterLink}
+          to="/"
+          aria-label="Yarba home"
+          sx={{
+            display: 'inline-flex',
+            alignItems: 'baseline',
+            gap: 0.75,
+            textDecoration: 'none',
+            color: 'text.primary',
+          }}
+        >
+          <Typography
+            component="span"
+            sx={{
+              fontFamily: SERIF_FONT_FAMILY,
+              fontSize: '1.5rem',
+              fontWeight: 600,
+              letterSpacing: '-0.03em',
+              lineHeight: 1,
+            }}
+          >
+            yarba
+          </Typography>
+          <Box
+            component="span"
+            sx={{
+              width: 6,
+              height: 6,
+              borderRadius: '50%',
+              bgcolor: 'accent.main',
+              display: 'inline-block',
+              mb: '1px',
+            }}
+          />
+        </Box>
+      </Box>
+    </Box>
+  );
+};
 
 export default BrandedAuthAppBar;

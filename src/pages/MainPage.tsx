@@ -1,282 +1,288 @@
-import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
-import BuildIcon from '@mui/icons-material/Build';
-import FindInPageIcon from '@mui/icons-material/FindInPage';
-import { Box, Button, Container, Paper, Typography } from '@mui/material';
-import Grid from '@mui/material/Grid';
-import { alpha, styled } from '@mui/material/styles';
-import React from 'react';
+import { ArrowForward as ArrowForwardIcon } from '@mui/icons-material';
+import { Box, Button, Divider, Stack, Typography, useTheme } from '@mui/material';
+import type React from 'react';
 import { Link as RouterLink } from 'react-router-dom';
+import { MONO_FONT_FAMILY, SERIF_FONT_FAMILY } from '../theme/fonts';
 
-const FeaturePaper = styled(Paper)(({ theme }) => ({
-  padding: theme.spacing(4),
-  textAlign: 'center',
-  color: theme.palette.text.secondary,
-  height: '100%',
-  display: 'flex',
-  flexDirection: 'column',
-  justifyContent: 'center',
-  alignItems: 'center',
-  backgroundColor: alpha(theme.palette.background.paper, 0.92),
-  backdropFilter: 'blur(5px)',
-}));
+const WORKFLOW_STEPS = [
+  {
+    index: '01',
+    title: 'Import your truth',
+    description:
+      'Upload existing resumes, CVs, or academic transcripts—or add custom sections directly. Every skill, project, and role lives in one structured portfolio.',
+  },
+  {
+    index: '02',
+    title: 'Tailor to any role',
+    description:
+      'Paste a job description and Yarba selects the most relevant experiences and competencies from your real background—never fabricated filler.',
+  },
+  {
+    index: '03',
+    title: 'Ship & track',
+    description:
+      'Export publication-grade LaTeX PDFs, generate matching cover letters, publish a clean personal site, and track every application in one workspace.',
+  },
+];
+
+const CAPABILITIES = [
+  {
+    kicker: 'RESUMES',
+    title: 'Grounded in your portfolio',
+    description:
+      'Flexible custom sections adapt to engineering, academia, healthcare, design, or operations—never locked into rigid templates.',
+  },
+  {
+    kicker: 'COVER LETTERS',
+    title: 'Paired with each application',
+    description:
+      'Generate focused, authentic letters drawn directly from the tailored resume and role requirements in seconds.',
+  },
+  {
+    kicker: 'PORTFOLIO & SITE',
+    title: 'One source of record',
+    description:
+      'Update your experience once and reuse it across resumes, cover letters, and your public portfolio website.',
+  },
+];
 
 const MainPage: React.FC = () => {
-  const features = [
-    {
-      icon: <AutoFixHighIcon fontSize="large" color="primary" sx={{ mb: 2, fontSize: '3rem' }} />,
-      title: 'AI-Powered Resume Builder',
-      description:
-        'Craft compelling, professional resumes in minutes with our intelligent assistant. Beat the ATS and impress recruiters.',
-    },
-    {
-      icon: <BuildIcon fontSize="large" color="primary" sx={{ mb: 2, fontSize: '3rem' }} />,
-      title: 'Dynamic Cover Letters',
-      description:
-        'Generate personalized cover letters tailored to each job application. Make a lasting first impression effortlessly.',
-    },
-    {
-      icon: <FindInPageIcon fontSize="large" color="primary" sx={{ mb: 2, fontSize: '3rem' }} />,
-      title: 'Portfolio Showcase',
-      description:
-        'Display your projects and achievements in a beautifully designed portfolio. Let your work speak for itself.',
-    },
-  ];
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
 
   return (
-    <>
+    <Box sx={{ pb: { xs: 4, md: 8 } }}>
+      {/* Editorial Hero */}
       <Box
-        aria-hidden="true"
-        sx={(theme) => ({
-          position: 'fixed',
-          inset: 0,
-          zIndex: -1,
-          pointerEvents: 'none',
-          background: `radial-gradient(circle at 15% 20%, ${alpha(theme.palette.primary.main, 0.1)} 0%, transparent 45%), radial-gradient(circle at 85% 75%, ${alpha(theme.palette.accent.main, 0.09)} 0%, transparent 45%)`,
-        })}
-      />
-      <Box sx={{ overflowX: 'hidden' }}>
-        <Container
-          disableGutters
-          sx={(theme) => ({
-            maxWidth: '85% !important',
-            p: 0,
-            backgroundColor: alpha(theme.palette.background.paper, 0.9),
-            borderRadius: '12px',
-            my: 2,
-            mx: 'auto',
-            overflow: 'hidden',
-          })}
+        component="section"
+        sx={{
+          pt: { xs: 4, sm: 7, md: 9 },
+          pb: { xs: 6, md: 8 },
+          maxWidth: 780,
+        }}
+      >
+        <Typography
+          sx={{
+            fontFamily: MONO_FONT_FAMILY,
+            fontSize: '0.75rem',
+            letterSpacing: '0.12em',
+            textTransform: 'uppercase',
+            color: 'accent.main',
+            mb: 2,
+          }}
         >
-          <Grid container spacing={0}>
-            <Grid
-              container
-              size={12}
-              sx={{
-                py: { xs: 4, md: 4 },
-                pl: { md: 4 },
-                pr: { md: 4 },
-                order: { xs: 2, md: 2 },
-                mb: { xs: 0, md: 0 },
-                flexDirection: 'column',
-              }}
-            >
-              <Grid>
-                <Box
-                  sx={{
-                    textAlign: { xs: 'center', md: 'left' },
-                    p: { xs: 2, md: 0 },
-                  }}
-                >
-                  <Typography
-                    variant="h4"
-                    component="h1"
-                    gutterBottom
-                    sx={(theme) => ({
-                      fontWeight: 700,
-                      fontSize: { xs: '2rem', sm: '2.5rem', md: '2.8rem' },
-                      letterSpacing: '0.5px',
-                      mb: 2,
-                      textAlign: { xs: 'center', md: 'left' },
-                      color:
-                        theme.palette.mode === 'dark'
-                          ? theme.palette.primary.light
-                          : theme.palette.primary.dark,
-                      '& .firstLetter': {
-                        color: 'accent.main',
-                      },
-                    })}
-                  >
-                    {'YET ANOTHER RESUME BUILDER APP'.split(' ').map((word, index) => (
-                      <React.Fragment key={index}>
-                        <span className="firstLetter">{word.charAt(0)}</span>
-                        {word.slice(1)}
-                        {index < 4 ? ' ' : ''}
-                      </React.Fragment>
-                    ))}
-                  </Typography>
-                  <Typography
-                    variant="h6"
-                    sx={(theme) => ({
-                      mb: 3,
-                      fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' },
-                      color: theme.palette.text.primary,
-                      fontWeight: 500,
-                      lineHeight: 1.5,
-                      textAlign: { xs: 'center', md: 'left' },
-                    })}
-                  >
-                    We Do Not Generate Fake Resumes, We Choose From Your Portfolio.
-                  </Typography>
-                </Box>
-              </Grid>
+          Career Workspace · Portfolio-First
+        </Typography>
 
-              {/* Buttons below text only */}
-              <Grid sx={{ mt: 2 }}>
-                <Box
-                  sx={{
-                    display: 'flex',
-                    justifyContent: { xs: 'center', md: 'flex-start' },
-                    gap: 2,
-                    flexWrap: 'wrap',
-                    p: { xs: 2, md: 0 },
-                  }}
-                >
-                  <Button
-                    component={RouterLink}
-                    to="/register"
-                    variant="contained"
-                    color="primary"
-                    size="large"
-                    sx={{ boxShadow: 3, '&:hover': { boxShadow: 5 } }}
-                  >
-                    Create Your Account
-                  </Button>
-                  <Button
-                    component={RouterLink}
-                    to="/login"
-                    variant="outlined"
-                    color="secondary"
-                    size="large"
-                  >
-                    Already have an account?
-                  </Button>
-                </Box>
-              </Grid>
-            </Grid>
-          </Grid>
-        </Container>
-
-        {/* "How YARBA Works" Section - Replicated Hero Layout */}
-        <Container
-          disableGutters
-          sx={(theme) => ({
-            maxWidth: '85% !important',
-            p: 0,
-            backgroundColor: alpha(theme.palette.background.paper, 0.9),
-            borderRadius: '12px',
-            my: 2,
-            mx: 'auto',
-            overflow: 'hidden',
-          })}
+        <Typography
+          component="h1"
+          sx={{
+            fontFamily: SERIF_FONT_FAMILY,
+            fontWeight: 500,
+            fontSize: { xs: '2.5rem', sm: '3.5rem', md: '4.125rem' },
+            lineHeight: 1.06,
+            letterSpacing: '-0.03em',
+            color: 'text.primary',
+            mb: 3,
+          }}
         >
-          <Grid container spacing={0} sx={{ alignItems: 'stretch' }}>
-            <Grid
-              size={12}
-              sx={{
-                py: { xs: 4, md: 4 },
-                pl: { md: 4 },
-                pr: { md: 4 },
-                order: { xs: 2, md: 2 },
-              }}
-            >
-              <Box
-                sx={{
-                  textAlign: { xs: 'center', md: 'left' },
-                }}
-              >
-                <Typography
-                  variant="h3"
-                  component="h2"
-                  gutterBottom
-                  sx={(theme) => ({
-                    fontWeight: 700,
-                    fontSize: { xs: '2rem', sm: '2.5rem', md: '2.8rem' },
-                    letterSpacing: '0.5px',
-                    color: theme.palette.primary.dark,
-                    mb: 2,
-                    textAlign: { xs: 'center', md: 'left' },
-                  })}
-                >
-                  How YARBA Works
-                </Typography>
-                <Typography
-                  variant="body1"
-                  sx={{
-                    mb: 4,
-                    fontSize: { xs: '1rem', sm: '1.1rem' },
-                    color: 'text.primary',
-                    fontWeight: 500,
-                    lineHeight: 1.6,
-                    textAlign: { xs: 'center', md: 'left' },
-                  }}
-                >
-                  No one has only few skills, each job requires different skills that you have. You
-                  did not do only few bullet points in your job. You upload your portfolio, we
-                  choose the most relevant skills, experiences, projects to build your resume.
-                </Typography>
-              </Box>
-            </Grid>
-          </Grid>
-        </Container>
+          Your career,{' '}
+          <Box component="span" sx={{ fontStyle: 'italic', color: 'accent.main' }}>
+            faithfully
+          </Box>{' '}
+          told.
+        </Typography>
 
-        <Container maxWidth="lg" sx={{ py: 6 }}>
-          <Typography
-            variant="h3"
-            component="h2"
-            gutterBottom
-            sx={{
-              textAlign: 'center',
-              mb: 6,
-              fontWeight: 600,
-            }}
-          >
-            Why Choose YARBA?
-          </Typography>
-          <Grid container spacing={4}>
-            {features.map((feature, index) => (
-              <Grid size={{ xs: 12, md: 4 }} key={index}>
-                <FeaturePaper elevation={6}>
-                  {feature.icon}
-                  <Typography variant="h6" component="h3" gutterBottom sx={{ fontWeight: 600 }}>
-                    {feature.title}
-                  </Typography>
-                  <Typography variant="body2">{feature.description}</Typography>
-                </FeaturePaper>
-              </Grid>
-            ))}
-          </Grid>
-        </Container>
+        <Typography
+          sx={{
+            fontSize: { xs: '1.0625rem', sm: '1.1875rem' },
+            lineHeight: 1.65,
+            color: 'text.secondary',
+            maxWidth: 620,
+            mb: 4,
+          }}
+        >
+          We do not generate fake resumes. Maintain one living portfolio of your real work,
+          education, and projects—then let Yarba select the strongest evidence for every role you
+          pursue.
+        </Typography>
 
-        <Container maxWidth="lg" sx={{ py: 8, textAlign: 'center' }}>
-          <Typography variant="h3" component="h2" gutterBottom sx={{ mb: 3, fontWeight: 600 }}>
-            Ready to Elevate Your Career?
-          </Typography>
-          <Typography variant="h6" color="primary" sx={{ mb: 4 }}>
-            Create tailored application materials from your experience and the job you want.
-          </Typography>
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={1.5}
+          sx={{ alignItems: { sm: 'center' } }}
+        >
           <Button
             component={RouterLink}
             to="/register"
             variant="contained"
-            color="primary"
             size="large"
-            sx={{ py: 1.5, px: 5, fontSize: '1.2rem' }}
+            endIcon={<ArrowForwardIcon fontSize="small" />}
+            sx={{ px: 3, py: 1.25 }}
           >
-            Create Your Account
+            Create your account
           </Button>
-        </Container>
+          <Button
+            component={RouterLink}
+            to="/login"
+            variant="outlined"
+            size="large"
+            sx={{ px: 3, py: 1.25 }}
+          >
+            Sign in
+          </Button>
+        </Stack>
       </Box>
-    </>
+
+      <Divider />
+
+      {/* How It Works */}
+      <Box component="section" sx={{ py: { xs: 5, md: 7 } }}>
+        <Typography
+          sx={{
+            fontFamily: MONO_FONT_FAMILY,
+            fontSize: '0.75rem',
+            letterSpacing: '0.1em',
+            textTransform: 'uppercase',
+            color: 'text.secondary',
+            mb: 1.5,
+          }}
+        >
+          How Yarba Works
+        </Typography>
+        <Typography
+          component="h2"
+          variant="h2"
+          sx={{ mb: { xs: 3, md: 5 }, maxWidth: 640, fontSize: { xs: '1.75rem', sm: '2.25rem' } }}
+        >
+          One honest record, tailored cleanly for every opportunity.
+        </Typography>
+
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' },
+            gap: { xs: 3, md: 4 },
+          }}
+        >
+          {WORKFLOW_STEPS.map((step) => (
+            <Box
+              key={step.index}
+              sx={{
+                pt: 2.5,
+                borderTop: '1px solid',
+                borderColor: 'divider',
+              }}
+            >
+              <Typography
+                sx={{
+                  fontFamily: MONO_FONT_FAMILY,
+                  fontSize: '0.8125rem',
+                  color: 'accent.main',
+                  mb: 1.25,
+                }}
+              >
+                {step.index}
+              </Typography>
+              <Typography component="h3" variant="h5" sx={{ mb: 1, color: 'text.primary' }}>
+                {step.title}
+              </Typography>
+              <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.65 }}>
+                {step.description}
+              </Typography>
+            </Box>
+          ))}
+        </Box>
+      </Box>
+
+      <Divider />
+
+      {/* Capabilities */}
+      <Box component="section" sx={{ py: { xs: 5, md: 7 } }}>
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' },
+            gap: 2.5,
+          }}
+        >
+          {CAPABILITIES.map((item) => (
+            <Box
+              key={item.kicker}
+              sx={{
+                p: 3,
+                borderRadius: 2.5,
+                border: '1px solid',
+                borderColor: 'divider',
+                bgcolor: 'background.paper',
+                display: 'flex',
+                flexDirection: 'column',
+              }}
+            >
+              <Typography
+                sx={{
+                  fontFamily: MONO_FONT_FAMILY,
+                  fontSize: '0.7rem',
+                  letterSpacing: '0.1em',
+                  color: 'text.secondary',
+                  mb: 1.5,
+                }}
+              >
+                {item.kicker}
+              </Typography>
+              <Typography component="h3" variant="h5" sx={{ mb: 1.25, color: 'text.primary' }}>
+                {item.title}
+              </Typography>
+              <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.65 }}>
+                {item.description}
+              </Typography>
+            </Box>
+          ))}
+        </Box>
+      </Box>
+
+      {/* Closing CTA */}
+      <Box
+        component="section"
+        sx={{
+          mt: 2,
+          p: { xs: 3.5, sm: 5 },
+          borderRadius: 3,
+          border: '1px solid',
+          borderColor: 'divider',
+          bgcolor: isDark ? '#262420' : '#F3EFE6',
+          display: 'flex',
+          flexDirection: { xs: 'column', md: 'row' },
+          alignItems: { xs: 'flex-start', md: 'center' },
+          justifyContent: 'space-between',
+          gap: 3,
+        }}
+      >
+        <Box sx={{ maxWidth: 560 }}>
+          <Typography
+            component="h2"
+            variant="h3"
+            sx={{ mb: 1, fontSize: { xs: '1.625rem', sm: '2rem' } }}
+          >
+            Ready to build from your real work?
+          </Typography>
+          <Typography variant="body1" sx={{ color: 'text.secondary' }}>
+            Start with your portfolio or upload your existing documents—your first tailored resume
+            takes minutes.
+          </Typography>
+        </Box>
+        <Button
+          component={RouterLink}
+          to="/register"
+          variant="contained"
+          size="large"
+          endIcon={<ArrowForwardIcon fontSize="small" />}
+          sx={{ flexShrink: 0, px: 3, py: 1.25 }}
+        >
+          Get started
+        </Button>
+      </Box>
+    </Box>
   );
 };
 

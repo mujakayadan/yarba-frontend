@@ -18,22 +18,26 @@ export const ViewPageHeader: React.FC<ViewPageHeaderProps> = ({
     sx={{
       display: 'flex',
       justifyContent: 'space-between',
-      alignItems: { xs: 'flex-start', sm: 'center' },
-      mb: 3,
+      alignItems: { xs: 'flex-start', sm: 'flex-end' },
+      pb: 2.5,
+      mb: 3.5,
+      borderBottom: '1px solid',
+      borderColor: 'divider',
       gap: 2,
       flexWrap: 'wrap',
     }}
   >
     <Box sx={{ minWidth: 0, flex: '1 1 280px' }}>
-      <Typography component="h1" variant="h5">
+      <Typography component="h1" variant="h3" sx={{ fontSize: { xs: '1.625rem', sm: '2rem' } }}>
         {title}
       </Typography>
       {description && (
         <Typography
+          variant="body2"
           sx={{
             color: 'text.secondary',
-            mt: 0.5,
-            maxWidth: 720,
+            mt: 0.75,
+            maxWidth: 680,
           }}
         >
           {description}
@@ -41,7 +45,7 @@ export const ViewPageHeader: React.FC<ViewPageHeaderProps> = ({
       )}
     </Box>
     {(secondaryAction || action) && (
-      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+      <Box sx={{ display: 'flex', gap: 1.25, flexWrap: 'wrap', alignItems: 'center' }}>
         {secondaryAction}
         {action}
       </Box>

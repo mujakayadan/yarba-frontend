@@ -1,43 +1,50 @@
-/** Single source of truth for brand hex values used in theme and website defaults. */
+/** Single source of truth for warm editorial palette tokens. */
 export const brandColors = {
-  primaryMain: '#3F72AF',
-  primaryLight: '#4C84CF',
-  primaryDark: '#2C5282',
-  secondaryMain: '#5E60CE',
-  secondaryLight: '#7B78E5',
-  secondaryDark: '#4C4BB0',
-  accentMain: '#E05B49',
-  accentLight: '#E87A6B',
-  accentDark: '#C94A3A',
-  backgroundDefault: '#F7FAFC',
+  primaryMain: '#1C1917',
+  primaryLight: '#44403C',
+  primaryDark: '#0C0A09',
+  secondaryMain: '#78716C',
+  secondaryLight: '#A8A29E',
+  secondaryDark: '#57534E',
+  accentMain: '#B45309',
+  accentLight: '#D97706',
+  accentDark: '#92400E',
+  backgroundDefault: '#FAF8F4',
   backgroundPaper: '#FFFFFF',
-  textPrimary: '#2D3748',
-  textSecondary: '#5A6578',
-  errorMain: '#E56565',
-  warningMain: '#ED8936',
-  infoMain: '#0E9AA7',
-  successMain: '#3D9A6E',
-  star: '#F6AD55',
+  backgroundSubtle: '#F3EFE6',
+  borderHairline: '#E6E2D8',
+  textPrimary: '#181715',
+  textSecondary: '#636059',
+  errorMain: '#B91C1C',
+  warningMain: '#B45309',
+  infoMain: '#1D4ED8',
+  successMain: '#2F6F4E',
+  star: '#D97706',
+} as const;
+
+export const darkColors = {
+  primaryMain: '#F5F2EB',
+  primaryLight: '#FFFFFF',
+  primaryDark: '#D6D1C4',
+  secondaryMain: '#A6A196',
+  secondaryLight: '#C7C2B8',
+  secondaryDark: '#7C776E',
+  accentMain: '#E08E45',
+  accentLight: '#F0A868',
+  accentDark: '#C4732B',
+  backgroundDefault: '#161513',
+  backgroundPaper: '#1F1E1B',
+  backgroundSubtle: '#262420',
+  borderHairline: 'rgba(245, 240, 230, 0.12)',
+  textPrimary: '#F5F2EB',
+  textSecondary: '#A6A196',
+  errorMain: '#F87171',
+  warningMain: '#FBBF24',
+  infoMain: '#60A5FA',
+  successMain: '#4ADE80',
 } as const;
 
 export const defaultWebsiteColors = {
-  primary_color: brandColors.primaryMain,
+  primary_color: brandColors.accentMain,
   secondary_color: brandColors.textPrimary,
 } as const;
-
-/**
- * Original MainLayout gradients (git HEAD) — mauve → soft sky blue, not theme primary/secondary.
- * @see rgb(142, 92, 150) → rgb(122, 172, 216)
- */
-export const legacyNavGradient = {
-  start: 'rgb(142, 92, 150)',
-  end: 'rgb(122, 172, 216)',
-} as const;
-
-/** Top app bar — horizontal */
-export const headerGradient = () =>
-  `linear-gradient(to right, ${legacyNavGradient.start}, ${legacyNavGradient.end})`;
-
-/** Side drawer (default appearance) — diagonal */
-export const drawerGradient = () =>
-  `linear-gradient(to bottom right, ${legacyNavGradient.start}, ${legacyNavGradient.end})`;

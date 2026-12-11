@@ -3,12 +3,10 @@ import type { Profile } from '../types/models';
 export type AppearanceMode = 'default' | 'light' | 'dark';
 
 export const APPEARANCE_MODE_LABELS: Record<AppearanceMode, string> = {
-  default: 'Default',
+  default: 'Paper (Default)',
   light: 'Light',
   dark: 'Dark',
 };
-
-export type NavVariant = 'gradient' | 'neutral';
 
 const isAppearanceMode = (value: unknown): value is AppearanceMode =>
   value === 'default' || value === 'light' || value === 'dark';
@@ -27,9 +25,6 @@ export const resolveAppearanceMode = (
 
 export const getPaletteMode = (appearance: AppearanceMode): 'light' | 'dark' =>
   appearance === 'dark' ? 'dark' : 'light';
-
-export const getNavVariant = (appearance: AppearanceMode): NavVariant =>
-  appearance === 'default' ? 'gradient' : 'neutral';
 
 export const buildAppearanceFeaturesPatch = (
   current: NonNullable<Profile['system_preferences']>['features'] | undefined,
