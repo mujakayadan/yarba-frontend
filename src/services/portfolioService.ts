@@ -76,3 +76,19 @@ export const parseTranscriptDocuments = async (
   );
   return response.data;
 };
+
+export interface GeneratePortfolioSkillsResponse {
+  section: PortfolioSection;
+  portfolio?: Portfolio | null;
+}
+
+export const generatePortfolioSkills = async (payload?: {
+  sections?: PortfolioSection[];
+  apply?: boolean;
+}): Promise<GeneratePortfolioSkillsResponse> => {
+  const response = await api.post<GeneratePortfolioSkillsResponse>(
+    '/portfolios/generate-skills',
+    payload ?? {}
+  );
+  return response.data;
+};
