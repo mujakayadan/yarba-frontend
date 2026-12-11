@@ -34,13 +34,10 @@ import { useEffect, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { useNavigate, useParams } from 'react-router-dom';
 import { TrackApplicationDialog } from '../../components/applications/TrackApplicationDialog';
-import {
-  type CareerSectionItem,
-  CareerSectionsView,
-} from '../../components/career/CareerSectionsView';
 import { PdfPreviewDialog } from '../../components/common';
 import { useCompactDialogProps } from '../../components/common/useCompactDialog';
 import { AtsMatchCard } from '../../components/resume/AtsMatchCard';
+import { SectionsView } from '../../components/sections/SectionsView';
 import { SUPPORT_EMAIL } from '../../constants/contact';
 import { useToast } from '../../contexts/ToastContext';
 import { usePdfPreview } from '../../hooks/usePdfPreview';
@@ -284,21 +281,8 @@ const ViewResumePage: React.FC = () => {
   }
 
   const content = resume.content;
-  const sections: CareerSectionItem[] = [
-    {
-      key: 'personal_information',
-      title: 'Personal Information',
-      data: content?.personal_information,
-    },
-    { key: 'career_summary', title: 'Career Summary', data: content?.career_summary },
-    { key: 'skills', title: 'Skills', data: content?.skills },
-    { key: 'work_experience', title: 'Work Experience', data: content?.work_experience },
-    { key: 'education', title: 'Education', data: content?.education },
-    { key: 'projects', title: 'Projects', data: content?.projects },
-    { key: 'certifications', title: 'Certifications', data: content?.certifications },
-    { key: 'awards', title: 'Awards', data: content?.awards },
-    { key: 'publications', title: 'Publications', data: content?.publications },
-  ];
+  const personal = content?.personal_information;
+  const resumeSections = content?.sections ?? [];
 
   const safeJobUrl = safeExternalHref(resume.job_description_url);
 
@@ -516,7 +500,21 @@ const ViewResumePage: React.FC = () => {
 
         {resume.match_analysis && <AtsMatchCard matchAnalysis={resume.match_analysis} />}
 
-        <CareerSectionsView sections={sections} variant="cards" />
+        {personal && (personal.full_name || personal.email || personal.phone) && (
+          <Paper variant="outlined" sx={{ p: 2.5, mb: 2.5 }}>
+            <Typography variant="h6" gutterBottom>
+              Personal Information
+            </Typography>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+              {personal.full_name}
+            </Typography>
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              {[personal.email, personal.phone, personal.address].filter(Boolean).join(' • ')}
+            </Typography>
+          </Paper>
+        )}
+
+        <SectionsView sections={resumeSections} variant="cards" />
       </Box>
 
       <TrackApplicationDialog

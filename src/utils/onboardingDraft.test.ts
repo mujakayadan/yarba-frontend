@@ -10,19 +10,18 @@ import {
 } from './onboardingDraft';
 
 const draft = {
-  career_summary: {
-    job_titles: ['Engineer'],
-    default_job_title: 'Engineer',
-    years_of_experience: '3',
-    default_summary: 'Builds things',
-  },
-  skills: [],
-  work_experience: [],
-  education: [],
-  projects: [],
-  awards: [],
-  publications: [],
-  certifications: [],
+  sections: [
+    {
+      id: 'sec-1',
+      title: 'Summary',
+      layout: 'summary',
+      order: 0,
+      enabled: true,
+      text: 'Experienced Engineer building scalable systems',
+      groups: [],
+      entries: [],
+    },
+  ],
 } satisfies ParsedPortfolioData;
 
 describe('onboardingDraft', () => {
@@ -34,7 +33,7 @@ describe('onboardingDraft', () => {
   it('persists a small parsed portfolio for the review step', () => {
     storeParsedPortfolioDraft(draft);
     expect(localStorage.getItem(PARSED_PORTFOLIO_DRAFT_KEY)).toContain('Engineer');
-    expect(readParsedPortfolioDraft()?.career_summary.default_job_title).toBe('Engineer');
+    expect(readParsedPortfolioDraft()?.sections[0]?.title).toBe('Summary');
 
     clearParsedPortfolioDraft();
     expect(localStorage.getItem(PARSED_PORTFOLIO_DRAFT_KEY)).toBeNull();
@@ -43,15 +42,16 @@ describe('onboardingDraft', () => {
 
   it('keeps oversized drafts in memory only', () => {
     const oversized: ParsedPortfolioData = {
-      ...draft,
-      career_summary: {
-        ...draft.career_summary,
-        default_summary: 'x'.repeat(MAX_ONBOARDING_DRAFT_BYTES),
-      },
+      sections: [
+        {
+          ...draft.sections[0],
+          text: 'x'.repeat(MAX_ONBOARDING_DRAFT_BYTES),
+        },
+      ],
     };
 
     storeParsedPortfolioDraft(oversized);
     expect(localStorage.getItem(PARSED_PORTFOLIO_DRAFT_KEY)).toBeNull();
-    expect(readParsedPortfolioDraft()?.career_summary.default_job_title).toBe('Engineer');
+    expect(readParsedPortfolioDraft()?.sections[0]?.title).toBe('Summary');
   });
 });

@@ -5,16 +5,9 @@ import { queryClient } from '../providers/QueryProvider';
 import {
   getPortfolioById,
   getUserPortfolio,
-  updateAwards,
-  updateCareerSummary,
-  updateCertifications,
-  updateEducation,
-  updateProjects,
-  updatePublications,
-  updateSkills,
-  updateWorkExperience,
+  updatePortfolioSections,
 } from '../services/portfolioService';
-import type { Portfolio } from '../types/models';
+import type { PortfolioSection } from '../types/portfolio';
 
 const PORTFOLIO_STALE_TIME = 2 * 60 * 1000;
 
@@ -54,25 +47,11 @@ export const usePortfolioById = (id: string | undefined) => {
   });
 };
 
-const useSectionMutation = <TData>(
-  portfolioId: string | undefined,
-  updater: (id: string, data: TData) => Promise<Portfolio>
-) =>
+export const useUpdatePortfolioSections = (portfolioId: string | undefined) =>
   useMutation({
-    mutationFn: (data: TData) => {
+    mutationFn: (sections: PortfolioSection[]) => {
       if (!portfolioId) throw new Error('Portfolio ID is required');
-      return updater(portfolioId, data);
+      return updatePortfolioSections(portfolioId, sections);
     },
     onSuccess: () => portfolioId && invalidatePortfolio(portfolioId),
   });
-
-export const usePortfolioMutations = (portfolioId: string | undefined) => ({
-  updateCareerSummaryMutation: useSectionMutation(portfolioId, updateCareerSummary),
-  updateSkillsMutation: useSectionMutation(portfolioId, updateSkills),
-  updateWorkExperienceMutation: useSectionMutation(portfolioId, updateWorkExperience),
-  updateEducationMutation: useSectionMutation(portfolioId, updateEducation),
-  updateProjectsMutation: useSectionMutation(portfolioId, updateProjects),
-  updateAwardsMutation: useSectionMutation(portfolioId, updateAwards),
-  updatePublicationsMutation: useSectionMutation(portfolioId, updatePublications),
-  updateCertificationsMutation: useSectionMutation(portfolioId, updateCertifications),
-});

@@ -382,21 +382,21 @@ export interface paths {
   "/api/v1/portfolios/parse-document": {
     /**
      * Parse Portfolio Document
-     * @description Parse an uploaded PDF or DOCX document into an unsaved Portfolio payload.
+     * @description Parse an uploaded PDF or DOCX document into an unsaved dynamic Portfolio payload.
      */
     post: operations["parse_portfolio_document_api_v1_portfolios_parse_document_post"];
   };
   "/api/v1/portfolios/parse-documents": {
     /**
      * Parse Portfolio Documents
-     * @description Parse and merge multiple PDF or DOCX documents into an unsaved Portfolio payload.
+     * @description Parse and merge multiple PDF or DOCX documents into an unsaved dynamic Portfolio payload.
      */
     post: operations["parse_portfolio_documents_api_v1_portfolios_parse_documents_post"];
   };
   "/api/v1/portfolios/parse-transcript": {
     /**
      * Parse Transcript Documents
-     * @description Parse one or more academic transcript files into structured Education entries.
+     * @description Parse one or more academic transcript files into a timeline Education section.
      */
     post: operations["parse_transcript_documents_api_v1_portfolios_parse_transcript_post"];
   };
@@ -418,41 +418,16 @@ export interface paths {
     delete: operations["delete_portfolio_api_v1_portfolios__portfolio_id__delete"];
     /**
      * Patch Portfolio
-     * @description Partially update a portfolio (only specified fields).
+     * @description Partially update a portfolio.
      */
     patch: operations["patch_portfolio_api_v1_portfolios__portfolio_id__patch"];
   };
-  "/api/v1/portfolios/{portfolio_id}/awards": {
-    /** Patch Awards */
-    patch: operations["patch_awards_api_v1_portfolios__portfolio_id__awards_patch"];
-  };
-  "/api/v1/portfolios/{portfolio_id}/career-summary": {
-    /** Patch Career Summary */
-    patch: operations["patch_career_summary_api_v1_portfolios__portfolio_id__career_summary_patch"];
-  };
-  "/api/v1/portfolios/{portfolio_id}/certifications": {
-    /** Patch Certifications */
-    patch: operations["patch_certifications_api_v1_portfolios__portfolio_id__certifications_patch"];
-  };
-  "/api/v1/portfolios/{portfolio_id}/education": {
-    /** Patch Education */
-    patch: operations["patch_education_api_v1_portfolios__portfolio_id__education_patch"];
-  };
-  "/api/v1/portfolios/{portfolio_id}/projects": {
-    /** Patch Projects */
-    patch: operations["patch_projects_api_v1_portfolios__portfolio_id__projects_patch"];
-  };
-  "/api/v1/portfolios/{portfolio_id}/publications": {
-    /** Patch Publications */
-    patch: operations["patch_publications_api_v1_portfolios__portfolio_id__publications_patch"];
-  };
-  "/api/v1/portfolios/{portfolio_id}/skills": {
-    /** Patch Skills */
-    patch: operations["patch_skills_api_v1_portfolios__portfolio_id__skills_patch"];
-  };
-  "/api/v1/portfolios/{portfolio_id}/work-experience": {
-    /** Patch Work Experience */
-    patch: operations["patch_work_experience_api_v1_portfolios__portfolio_id__work_experience_patch"];
+  "/api/v1/portfolios/{portfolio_id}/sections": {
+    /**
+     * Replace Portfolio Sections
+     * @description Replace and reorder the sections list on a portfolio.
+     */
+    put: operations["replace_portfolio_sections_api_v1_portfolios__portfolio_id__sections_put"];
   };
   "/api/v1/profiles/": {
     /**
@@ -963,43 +938,27 @@ export interface components {
     ApplicationProfile: {
       /** Apply Account Password */
       apply_account_password?: string | null;
-      career_summary?: components["schemas"]["CareerSummarySchema"] | null;
       /** Company Name */
       company_name?: string | null;
       contact: components["schemas"]["ApplicationContact"];
       /** Cover Letter Text */
       cover_letter_text?: string | null;
       demographics?: components["schemas"]["Demographics"] | null;
-      /**
-       * Education
-       * @default []
-       */
-      education?: components["schemas"]["EducationSchema"][];
       /** Job Title */
       job_title?: string | null;
       /** Job Url */
       job_url?: string | null;
       logistics?: components["schemas"]["LogisticsPreferences"] | null;
-      /**
-       * Projects
-       * @default []
-       */
-      projects?: components["schemas"]["ProjectSchema"][];
       /** Resume Id */
       resume_id: string;
       /** Resume Pdf Download Path */
       resume_pdf_download_path: string;
       /**
-       * Skills
+       * Sections
        * @default []
        */
-      skills?: components["schemas"]["SkillCategorySchema"][];
+      sections?: components["schemas"]["PortfolioSection"][];
       work_eligibility?: components["schemas"]["WorkEligibility"] | null;
-      /**
-       * Work Experience
-       * @default []
-       */
-      work_experience?: components["schemas"]["WorkExperienceSchema"][];
     };
     /** ApplyCredentialsStatus */
     ApplyCredentialsStatus: {
@@ -1023,22 +982,6 @@ export interface components {
      * @enum {string}
      */
     AuthMigrationState: "firebase_only" | "dual" | "native";
-    /**
-     * Award
-     * @description Award entry.
-     */
-    Award: {
-      /**
-       * Explanation
-       * @default
-       */
-      explanation?: string;
-      /**
-       * Name
-       * @default
-       */
-      name?: string;
-    };
     /** Body_parse_portfolio_document_api_v1_portfolios_parse_document_post */
     Body_parse_portfolio_document_api_v1_portfolios_parse_document_post: {
       /**
@@ -1051,7 +994,7 @@ export interface components {
     Body_parse_portfolio_documents_api_v1_portfolios_parse_documents_post: {
       /**
        * Files
-       * @description One or more PDF or DOCX documents to merge and parse into a portfolio.
+       * @description One or more PDF or DOCX documents to merge and parse into dynamic portfolio sections.
        */
       files: string[];
     };
@@ -1059,7 +1002,7 @@ export interface components {
     Body_parse_transcript_documents_api_v1_portfolios_parse_transcript_post: {
       /**
        * Files
-       * @description One or more academic transcript documents (PDF or DOCX) to extract education and courses.
+       * @description One or more academic transcript documents (PDF or DOCX) to extract an Education section.
        */
       files: string[];
     };
@@ -1080,52 +1023,6 @@ export interface components {
     Body_upload_signature_api_v1_profiles_me_signature_post: {
       /** File */
       file: string;
-    };
-    /**
-     * CareerSummary
-     * @description Career summary information including job titles and experience.
-     */
-    CareerSummary: {
-      /**
-       * Default Job Title
-       * @description Default job title to use when hardcoding or when LLM fails to select one.
-       * @default
-       */
-      default_job_title?: string;
-      /**
-       * Default Summary
-       * @description Default career summary to use when a custom one is not generated.
-       * @default
-       */
-      default_summary?: string;
-      /**
-       * Job Titles
-       * @description List of job titles the user has held. The LLM will choose the most suitable one.
-       * @default []
-       */
-      job_titles?: string[];
-      /**
-       * Years Of Experience
-       * @description Years of experience in the field.
-       * @default
-       */
-      years_of_experience?: string;
-    };
-    /**
-     * CareerSummarySchema
-     * @description Schema for career summary section of a resume.
-     */
-    CareerSummarySchema: {
-      /**
-       * Default Summary
-       * @description Career summary text tailored to the job description
-       */
-      default_summary: string;
-      /**
-       * Job Title
-       * @description Selected job title that best matches the target position
-       */
-      job_title: string;
     };
     /**
      * ChangePasswordRequest
@@ -1231,22 +1128,6 @@ export interface components {
       title?: string | null;
     };
     /**
-     * CustomSections
-     * @description Custom sections configuration.
-     */
-    CustomSections: {
-      /**
-       * Enabled
-       * @default []
-       */
-      enabled?: string[];
-      /**
-       * Order
-       * @default []
-       */
-      order?: string[];
-    };
-    /**
      * DeletionStatus
      * @enum {string}
      */
@@ -1329,88 +1210,6 @@ export interface components {
      * @enum {string}
      */
     DisabilityStatus: "decline_to_answer" | "no" | "yes";
-    /**
-     * Education
-     * @description Education entry.
-     */
-    Education: {
-      /**
-       * Gpa
-       * @default
-       */
-      GPA?: string;
-      /**
-       * Degree
-       * @default
-       */
-      degree?: string;
-      /**
-       * Degree Type
-       * @default
-       */
-      degree_type?: string;
-      /**
-       * Location
-       * @default
-       */
-      location?: string;
-      /**
-       * Time
-       * @default
-       */
-      time?: string;
-      /**
-       * Transcript
-       * @default []
-       */
-      transcript?: string[];
-      /**
-       * University Name
-       * @default
-       */
-      university_name?: string;
-    };
-    /**
-     * EducationSchema
-     * @description Schema for education section of a resume.
-     */
-    EducationSchema: {
-      /**
-       * Gpa
-       * @description GPA if relevant
-       */
-      GPA?: string | null;
-      /**
-       * Degree
-       * @description Specific degree name/field of study
-       */
-      degree: string;
-      /**
-       * Degree Type
-       * @description Type of degree (e.g., Bachelor's, Master's)
-       */
-      degree_type: string;
-      /**
-       * Location
-       * @description Location of the institution
-       */
-      location: string;
-      /**
-       * Time
-       * @description Time period or graduation date
-       */
-      time: string;
-      /**
-       * Transcript
-       * @description Relevant coursework or academic achievements
-       */
-      transcript?: string[] | null;
-      /**
-       * University Name
-       * @description Educational institution name
-       */
-      university_name: string;
-    };
     /**
      * ExportStatus
      * @enum {string}
@@ -2051,38 +1850,17 @@ export interface components {
     };
     /**
      * Portfolio
-     * @description Portfolio model for storing professional information.
+     * @description Portfolio document holding ordered, domain-agnostic sections.
      */
     Portfolio: {
       /** @description MongoDB document ObjectID */
       _id?: components["schemas"]["PydanticObjectId"] | null;
-      /**
-       * Awards
-       * @description List of awards.
-       * @default []
-       */
-      awards?: components["schemas"]["Award"][];
-      /** @description Career summary information, including multiple job titles and experience. */
-      career_summary?: components["schemas"]["CareerSummary"];
-      /**
-       * Certifications
-       * @description List of certifications.
-       * @default []
-       */
-      certifications?: unknown[];
       /**
        * Created At
        * Format: date-time
        * @description When the portfolio was created.
        */
       created_at?: string;
-      custom_sections?: components["schemas"]["CustomSections"];
-      /**
-       * Education
-       * @description List of education entries.
-       * @default []
-       */
-      education?: components["schemas"]["Education"][];
       /** Profile */
       profile?: {
         /** Collection */
@@ -2095,22 +1873,10 @@ export interface components {
       /** @description ID of the profile associated with this portfolio. */
       profile_id?: components["schemas"]["PydanticObjectId"] | null;
       /**
-       * Projects
-       * @description List of projects.
-       * @default []
+       * Sections
+       * @description Ordered dynamic sections comprising the user's portfolio.
        */
-      projects?: components["schemas"]["Project"][];
-      /**
-       * Publications
-       * @description List of publications.
-       * @default []
-       */
-      publications?: components["schemas"]["Publication"][];
-      /**
-       * Skills
-       * @description List of skill categories and their skills.
-       */
-      skills?: components["schemas"]["Skill"][];
+      sections?: components["schemas"]["PortfolioSection"][];
       /**
        * Updated At
        * Format: date-time
@@ -2128,12 +1894,6 @@ export interface components {
       } | null;
       /** @description ID of the user who owns this portfolio. */
       user_id: components["schemas"]["PydanticObjectId"];
-      /**
-       * Work Experience
-       * @description List of work experiences.
-       * @default []
-       */
-      work_experience?: components["schemas"]["WorkExperience"][];
     };
     /** PortfolioChatConversationDetailResponse */
     PortfolioChatConversationDetailResponse: {
@@ -2236,27 +1996,16 @@ export interface components {
     };
     /**
      * PortfolioCreate
-     * @description Portfolio creation model.
+     * @description Portfolio creation payload.
      */
     PortfolioCreate: {
-      /** Awards */
-      awards?: components["schemas"]["Award"][] | null;
-      career_summary?: components["schemas"]["CareerSummary"] | null;
-      /** Certifications */
-      certifications?: unknown[] | null;
-      custom_sections?: components["schemas"]["CustomSections"] | null;
-      /** Education */
-      education?: components["schemas"]["Education"][] | null;
       /** Profile Id */
       profile_id?: string | null;
-      /** Projects */
-      projects?: components["schemas"]["Project"][] | null;
-      /** Publications */
-      publications?: components["schemas"]["Publication"][] | null;
-      /** Skills */
-      skills?: components["schemas"]["Skill"][] | null;
-      /** Work Experience */
-      work_experience?: components["schemas"]["WorkExperience"][] | null;
+      /**
+       * Sections
+       * @default []
+       */
+      sections?: components["schemas"]["PortfolioSection"][];
     };
     /** PortfolioModerationRequest */
     PortfolioModerationRequest: {
@@ -2265,55 +2014,61 @@ export interface components {
     };
     /**
      * PortfolioPatchOperation
-     * @description Schema for a portfolio patch operation.
+     * @description Schema for partial portfolio updates.
      */
     PortfolioPatchOperation: {
-      /** Awards */
-      awards?: components["schemas"]["Award"][] | null;
-      career_summary?: components["schemas"]["CareerSummary"] | null;
-      /** Certifications */
-      certifications?: unknown[] | null;
-      custom_sections?: components["schemas"]["CustomSections"] | null;
-      /** Education */
-      education?: components["schemas"]["Education"][] | null;
       /** Is Active */
       is_active?: boolean | null;
-      /** Projects */
-      projects?: components["schemas"]["Project"][] | null;
-      /** Publications */
-      publications?: components["schemas"]["Publication"][] | null;
-      /** Skills */
-      skills?: components["schemas"]["Skill"][] | null;
+      /** Sections */
+      sections?: components["schemas"]["PortfolioSection"][] | null;
       /** Version */
       version?: string | null;
-      /** Work Experience */
-      work_experience?: components["schemas"]["WorkExperience"][] | null;
+    };
+    /**
+     * PortfolioSection
+     * @description User- or document-defined portfolio section rendered by layout.
+     */
+    PortfolioSection: {
+      /**
+       * Enabled
+       * @default true
+       */
+      enabled?: boolean;
+      /** Entries */
+      entries?: components["schemas"]["SectionEntry"][];
+      /** Groups */
+      groups?: components["schemas"]["TagGroup"][];
+      /** Id */
+      id?: string;
+      /**
+       * Layout
+       * @enum {string}
+       */
+      layout: "summary" | "grouped_tags" | "timeline" | "bullets";
+      /**
+       * Order
+       * @default 0
+       */
+      order?: number;
+      /**
+       * Text
+       * @default
+       */
+      text?: string;
+      /** Title */
+      title: string;
     };
     /**
      * PortfolioUpdate
-     * @description Portfolio update model.
+     * @description Portfolio update payload.
      */
     PortfolioUpdate: {
-      /** Awards */
-      awards?: components["schemas"]["Award"][] | null;
-      career_summary?: components["schemas"]["CareerSummary"] | null;
-      /** Certifications */
-      certifications?: unknown[] | null;
-      custom_sections?: components["schemas"]["CustomSections"] | null;
-      /** Education */
-      education?: components["schemas"]["Education"][] | null;
       /** Is Active */
       is_active?: boolean | null;
-      /** Projects */
-      projects?: components["schemas"]["Project"][] | null;
-      /** Publications */
-      publications?: components["schemas"]["Publication"][] | null;
-      /** Skills */
-      skills?: components["schemas"]["Skill"][] | null;
+      /** Sections */
+      sections?: components["schemas"]["PortfolioSection"][] | null;
       /** Version */
       version?: string | null;
-      /** Work Experience */
-      work_experience?: components["schemas"]["WorkExperience"][] | null;
     };
     /**
      * PortfolioWebsiteConfig
@@ -2572,58 +2327,6 @@ export interface components {
       personal_information?: components["schemas"]["PersonalInfoUpdate"] | null;
     };
     /**
-     * Project
-     * @description Project entry.
-     */
-    Project: {
-      /**
-       * Bullet Points
-       * @default []
-       */
-      bullet_points?: string[];
-      /**
-       * Date
-       * @default
-       */
-      date?: string;
-      /**
-       * Link
-       * @description Optional link to the project.
-       */
-      link?: string | null;
-      /**
-       * Name
-       * @default
-       */
-      name?: string;
-    };
-    /**
-     * ProjectSchema
-     * @description Schema for project section of a resume.
-     */
-    ProjectSchema: {
-      /**
-       * Bullet Points
-       * @description Key achievements, technologies used, or impact points from the project
-       */
-      bullet_points: string[];
-      /**
-       * Date
-       * @description Date or timeframe of the project
-       */
-      date: string;
-      /**
-       * Link
-       * @description Optional link to the project (URL as string)
-       */
-      link?: string | null;
-      /**
-       * Name
-       * @description Project name/title
-       */
-      name: string;
-    };
-    /**
      * PromptPreferences
      * @description Preferences specifically for LLM prompt generation and content control.
      */
@@ -2723,74 +2426,6 @@ export interface components {
         [key: string]: unknown;
       } | null;
     };
-    /** PublicAward */
-    PublicAward: {
-      /**
-       * Explanation
-       * @default
-       */
-      explanation?: string;
-      /**
-       * Name
-       * @default
-       */
-      name?: string;
-    };
-    /** PublicCareerSummary */
-    PublicCareerSummary: {
-      /**
-       * Default Job Title
-       * @default
-       */
-      default_job_title?: string;
-      /**
-       * Default Summary
-       * @default
-       */
-      default_summary?: string;
-      /** Job Titles */
-      job_titles?: string[];
-      /**
-       * Years Of Experience
-       * @default
-       */
-      years_of_experience?: string;
-    };
-    /** PublicEducation */
-    PublicEducation: {
-      /**
-       * Degree
-       * @default
-       */
-      degree?: string;
-      /**
-       * Degree Type
-       * @default
-       */
-      degree_type?: string;
-      /**
-       * Gpa
-       * @default
-       */
-      gpa?: string;
-      /**
-       * Location
-       * @default
-       */
-      location?: string;
-      /**
-       * Time
-       * @default
-       */
-      time?: string;
-      /** Transcript */
-      transcript?: string[];
-      /**
-       * University Name
-       * @default
-       */
-      university_name?: string;
-    };
     /** PublicPersonalInfo */
     PublicPersonalInfo: {
       /** Email */
@@ -2810,135 +2445,14 @@ export interface components {
     };
     /**
      * PublicPortfolioContent
-     * @description Sanitized portfolio payload for public site consumption.
+     * @description Sanitized dynamic-section portfolio payload for public site consumption.
      */
     PublicPortfolioContent: {
-      /** Awards */
-      awards?: components["schemas"]["PublicAward"][];
-      career_summary: components["schemas"]["PublicCareerSummary"];
-      /** Education */
-      education?: components["schemas"]["PublicEducation"][];
       /** Life Story */
       life_story?: string | null;
       personal: components["schemas"]["PublicPersonalInfo"];
-      /** Projects */
-      projects?: components["schemas"]["PublicProject"][];
-      /** Publications */
-      publications?: components["schemas"]["PublicPublication"][];
-      /** Skills */
-      skills?: components["schemas"]["PublicSkillCategory"][];
-      /** Work Experience */
-      work_experience?: components["schemas"]["PublicWorkExperience"][];
-    };
-    /** PublicProject */
-    PublicProject: {
-      /** Bullet Points */
-      bullet_points?: string[];
-      /**
-       * Date
-       * @default
-       */
-      date?: string;
-      /** Link */
-      link?: string | null;
-      /**
-       * Name
-       * @default
-       */
-      name?: string;
-    };
-    /** PublicPublication */
-    PublicPublication: {
-      /**
-       * Link
-       * @default
-       */
-      link?: string;
-      /**
-       * Name
-       * @default
-       */
-      name?: string;
-      /**
-       * Publisher
-       * @default
-       */
-      publisher?: string;
-      /**
-       * Time
-       * @default
-       */
-      time?: string;
-    };
-    /** PublicSkillCategory */
-    PublicSkillCategory: {
-      /**
-       * Category
-       * @default
-       */
-      category?: string;
-      /** Skills */
-      skills?: string[];
-    };
-    /** PublicWorkExperience */
-    PublicWorkExperience: {
-      /**
-       * Company
-       * @default
-       */
-      company?: string;
-      /**
-       * Current
-       * @default false
-       */
-      current?: boolean;
-      /** End Date */
-      end_date?: string | null;
-      /**
-       * Job Title
-       * @default
-       */
-      job_title?: string;
-      /**
-       * Location
-       * @default
-       */
-      location?: string;
-      /** Responsibilities */
-      responsibilities?: string[];
-      /** Start Date */
-      start_date?: string | null;
-      /**
-       * Time
-       * @default
-       */
-      time?: string;
-    };
-    /**
-     * Publication
-     * @description Publication entry.
-     */
-    Publication: {
-      /**
-       * Link
-       * @default
-       */
-      link?: string;
-      /**
-       * Name
-       * @default
-       */
-      name?: string;
-      /**
-       * Publisher
-       * @default
-       */
-      publisher?: string;
-      /**
-       * Time
-       * @default
-       */
-      time?: string;
+      /** Sections */
+      sections?: components["schemas"]["PortfolioSection"][];
     };
     /** @example 5eb7cf5a86d9755df3a6c593 */
     PydanticObjectId: string;
@@ -3134,6 +2648,61 @@ export interface components {
       title?: string | null;
     };
     /**
+     * SectionEntry
+     * @description Unified item for timeline and bullet-list sections.
+     */
+    SectionEntry: {
+      /** Bullets */
+      bullets?: string[];
+      /**
+       * Current
+       * @default false
+       */
+      current?: boolean;
+      /**
+       * Description
+       * @default
+       */
+      description?: string;
+      /**
+       * End Date
+       * @description Optional end month in YYYY-MM format.
+       */
+      end_date?: string | null;
+      /**
+       * Location
+       * @default
+       */
+      location?: string;
+      /**
+       * Meta
+       * @default
+       */
+      meta?: string;
+      /**
+       * Period
+       * @default
+       */
+      period?: string;
+      /**
+       * Start Date
+       * @description Optional start month in YYYY-MM format.
+       */
+      start_date?: string | null;
+      /**
+       * Subtitle
+       * @default
+       */
+      subtitle?: string;
+      /**
+       * Title
+       * @default
+       */
+      title?: string;
+      /** Url */
+      url?: string | null;
+    };
+    /**
      * SignatureResponse
      * @description Response model for signature storage key and URL.
      */
@@ -3142,38 +2711,6 @@ export interface components {
       signature_key?: string | null;
       /** Signature Url */
       signature_url?: string | null;
-    };
-    /**
-     * Skill
-     * @description Skill category with a list of skills.
-     */
-    Skill: {
-      /**
-       * Category
-       * @default
-       */
-      category?: string;
-      /**
-       * Skills
-       * @default []
-       */
-      skills?: string[];
-    };
-    /**
-     * SkillCategorySchema
-     * @description Schema for a category of skills.
-     */
-    SkillCategorySchema: {
-      /**
-       * Category
-       * @description Skill category name
-       */
-      category: string;
-      /**
-       * Skills
-       * @description List of skills in this category
-       */
-      skills: string[];
     };
     /**
      * SubdomainAvailabilityResponse
@@ -3255,12 +2792,24 @@ export interface components {
       } | null;
     };
     /**
+     * TagGroup
+     * @description Named group of tags or skills (e.g. Computer, Work Skills, Languages).
+     */
+    TagGroup: {
+      /**
+       * Label
+       * @default
+       */
+      label?: string;
+      /** Tags */
+      tags?: string[];
+    };
+    /**
      * TranscriptParseResponse
      * @description Parsed academic transcript payload.
      */
     TranscriptParseResponse: {
-      /** Education */
-      education: components["schemas"]["Education"][];
+      section: components["schemas"]["PortfolioSection"];
       /** Source Files */
       source_files: string[];
     };
@@ -3444,83 +2993,6 @@ export interface components {
       requires_sponsorship?: boolean | null;
       /** Willing To Relocate */
       willing_to_relocate?: boolean | null;
-    };
-    /**
-     * WorkExperience
-     * @description Work experience entry.
-     */
-    WorkExperience: {
-      /**
-       * Company
-       * @default
-       */
-      company?: string;
-      /**
-       * Current
-       * @default false
-       */
-      current?: boolean;
-      /**
-       * End Date
-       * @description Employment end month in YYYY-MM format.
-       */
-      end_date?: string | null;
-      /**
-       * Job Title
-       * @default
-       */
-      job_title?: string;
-      /**
-       * Location
-       * @default
-       */
-      location?: string;
-      /**
-       * Responsibilities
-       * @default []
-       */
-      responsibilities?: string[];
-      /**
-       * Start Date
-       * @description Employment start month in YYYY-MM format.
-       */
-      start_date?: string | null;
-      /**
-       * Time
-       * @default
-       */
-      time?: string;
-    };
-    /**
-     * WorkExperienceSchema
-     * @description Schema for work experience section of a resume.
-     */
-    WorkExperienceSchema: {
-      /**
-       * Company
-       * @description Company/organization name
-       */
-      company: string;
-      /**
-       * Job Title
-       * @description Job title/position
-       */
-      job_title: string;
-      /**
-       * Location
-       * @description Location of the job
-       */
-      location: string;
-      /**
-       * Responsibilities
-       * @description Key responsibilities, achievements, or contributions
-       */
-      responsibilities: string[];
-      /**
-       * Time
-       * @description Time period worked in this position
-       */
-      time: string;
     };
   };
   responses: never;
@@ -5023,7 +4495,7 @@ export interface operations {
   };
   /**
    * Parse Portfolio Document
-   * @description Parse an uploaded PDF or DOCX document into an unsaved Portfolio payload.
+   * @description Parse an uploaded PDF or DOCX document into an unsaved dynamic Portfolio payload.
    */
   parse_portfolio_document_api_v1_portfolios_parse_document_post: {
     requestBody: {
@@ -5048,7 +4520,7 @@ export interface operations {
   };
   /**
    * Parse Portfolio Documents
-   * @description Parse and merge multiple PDF or DOCX documents into an unsaved Portfolio payload.
+   * @description Parse and merge multiple PDF or DOCX documents into an unsaved dynamic Portfolio payload.
    */
   parse_portfolio_documents_api_v1_portfolios_parse_documents_post: {
     requestBody: {
@@ -5073,7 +4545,7 @@ export interface operations {
   };
   /**
    * Parse Transcript Documents
-   * @description Parse one or more academic transcript files into structured Education entries.
+   * @description Parse one or more academic transcript files into a timeline Education section.
    */
   parse_transcript_documents_api_v1_portfolios_parse_transcript_post: {
     requestBody: {
@@ -5179,7 +4651,7 @@ export interface operations {
   };
   /**
    * Patch Portfolio
-   * @description Partially update a portfolio (only specified fields).
+   * @description Partially update a portfolio.
    */
   patch_portfolio_api_v1_portfolios__portfolio_id__patch: {
     parameters: {
@@ -5208,8 +4680,11 @@ export interface operations {
       };
     };
   };
-  /** Patch Awards */
-  patch_awards_api_v1_portfolios__portfolio_id__awards_patch: {
+  /**
+   * Replace Portfolio Sections
+   * @description Replace and reorder the sections list on a portfolio.
+   */
+  replace_portfolio_sections_api_v1_portfolios__portfolio_id__sections_put: {
     parameters: {
       path: {
         /** @description Portfolio ID */
@@ -5218,203 +4693,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["Award"][];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["Portfolio"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Patch Career Summary */
-  patch_career_summary_api_v1_portfolios__portfolio_id__career_summary_patch: {
-    parameters: {
-      path: {
-        /** @description Portfolio ID */
-        portfolio_id: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["CareerSummary"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["Portfolio"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Patch Certifications */
-  patch_certifications_api_v1_portfolios__portfolio_id__certifications_patch: {
-    parameters: {
-      path: {
-        /** @description Portfolio ID */
-        portfolio_id: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": unknown[];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["Portfolio"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Patch Education */
-  patch_education_api_v1_portfolios__portfolio_id__education_patch: {
-    parameters: {
-      path: {
-        /** @description Portfolio ID */
-        portfolio_id: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["Education"][];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["Portfolio"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Patch Projects */
-  patch_projects_api_v1_portfolios__portfolio_id__projects_patch: {
-    parameters: {
-      path: {
-        /** @description Portfolio ID */
-        portfolio_id: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["Project"][];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["Portfolio"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Patch Publications */
-  patch_publications_api_v1_portfolios__portfolio_id__publications_patch: {
-    parameters: {
-      path: {
-        /** @description Portfolio ID */
-        portfolio_id: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["Publication"][];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["Portfolio"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Patch Skills */
-  patch_skills_api_v1_portfolios__portfolio_id__skills_patch: {
-    parameters: {
-      path: {
-        /** @description Portfolio ID */
-        portfolio_id: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["Skill"][];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["Portfolio"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Patch Work Experience */
-  patch_work_experience_api_v1_portfolios__portfolio_id__work_experience_patch: {
-    parameters: {
-      path: {
-        /** @description Portfolio ID */
-        portfolio_id: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["WorkExperience"][];
+        "application/json": components["schemas"]["PortfolioSection"][];
       };
     };
     responses: {
