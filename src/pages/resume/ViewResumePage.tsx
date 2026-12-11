@@ -7,6 +7,7 @@ import {
   Edit as EditIcon,
   KeyboardArrowDown as KeyboardArrowDownIcon,
   KeyboardArrowUp as KeyboardArrowUpIcon,
+  MoreHoriz as MoreIcon,
   PictureAsPdf as PdfIcon,
   TrackChanges as TrackIcon,
   Visibility as VisibilityIcon,
@@ -16,7 +17,6 @@ import {
   Box,
   Breadcrumbs,
   Button,
-  Chip,
   CircularProgress,
   Dialog,
   DialogActions,
@@ -24,9 +24,15 @@ import {
   DialogContentText,
   DialogTitle,
   Divider,
+  IconButton,
   Link,
+  ListItemIcon,
+  ListItemText,
+  Menu,
+  MenuItem,
   Paper,
   Stack,
+  Tooltip,
   Typography,
 } from '@mui/material';
 import type React from 'react';
@@ -51,6 +57,7 @@ import {
   getResumePdf,
   regenerateResumeContent,
 } from '../../services/resumeService';
+import { MONO_FONT_FAMILY } from '../../theme/fonts';
 import type { Resume } from '../../types/models';
 import { extractApiErrorMessage } from '../../utils/apiErrors';
 import { formatDate } from '../../utils/date';
@@ -76,6 +83,8 @@ const ViewResumePage: React.FC = () => {
   const [regeneratingContent, setRegeneratingContent] = useState(false);
   const [generationErrorDialogOpen, setGenerationErrorDialogOpen] = useState(false);
   const [generationErrorMessage, setGenerationErrorMessage] = useState<string | null>(null);
+  const [actionsAnchorEl, setActionsAnchorEl] = useState<null | HTMLElement>(null);
+  const actionsMenuOpen = Boolean(actionsAnchorEl);
   const pdfPreview = usePdfPreview();
   const compactDialog = useCompactDialogProps();
 
@@ -285,113 +294,93 @@ const ViewResumePage: React.FC = () => {
   const resumeSections = content?.sections ?? [];
 
   const safeJobUrl = safeExternalHref(resume.job_description_url);
+  const metadataParts = [
+    resume.job_title,
+    resume.company_name,
+    resume.template_id ? `Template: ${resume.template_id}` : null,
+    `Updated ${formatDate(resume.updated_at)}`,
+  ].filter(Boolean) as string[];
+
+  const closeActionsMenu = () => setActionsAnchorEl(null);
 
   return (
     <Box sx={{ width: '100%', pb: 3 }}>
-      <Breadcrumbs sx={{ mb: 2 }}>
+      <Breadcrumbs sx={{ mb: 1.5, fontSize: '0.8125rem' }}>
         <Link underline="hover" color="inherit" onClick={handleBack} sx={{ cursor: 'pointer' }}>
           Resumes
         </Link>
-        <Typography sx={{ color: 'text.primary' }}>{resume.title}</Typography>
+        <Typography sx={{ color: 'text.primary', fontSize: '0.8125rem' }}>
+          {resume.title}
+        </Typography>
       </Breadcrumbs>
 
+      {/* Editorial Document Header */}
       <Box
         sx={{
           display: 'flex',
           justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          mb: 3,
+          alignItems: { xs: 'flex-start', md: 'flex-end' },
           flexDirection: { xs: 'column', md: 'row' },
-          gap: 2,
+          gap: 2.5,
+          pb: 2.5,
+          mb: 3,
+          borderBottom: '1px solid',
+          borderColor: 'divider',
         }}
       >
-        <Box sx={{ maxWidth: { xs: '100%', md: '60%' } }}>
-          <Typography variant="h4" component="h1" gutterBottom>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Typography
+            variant="h3"
+            component="h1"
+            sx={{
+              fontSize: { xs: '1.625rem', sm: '2rem' },
+              mb: 1,
+              overflowWrap: 'anywhere',
+            }}
+          >
             {resume.title}
           </Typography>
-          <Stack direction="row" spacing={1} sx={{ mb: 1, flexWrap: 'wrap', gap: 0.5 }}>
-            {resume.job_title && (
-              <Chip label={resume.job_title} color="primary" variant="outlined" size="small" />
-            )}
-            {resume.company_name && <Chip label={resume.company_name} size="small" />}
-          </Stack>
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            Last updated: {formatDate(resume.updated_at)}
-          </Typography>
+          <Box
+            sx={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              gap: 1,
+              fontFamily: MONO_FONT_FAMILY,
+              fontSize: '0.75rem',
+              color: 'text.secondary',
+            }}
+          >
+            {metadataParts.map((part, idx) => (
+              <Box
+                key={part}
+                component="span"
+                sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}
+              >
+                {idx > 0 && (
+                  <Box component="span" sx={{ opacity: 0.4 }}>
+                    ·
+                  </Box>
+                )}
+                <span>{part}</span>
+              </Box>
+            ))}
+          </Box>
         </Box>
 
         <Stack
-          direction={{ xs: 'column', sm: 'row' }}
+          direction="row"
           spacing={1}
+          useFlexGap
           sx={{
             flexWrap: 'wrap',
-            gap: 1,
+            alignItems: 'center',
+            flexShrink: 0,
             width: { xs: '100%', md: 'auto' },
-            justifyContent: { xs: 'stretch', md: 'flex-end' },
-            '& .MuiButton-root': { minHeight: 44, width: { xs: '100%', sm: 'auto' } },
           }}
         >
-          <Button
-            variant="outlined"
-            startIcon={<ArrowBackIcon />}
-            onClick={handleBack}
-            size="small"
-          >
-            Back
-          </Button>
           <Button variant="outlined" startIcon={<EditIcon />} onClick={handleEdit} size="small">
             Edit
-          </Button>
-          <Button
-            variant="outlined"
-            startIcon={<CoverLetterIcon />}
-            onClick={handleCreateCoverLetter}
-            size="small"
-          >
-            Create Cover Letter
-          </Button>
-          <Button
-            variant="outlined"
-            startIcon={duplicating ? <CircularProgress size={16} /> : <DuplicateIcon />}
-            onClick={() => void handleDuplicate()}
-            disabled={duplicating || generatingPdf || deletingResume}
-            size="small"
-          >
-            {duplicating ? 'Duplicating...' : 'Duplicate'}
-          </Button>
-          <Button
-            variant="outlined"
-            startIcon={<AutoFixHighIcon />}
-            onClick={handleTailorAgain}
-            size="small"
-          >
-            Tailor for Another Role
-          </Button>
-          <Button
-            variant="outlined"
-            startIcon={<TrackIcon />}
-            onClick={() => setTrackDialogOpen(true)}
-            size="small"
-          >
-            Track Application
-          </Button>
-          <Button
-            variant="outlined"
-            startIcon={regeneratingContent ? <CircularProgress size={16} /> : <AutoFixHighIcon />}
-            onClick={handleRegenerateContent}
-            disabled={regeneratingContent || generatingPdf || deletingResume}
-            size="small"
-          >
-            {regeneratingContent ? 'Regenerating...' : 'Regenerate Content'}
-          </Button>
-          <Button
-            variant="outlined"
-            color="error"
-            startIcon={<DeleteIcon />}
-            onClick={() => setDeleteDialogOpen(true)}
-            size="small"
-          >
-            Delete
           </Button>
           <Button
             variant="outlined"
@@ -417,86 +406,185 @@ const ViewResumePage: React.FC = () => {
           >
             {generatingPdf ? 'Loading...' : pdfExportActionLabel()}
           </Button>
+          <Tooltip title="More actions">
+            <IconButton
+              aria-label="More resume actions"
+              aria-controls={actionsMenuOpen ? 'resume-actions-menu' : undefined}
+              aria-haspopup="true"
+              aria-expanded={actionsMenuOpen ? 'true' : undefined}
+              onClick={(e) => setActionsAnchorEl(e.currentTarget)}
+              size="small"
+              sx={{
+                border: '1px solid',
+                borderColor: 'divider',
+                borderRadius: 1.5,
+                width: 36,
+                height: 36,
+              }}
+            >
+              <MoreIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
         </Stack>
       </Box>
 
+      <Menu
+        id="resume-actions-menu"
+        anchorEl={actionsAnchorEl}
+        open={actionsMenuOpen}
+        onClose={closeActionsMenu}
+        transformOrigin={{ horizontal: 'right', vertical: 'top' }}
+        anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+        slotProps={{ paper: { sx: { mt: 1, minWidth: 220 } } }}
+      >
+        <MenuItem
+          onClick={() => {
+            closeActionsMenu();
+            handleCreateCoverLetter();
+          }}
+        >
+          <ListItemIcon>
+            <CoverLetterIcon fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>Create Cover Letter</ListItemText>
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            closeActionsMenu();
+            setTrackDialogOpen(true);
+          }}
+        >
+          <ListItemIcon>
+            <TrackIcon fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>Track Application</ListItemText>
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            closeActionsMenu();
+            handleTailorAgain();
+          }}
+        >
+          <ListItemIcon>
+            <AutoFixHighIcon fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>Tailor for Another Role</ListItemText>
+        </MenuItem>
+        <MenuItem
+          disabled={duplicating || generatingPdf || deletingResume}
+          onClick={() => {
+            closeActionsMenu();
+            void handleDuplicate();
+          }}
+        >
+          <ListItemIcon>
+            {duplicating ? <CircularProgress size={16} /> : <DuplicateIcon fontSize="small" />}
+          </ListItemIcon>
+          <ListItemText>{duplicating ? 'Duplicating...' : 'Duplicate'}</ListItemText>
+        </MenuItem>
+        <MenuItem
+          disabled={regeneratingContent || generatingPdf || deletingResume}
+          onClick={() => {
+            closeActionsMenu();
+            void handleRegenerateContent();
+          }}
+        >
+          <ListItemIcon>
+            {regeneratingContent ? (
+              <CircularProgress size={16} />
+            ) : (
+              <AutoFixHighIcon fontSize="small" />
+            )}
+          </ListItemIcon>
+          <ListItemText>
+            {regeneratingContent ? 'Regenerating...' : 'Regenerate Content'}
+          </ListItemText>
+        </MenuItem>
+        <Divider />
+        <MenuItem
+          onClick={() => {
+            closeActionsMenu();
+            setDeleteDialogOpen(true);
+          }}
+          sx={{ color: 'error.main' }}
+        >
+          <ListItemIcon sx={{ color: 'error.main' }}>
+            <DeleteIcon fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>Delete Resume</ListItemText>
+        </MenuItem>
+      </Menu>
+
       <Box sx={{ width: '100%' }}>
-        <Paper elevation={0} sx={{ mb: 3, p: 2, bgcolor: 'grey.50' }}>
-          <Typography variant="h6" component="div" gutterBottom color="primary">
-            Resume Details
-          </Typography>
-          <Divider sx={{ mb: 2 }} />
-
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr' },
-              gap: 2,
-            }}
+        {(resume.job_description || resume.job_description_url) && (
+          <Paper
+            variant="outlined"
+            sx={{ mb: 3, p: { xs: 2, sm: 2.5 }, borderRadius: 2, bgcolor: 'background.paper' }}
           >
-            <Box>
-              <Typography variant="subtitle2" sx={{ color: 'text.secondary' }}>
-                Template
-              </Typography>
-              <Typography variant="body2">{resume.template_id}</Typography>
-            </Box>
-            <Box>
-              <Typography variant="subtitle2" sx={{ color: 'text.secondary' }}>
-                Created
-              </Typography>
-              <Typography variant="body2">{formatDate(resume.created_at)}</Typography>
-            </Box>
-            <Box>
-              <Typography variant="subtitle2" sx={{ color: 'text.secondary' }}>
-                Updated
-              </Typography>
-              <Typography variant="body2">{formatDate(resume.updated_at)}</Typography>
-            </Box>
-          </Box>
-
-          {resume.job_description_url && (
-            <Box sx={{ mt: 2 }}>
-              <Typography variant="subtitle2" sx={{ color: 'text.secondary' }}>
-                Job Description URL
-              </Typography>
-              {safeJobUrl ? (
-                <Link href={safeJobUrl} target="_blank" rel="noopener noreferrer">
-                  {resume.job_description_url}
-                </Link>
-              ) : (
-                <Typography variant="body2">{resume.job_description_url}</Typography>
-              )}
-            </Box>
-          )}
-
-          {resume.job_description && (
-            <Box sx={{ mt: 2 }}>
-              <Typography variant="subtitle2" sx={{ color: 'text.secondary' }}>
-                Job Description
-              </Typography>
-              <Box
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 2,
+                flexWrap: 'wrap',
+                mb: 1.25,
+              }}
+            >
+              <Typography
                 sx={{
-                  maxHeight: jobDescriptionExpanded ? 'none' : '100px',
-                  overflow: jobDescriptionExpanded ? 'visible' : 'hidden',
-                  position: 'relative',
-                  pr: jobDescriptionExpanded ? 0 : '20px',
+                  fontFamily: MONO_FONT_FAMILY,
+                  fontSize: '0.7rem',
+                  letterSpacing: '0.09em',
+                  textTransform: 'uppercase',
+                  color: 'text.secondary',
                 }}
               >
-                <ReactMarkdown>{resume.job_description}</ReactMarkdown>
-              </Box>
-              <Button
-                size="small"
-                sx={{ mt: 0.5 }}
-                onClick={() => setJobDescriptionExpanded((prev) => !prev)}
-                endIcon={
-                  jobDescriptionExpanded ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />
-                }
-              >
-                {jobDescriptionExpanded ? 'Show less' : 'View full description'}
-              </Button>
+                Job Description
+              </Typography>
+              {resume.job_description_url &&
+                (safeJobUrl ? (
+                  <Link
+                    href={safeJobUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    sx={{ fontSize: '0.8125rem' }}
+                  >
+                    Open job posting
+                  </Link>
+                ) : (
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                    {resume.job_description_url}
+                  </Typography>
+                ))}
             </Box>
-          )}
-        </Paper>
+
+            {resume.job_description && (
+              <Box>
+                <Box
+                  sx={{
+                    maxHeight: jobDescriptionExpanded ? 'none' : '96px',
+                    overflow: jobDescriptionExpanded ? 'visible' : 'hidden',
+                    position: 'relative',
+                    pr: jobDescriptionExpanded ? 0 : '20px',
+                  }}
+                >
+                  <ReactMarkdown>{resume.job_description}</ReactMarkdown>
+                </Box>
+                <Button
+                  size="small"
+                  sx={{ mt: 0.5 }}
+                  onClick={() => setJobDescriptionExpanded((prev) => !prev)}
+                  endIcon={
+                    jobDescriptionExpanded ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />
+                  }
+                >
+                  {jobDescriptionExpanded ? 'Show less' : 'View full description'}
+                </Button>
+              </Box>
+            )}
+          </Paper>
+        )}
 
         {resume.match_analysis && <AtsMatchCard matchAnalysis={resume.match_analysis} />}
 
