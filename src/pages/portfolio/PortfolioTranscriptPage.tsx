@@ -8,11 +8,11 @@ import { isAxiosError } from 'axios';
 import type React from 'react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { EducationEditor } from '../../components/career/CareerSectionsEditor';
 import { PagePrimaryButton } from '../../components/common/PagePrimaryButton';
 import { PageErrorState, PageLoadingState } from '../../components/common/PageState';
 import { ViewPageHeader } from '../../components/common/ViewPageHeader';
 import { DocumentUploadDropzone } from '../../components/portfolio/DocumentUploadDropzone';
+import { SectionsEditor } from '../../components/sections/SectionsEditor';
 import { useUserPortfolio } from '../../hooks/usePortfolio';
 import { useUserProfile } from '../../hooks/useUserProfile';
 import { portfolioKeys } from '../../lib/queryKeys';
@@ -20,12 +20,11 @@ import { queryClient } from '../../providers/QueryProvider';
 import {
   createPortfolio,
   parseTranscriptDocuments,
-  updateEducation,
+  updatePortfolioSections,
 } from '../../services/portfolioService';
-import type { EducationFormItem } from '../../types/portfolioEdit';
+import { normalizeClientSections, type PortfolioSection } from '../../types/portfolio';
 import { extractApiErrorMessage } from '../../utils/apiErrors';
-import { mapPortfolioToEditForm } from '../../utils/portfolioEditMappers';
-import { mergeEducationFromTranscript } from '../../utils/transcriptMerge';
+import { mergeEducationSection } from '../../utils/transcriptMerge';
 
 const PortfolioTranscriptPage: React.FC = () => {
   const navigate = useNavigate();
@@ -36,7 +35,8 @@ const PortfolioTranscriptPage: React.FC = () => {
   const [parsing, setParsing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [mergedEducation, setMergedEducation] = useState<EducationFormItem[] | null>(null);
+  const [mergedSections, setMergedSections] = useState<PortfolioSection[] | null>(null);
+  const [educationIndex, setEducationIndex] = useState<number>(-1);
   const [summaryMessage, setSummaryMessage] = useState<string | null>(null);
 
   const isMissingPortfolio =
@@ -69,12 +69,12 @@ const PortfolioTranscriptPage: React.FC = () => {
     setSummaryMessage(null);
     try {
       const response = await parseTranscriptDocuments(selectedFiles);
-      const existingEducation = existingPortfolio
-        ? mapPortfolioToEditForm(existingPortfolio).education
-        : [];
-      const result = mergeEducationFromTranscript(existingEducation, response.education);
+      const existingSections = existingPortfolio?.sections ?? [];
+      const result = mergeEducationSection(existingSections, response.section);
 
-      setMergedEducation(result.merged);
+      setMergedSections(result.sections);
+      setEducationIndex(result.educationSectionIndex);
+
       const parts: string[] = [];
       if (result.matchedCount > 0) {
         parts.push(
@@ -101,27 +101,31 @@ const PortfolioTranscriptPage: React.FC = () => {
     }
   };
 
-  const handleSaveEducation = async () => {
-    if (!mergedEducation) return;
+  const handleSave = async () => {
+    if (!mergedSections) return;
 
     setSaving(true);
     setError(null);
     try {
+      const normalized = normalizeClientSections(mergedSections);
       if (existingPortfolio?._id) {
-        await updateEducation(existingPortfolio._id, mergedEducation);
+        await updatePortfolioSections(existingPortfolio._id, normalized);
       } else {
         await createPortfolio({
           ...(profileQuery.data?._id ? { profile_id: profileQuery.data._id } : {}),
-          education: mergedEducation,
+          sections: normalized,
         });
       }
       await queryClient.invalidateQueries({ queryKey: portfolioKeys.all });
-      navigate('/portfolio?tab=3');
+      navigate('/portfolio');
     } catch (err: unknown) {
       setError(extractApiErrorMessage(err, 'Failed to save transcript courses to your portfolio.'));
       setSaving(false);
     }
   };
+
+  const editableEducationSection =
+    mergedSections && educationIndex >= 0 ? mergedSections[educationIndex] : null;
 
   return (
     <Box
@@ -134,17 +138,13 @@ const PortfolioTranscriptPage: React.FC = () => {
         pb: { xs: 4, sm: 5 },
       }}
     >
-      <Button
-        startIcon={<ArrowBackIcon />}
-        onClick={() => navigate('/portfolio?tab=3')}
-        sx={{ mb: 2 }}
-      >
-        Back to Education
+      <Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/portfolio')} sx={{ mb: 2 }}>
+        Back to Portfolio
       </Button>
 
       <ViewPageHeader
         title="Import Academic Transcript"
-        description="Upload unofficial or official transcript PDFs or DOCX files. Yarba extracts degrees, GPAs, and coursework and merges them into your Education section without overwriting other portfolio sections."
+        description="Upload unofficial or official transcript PDFs or DOCX files. Yarba extracts degrees, GPAs, and coursework and merges them into your Education section without overwriting other sections."
       />
 
       {error && (
@@ -187,7 +187,7 @@ const PortfolioTranscriptPage: React.FC = () => {
         </Box>
       </Paper>
 
-      {mergedEducation && (
+      {editableEducationSection && mergedSections && (
         <Paper elevation={1} sx={{ p: { xs: 2, sm: 3 } }}>
           <Typography variant="h6" gutterBottom>
             2. Review & Merge Into Education
@@ -200,21 +200,14 @@ const PortfolioTranscriptPage: React.FC = () => {
             </Alert>
           )}
 
-          <EducationEditor
-            items={mergedEducation.map((edu) => ({ ...edu, courses: [] }))}
-            onChange={(next) =>
-              setMergedEducation(
-                next.map((edu) => ({
-                  degree_type: edu.degree_type ?? '',
-                  degree: edu.degree ?? '',
-                  university_name: edu.university_name ?? '',
-                  time: edu.time ?? '',
-                  location: edu.location ?? '',
-                  GPA: edu.GPA ?? '',
-                  transcript: edu.transcript,
-                }))
-              )
-            }
+          <SectionsEditor
+            sections={[editableEducationSection]}
+            onChange={(updatedList) => {
+              if (!updatedList[0]) return;
+              const next = [...mergedSections];
+              next[educationIndex] = updatedList[0];
+              setMergedSections(next);
+            }}
           />
 
           <Divider sx={{ my: 3 }} />
@@ -230,14 +223,14 @@ const PortfolioTranscriptPage: React.FC = () => {
             <Button
               variant="outlined"
               disabled={saving || parsing}
-              onClick={() => navigate('/portfolio?tab=3')}
+              onClick={() => navigate('/portfolio')}
             >
               Cancel
             </Button>
             <PagePrimaryButton
               startIcon={saving ? <CircularProgress size={18} color="inherit" /> : <SaveIcon />}
               disabled={saving || parsing}
-              onClick={handleSaveEducation}
+              onClick={handleSave}
             >
               {saving ? 'Saving…' : 'Save Education to Portfolio'}
             </PagePrimaryButton>

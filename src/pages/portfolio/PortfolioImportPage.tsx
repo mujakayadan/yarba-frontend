@@ -4,14 +4,11 @@ import { isAxiosError } from 'axios';
 import type React from 'react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  type CareerSectionItem,
-  CareerSectionsView,
-} from '../../components/career/CareerSectionsView';
 import { PagePrimaryButton } from '../../components/common/PagePrimaryButton';
 import { PageLoadingState } from '../../components/common/PageState';
 import { ViewPageHeader } from '../../components/common/ViewPageHeader';
 import { DocumentUploadDropzone } from '../../components/portfolio/DocumentUploadDropzone';
+import { SectionsView } from '../../components/sections/SectionsView';
 import { useUserPortfolio } from '../../hooks/usePortfolio';
 import { useUserProfile } from '../../hooks/useUserProfile';
 import { portfolioKeys } from '../../lib/queryKeys';
@@ -19,14 +16,10 @@ import { queryClient } from '../../providers/QueryProvider';
 import {
   createPortfolioFromParsedData,
   parsePortfolioDocuments,
-  patchPortfolio,
+  updatePortfolioSections,
 } from '../../services/portfolioService';
-import type { ParsedPortfolioData } from '../../types/portfolio';
+import { normalizeClientSections, type ParsedPortfolioData } from '../../types/portfolio';
 import { extractApiErrorMessage } from '../../utils/apiErrors';
-
-const normalizeCertificationItems = (
-  items?: Array<string | { name?: string; issuer?: string; date?: string }>
-) => (items ?? []).map((item) => (typeof item === 'string' ? { name: item } : item));
 
 const PortfolioImportPage: React.FC = () => {
   const navigate = useNavigate();
@@ -56,7 +49,7 @@ const PortfolioImportPage: React.FC = () => {
     setError(null);
     try {
       const data = await parsePortfolioDocuments(selectedFiles);
-      setParsedData(data);
+      setParsedData({ sections: normalizeClientSections(data.sections ?? []) });
     } catch (err: unknown) {
       setError(extractApiErrorMessage(err, 'Failed to parse documents. Please try again.'));
     } finally {
@@ -70,12 +63,12 @@ const PortfolioImportPage: React.FC = () => {
     setError(null);
     try {
       if (existingPortfolio?._id) {
-        await patchPortfolio(existingPortfolio._id, parsedData);
+        await updatePortfolioSections(existingPortfolio._id, parsedData.sections);
       } else {
         await createPortfolioFromParsedData({
-          ...parsedData,
+          sections: parsedData.sections,
           ...(profileQuery.data?._id ? { profile_id: profileQuery.data._id } : {}),
-        } as ParsedPortfolioData);
+        });
       }
       await queryClient.invalidateQueries({ queryKey: portfolioKeys.all });
       navigate('/portfolio');
@@ -84,50 +77,6 @@ const PortfolioImportPage: React.FC = () => {
       setSaving(false);
     }
   };
-
-  const normalizedCertifications = normalizeCertificationItems(
-    parsedData?.certifications as Array<string | { name?: string }> | undefined
-  );
-
-  const sections: CareerSectionItem[] = parsedData
-    ? [
-        {
-          key: 'career_summary',
-          title: 'Career Summary',
-          data: parsedData.career_summary ?? {},
-          defaultExpanded: true,
-        },
-        { key: 'skills', title: 'Skills', data: parsedData.skills ?? [] },
-        {
-          key: 'work_experience',
-          title: 'Work Experience',
-          data: parsedData.work_experience ?? [],
-        },
-        { key: 'education', title: 'Education', data: parsedData.education ?? [] },
-        { key: 'projects', title: 'Projects', data: parsedData.projects ?? [] },
-        ...(normalizedCertifications.length > 0
-          ? [
-              {
-                key: 'certifications' as const,
-                title: 'Certifications',
-                data: normalizedCertifications,
-              },
-            ]
-          : []),
-        ...(parsedData.awards && parsedData.awards.length > 0
-          ? [{ key: 'awards' as const, title: 'Awards', data: parsedData.awards }]
-          : []),
-        ...(parsedData.publications && parsedData.publications.length > 0
-          ? [
-              {
-                key: 'publications' as const,
-                title: 'Publications',
-                data: parsedData.publications,
-              },
-            ]
-          : []),
-      ]
-    : [];
 
   return (
     <Box
@@ -146,7 +95,7 @@ const PortfolioImportPage: React.FC = () => {
 
       <ViewPageHeader
         title="Import Portfolio Documents"
-        description="Upload one or more PDF or DOCX documents (resume, CV, project writeups) to build or refresh your portfolio."
+        description="Upload one or more PDF or DOCX documents (resume, CV, project sheets, or transcripts). Yarba automatically discovers your sections and headings."
       />
 
       {error && (
@@ -183,17 +132,18 @@ const PortfolioImportPage: React.FC = () => {
       {parsedData && (
         <Paper elevation={1} sx={{ p: { xs: 2, sm: 3 } }}>
           <Typography variant="h6" gutterBottom>
-            Preview Extracted Portfolio
+            Discovered Sections ({parsedData.sections.length})
           </Typography>
           {existingPortfolio && (
             <Alert severity="info" sx={{ mb: 2.5 }}>
-              Saving will replace your portfolio sections with the extracted content below. To add
-              coursework without touching other sections, use Import Transcript instead.
+              Saving will replace your portfolio sections with the extracted sections below. To
+              merge coursework into Education without touching other sections, use Import Transcript
+              instead.
             </Alert>
           )}
           <Divider sx={{ mb: 3 }} />
 
-          <CareerSectionsView sections={sections} variant="accordions" sortByDate />
+          <SectionsView sections={parsedData.sections} variant="accordions" />
 
           <Divider sx={{ my: 3 }} />
 
