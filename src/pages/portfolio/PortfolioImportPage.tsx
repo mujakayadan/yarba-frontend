@@ -1,5 +1,15 @@
 import { ArrowBack as ArrowBackIcon, UploadFile as UploadFileIcon } from '@mui/icons-material';
-import { Alert, Box, Button, CircularProgress, Divider, Paper, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  Divider,
+  Paper,
+  TextField,
+  Typography,
+} from '@mui/material';
+import Grid from '@mui/material/Grid';
 import { isAxiosError } from 'axios';
 import type React from 'react';
 import { useState } from 'react';
@@ -11,15 +21,30 @@ import { DocumentUploadDropzone } from '../../components/portfolio/DocumentUploa
 import { SectionsView } from '../../components/sections/SectionsView';
 import { useUserPortfolio } from '../../hooks/usePortfolio';
 import { useUserProfile } from '../../hooks/useUserProfile';
-import { portfolioKeys } from '../../lib/queryKeys';
+import { portfolioKeys, profileKeys } from '../../lib/queryKeys';
 import { queryClient } from '../../providers/QueryProvider';
 import {
   createPortfolioFromParsedData,
   parsePortfolioDocuments,
   updatePortfolioSections,
 } from '../../services/portfolioService';
-import { normalizeClientSections, type ParsedPortfolioData } from '../../types/portfolio';
+import { updatePersonalInformation } from '../../services/profileService';
+import {
+  type ExtractedPersonalInfo,
+  normalizeClientSections,
+  type ParsedPortfolioData,
+} from '../../types/portfolio';
 import { extractApiErrorMessage } from '../../utils/apiErrors';
+
+const PERSONAL_FIELDS: Array<{ key: keyof ExtractedPersonalInfo; label: string }> = [
+  { key: 'full_name', label: 'Full Name' },
+  { key: 'email', label: 'Email' },
+  { key: 'phone', label: 'Phone' },
+  { key: 'address', label: 'Address / Location' },
+  { key: 'linkedin', label: 'LinkedIn URL' },
+  { key: 'github', label: 'GitHub URL' },
+  { key: 'website', label: 'Website URL' },
+];
 
 const PortfolioImportPage: React.FC = () => {
   const navigate = useNavigate();
@@ -31,6 +56,7 @@ const PortfolioImportPage: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [parsedData, setParsedData] = useState<ParsedPortfolioData | null>(null);
+  const [personalInfo, setPersonalInfo] = useState<ExtractedPersonalInfo>({});
 
   const isMissingPortfolio =
     portfolioQuery.isError &&
@@ -49,7 +75,22 @@ const PortfolioImportPage: React.FC = () => {
     setError(null);
     try {
       const data = await parsePortfolioDocuments(selectedFiles);
-      setParsedData({ sections: normalizeClientSections(data.sections ?? []) });
+      const existingPersonal = profileQuery.data?.personal_information;
+      const extracted = data.personal_information ?? {};
+      setPersonalInfo({
+        full_name: extracted.full_name || existingPersonal?.full_name || '',
+        email: extracted.email || existingPersonal?.email || '',
+        phone: extracted.phone || existingPersonal?.phone || '',
+        address: extracted.address || existingPersonal?.address || '',
+        linkedin: extracted.linkedin || existingPersonal?.linkedin || '',
+        github: extracted.github || existingPersonal?.github || '',
+        website: extracted.website || existingPersonal?.website || '',
+      });
+      setParsedData({
+        sections: normalizeClientSections(data.sections ?? []),
+        personal_information: data.personal_information ?? null,
+      });
+      await queryClient.invalidateQueries({ queryKey: profileKeys.all });
     } catch (err: unknown) {
       setError(extractApiErrorMessage(err, 'Failed to parse documents. Please try again.'));
     } finally {
@@ -57,11 +98,26 @@ const PortfolioImportPage: React.FC = () => {
     }
   };
 
+  const handlePersonalChange = (key: keyof ExtractedPersonalInfo, value: string) => {
+    setPersonalInfo((prev) => ({ ...prev, [key]: value }));
+  };
+
   const handleApply = async () => {
     if (!parsedData) return;
     setSaving(true);
     setError(null);
     try {
+      const personalPayload: Record<string, string> = {};
+      for (const { key } of PERSONAL_FIELDS) {
+        const trimmed = (personalInfo[key] ?? '').trim();
+        if (trimmed) {
+          personalPayload[key] = trimmed;
+        }
+      }
+      if (Object.keys(personalPayload).length > 0) {
+        await updatePersonalInformation(personalPayload);
+      }
+
       if (existingPortfolio?._id) {
         await updatePortfolioSections(existingPortfolio._id, parsedData.sections);
       } else {
@@ -70,7 +126,10 @@ const PortfolioImportPage: React.FC = () => {
           ...(profileQuery.data?._id ? { profile_id: profileQuery.data._id } : {}),
         });
       }
-      await queryClient.invalidateQueries({ queryKey: portfolioKeys.all });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: portfolioKeys.all }),
+        queryClient.invalidateQueries({ queryKey: profileKeys.all }),
+      ]);
       navigate('/portfolio');
     } catch (err: unknown) {
       setError(extractApiErrorMessage(err, 'Failed to save imported portfolio.'));
@@ -79,23 +138,14 @@ const PortfolioImportPage: React.FC = () => {
   };
 
   return (
-    <Box
-      sx={{
-        width: '100%',
-        maxWidth: 960,
-        mx: 'auto',
-        px: { xs: 2.5, sm: 3 },
-        pt: { xs: 2, sm: 3 },
-        pb: { xs: 4, sm: 5 },
-      }}
-    >
-      <Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/portfolio')} sx={{ mb: 2 }}>
+    <Box sx={{ width: '100%', pb: 5 }}>
+      <Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/portfolio')} sx={{ mb: 1.5 }}>
         Back to Portfolio
       </Button>
 
       <ViewPageHeader
         title="Import Portfolio Documents"
-        description="Upload one or more PDF or DOCX documents (resume, CV, project sheets, or transcripts). Yarba automatically discovers your sections and headings."
+        description="Upload one or more PDF or DOCX documents (resume, CV, project sheets, or transcripts). Yarba extracts your contact details and discovers your sections automatically."
       />
 
       {error && (
@@ -104,7 +154,7 @@ const PortfolioImportPage: React.FC = () => {
         </Alert>
       )}
 
-      <Paper elevation={1} sx={{ p: { xs: 2, sm: 3 }, mb: 3 }}>
+      <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, mb: 3 }}>
         <DocumentUploadDropzone
           files={selectedFiles}
           onFilesChange={setSelectedFiles}
@@ -130,7 +180,31 @@ const PortfolioImportPage: React.FC = () => {
       </Paper>
 
       {parsedData && (
-        <Paper elevation={1} sx={{ p: { xs: 2, sm: 3 } }}>
+        <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
+          <Typography variant="h6" gutterBottom>
+            Personal Information
+          </Typography>
+          <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
+            Review or update the contact details extracted from your document. Blank fields are
+            omitted from generated resumes.
+          </Typography>
+          <Grid container spacing={2} sx={{ mb: 3 }}>
+            {PERSONAL_FIELDS.map(({ key, label }) => (
+              <Grid size={{ xs: 12, sm: 6, md: 4 }} key={key}>
+                <TextField
+                  fullWidth
+                  size="small"
+                  label={label}
+                  value={personalInfo[key] ?? ''}
+                  onChange={(e) => handlePersonalChange(key, e.target.value)}
+                  disabled={saving}
+                />
+              </Grid>
+            ))}
+          </Grid>
+
+          <Divider sx={{ my: 3 }} />
+
           <Typography variant="h6" gutterBottom>
             Discovered Sections ({parsedData.sections.length})
           </Typography>
