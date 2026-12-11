@@ -107,15 +107,39 @@ const PortfolioImportPage: React.FC = () => {
     setSaving(true);
     setError(null);
     try {
-      const personalPayload: Record<string, string> = {};
-      for (const { key } of PERSONAL_FIELDS) {
-        const trimmed = (personalInfo[key] ?? '').trim();
-        if (trimmed) {
-          personalPayload[key] = trimmed;
-        }
-      }
-      if (Object.keys(personalPayload).length > 0) {
-        await updatePersonalInformation(personalPayload);
+      const fullName = (
+        personalInfo.full_name ||
+        profileQuery.data?.personal_information?.full_name ||
+        ''
+      ).trim();
+      const email = (
+        personalInfo.email ||
+        profileQuery.data?.personal_information?.email ||
+        ''
+      ).trim();
+      const hasAnyPersonal = PERSONAL_FIELDS.some(({ key }) =>
+        Boolean((personalInfo[key] ?? '').trim())
+      );
+      if (hasAnyPersonal && fullName && email) {
+        await updatePersonalInformation({
+          full_name: fullName,
+          email,
+          ...((personalInfo.phone ?? '').trim()
+            ? { phone: (personalInfo.phone ?? '').trim() }
+            : {}),
+          ...((personalInfo.address ?? '').trim()
+            ? { address: (personalInfo.address ?? '').trim() }
+            : {}),
+          ...((personalInfo.linkedin ?? '').trim()
+            ? { linkedin: (personalInfo.linkedin ?? '').trim() }
+            : {}),
+          ...((personalInfo.github ?? '').trim()
+            ? { github: (personalInfo.github ?? '').trim() }
+            : {}),
+          ...((personalInfo.website ?? '').trim()
+            ? { website: (personalInfo.website ?? '').trim() }
+            : {}),
+        });
       }
 
       if (existingPortfolio?._id) {
