@@ -1,22 +1,31 @@
 import {
   Add as AddIcon,
+  AutoAwesome as AutoAwesomeIcon,
   Edit as EditIcon,
   School as SchoolIcon,
   UploadFile as UploadFileIcon,
 } from '@mui/icons-material';
-import { Alert, Box, Button, Paper, Typography } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Paper, Typography } from '@mui/material';
 import { isAxiosError } from 'axios';
 import type React from 'react';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PagePrimaryButton } from '../../components/common/PagePrimaryButton';
 import { PageErrorState, PageLoadingState } from '../../components/common/PageState';
 import { ViewPageHeader } from '../../components/common/ViewPageHeader';
 import { SectionsView } from '../../components/sections/SectionsView';
+import { useToast } from '../../contexts/ToastContext';
 import { usePortfolioById, useUserPortfolio } from '../../hooks/usePortfolio';
+import { portfolioKeys } from '../../lib/queryKeys';
+import { queryClient } from '../../providers/QueryProvider';
+import { generatePortfolioSkills } from '../../services/portfolioService';
+import { extractApiErrorMessage } from '../../utils/apiErrors';
 
 const PortfolioViewPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { showSuccess, showError } = useToast();
+  const [generatingSkills, setGeneratingSkills] = useState(false);
 
   const portfolioByIdQuery = usePortfolioById(id);
   const userPortfolioQuery = useUserPortfolio();
@@ -34,6 +43,26 @@ const PortfolioViewPage: React.FC = () => {
       ? 'Failed to load portfolio. Please try again later.'
       : null;
 
+  const handleGenerateSkills = async () => {
+    setGeneratingSkills(true);
+    try {
+      const result = await generatePortfolioSkills({ apply: true });
+      await queryClient.invalidateQueries({ queryKey: portfolioKeys.all });
+      const groupCount = result.section.groups?.length ?? 0;
+      const skillCount = (result.section.groups ?? []).reduce(
+        (sum, group) => sum + (group.tags?.length ?? 0),
+        0
+      );
+      showSuccess(
+        `Generated ${skillCount} skills across ${groupCount} categories from your portfolio.`
+      );
+    } catch (err: unknown) {
+      showError(extractApiErrorMessage(err, 'Failed to generate skills from portfolio.'));
+    } finally {
+      setGeneratingSkills(false);
+    }
+  };
+
   if (loading) {
     return <PageLoadingState />;
   }
@@ -44,9 +73,9 @@ const PortfolioViewPage: React.FC = () => {
 
   if (!portfolio) {
     return (
-      <Box sx={{ p: 3, px: { xs: 2.5, sm: 3 } }}>
-        <Paper elevation={3} sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
-          <Typography variant="h5" gutterBottom>
+      <Box sx={{ width: '100%', pb: 4 }}>
+        <Paper variant="outlined" sx={{ p: { xs: 2.5, sm: 3.5, md: 4 } }}>
+          <Typography variant="h4" gutterBottom>
             Portfolio
           </Typography>
 
@@ -94,20 +123,25 @@ const PortfolioViewPage: React.FC = () => {
   }
 
   return (
-    <Box
-      sx={{
-        width: '100%',
-        maxWidth: 1080,
-        mx: 'auto',
-        px: { xs: 2.5, sm: 3 },
-        pt: { xs: 2, sm: 3 },
-        pb: { xs: 3, sm: 4 },
-      }}
-    >
+    <Box sx={{ width: '100%', pb: 4 }}>
       <ViewPageHeader
         title="Portfolio"
         secondaryAction={
           <>
+            <Button
+              variant="outlined"
+              startIcon={
+                generatingSkills ? (
+                  <CircularProgress size={16} color="inherit" />
+                ) : (
+                  <AutoAwesomeIcon />
+                )
+              }
+              onClick={() => void handleGenerateSkills()}
+              disabled={generatingSkills || (portfolio.sections ?? []).length === 0}
+            >
+              {generatingSkills ? 'Generating Skills...' : 'Generate Skills'}
+            </Button>
             <Button
               variant="outlined"
               startIcon={<SchoolIcon />}
