@@ -1,5 +1,6 @@
 import {
   Add as AddIcon,
+  ArrowForward as ArrowForwardIcon,
   Mail as CoverLetterIcon,
   Description as ResumeIcon,
 } from '@mui/icons-material';
@@ -30,10 +31,10 @@ import { useCoverLetters } from '../hooks/useCoverLetters';
 import { useUserPortfolio } from '../hooks/usePortfolio';
 import { useResumes, useResumesForSelection } from '../hooks/useResumes';
 import { useUserProfile } from '../hooks/useUserProfile';
+import { MONO_FONT_FAMILY, SERIF_FONT_FAMILY } from '../theme/fonts';
 import type { CoverLetter, Resume } from '../types/models';
 import { formatDate } from '../utils/date';
 
-// Define a unified type for recent items
 interface RecentItem {
   id: string;
   title: string;
@@ -120,14 +121,6 @@ const DashboardPage: React.FC = () => {
     navigate('/cover-letters/new');
   };
 
-  const handleViewResumes = () => {
-    navigate('/resumes');
-  };
-
-  const handleViewCoverLetters = () => {
-    navigate('/cover-letters');
-  };
-
   const firstMissingSection = portfolioCompleteness.sections.find((s) => !s.complete);
 
   const gettingStartedItems = [
@@ -162,48 +155,72 @@ const DashboardPage: React.FC = () => {
   ];
   const showGettingStarted = gettingStartedItems.some((item) => !item.complete);
 
+  const displayName =
+    profile?.personal_information?.full_name ||
+    user?.username?.replace(/_[0-9]+$/, '').replace(/_/g, ' ') ||
+    'there';
+
   return (
-    <Box sx={{ px: { xs: 2.5, sm: 3 }, pt: 2, pb: 3 }}>
+    <Box sx={{ pb: 4 }}>
+      {/* Editorial Greeting Header */}
       <Box
         sx={{
           display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          mb: 2,
-          mt: 1,
+          flexDirection: { xs: 'column', sm: 'row' },
+          alignItems: { xs: 'flex-start', sm: 'flex-end' },
+          justifyContent: 'space-between',
+          gap: 2,
+          pb: 3,
+          mb: 3.5,
+          borderBottom: '1px solid',
+          borderColor: 'divider',
         }}
       >
-        <Typography
-          variant="h4"
-          sx={{
-            textAlign: 'center',
-            fontWeight: 'normal',
-            fontSize: { xs: '1.5rem', sm: '2.125rem' },
-            overflowWrap: 'anywhere',
-            px: 1,
-          }}
-        >
-          <Box component="span" sx={{ color: 'primary.main' }}>
-            Welcome,
-          </Box>
-          <Box
-            component="span"
+        <Box sx={{ minWidth: 0 }}>
+          <Typography
             sx={{
-              color: 'accent.main',
-              ml: 1,
-              fontWeight: 'bold',
+              fontFamily: MONO_FONT_FAMILY,
+              fontSize: '0.75rem',
+              letterSpacing: '0.1em',
+              textTransform: 'uppercase',
+              color: 'text.secondary',
+              mb: 0.75,
             }}
           >
-            {profile?.personal_information?.full_name ||
-              user?.username?.replace(/_[0-9]+$/, '').replace(/_/g, ' ') ||
-              'User'}
-            !
-          </Box>
-        </Typography>
+            Overview
+          </Typography>
+          <Typography
+            component="h1"
+            variant="h2"
+            sx={{
+              fontSize: { xs: '1.875rem', sm: '2.375rem' },
+              overflowWrap: 'anywhere',
+            }}
+          >
+            Welcome,{' '}
+            <Box component="span" sx={{ fontStyle: 'italic', color: 'accent.main' }}>
+              {displayName}
+            </Box>
+          </Typography>
+        </Box>
+
+        <Stack direction="row" spacing={1.25} useFlexGap sx={{ flexWrap: 'wrap' }}>
+          <Button variant="outlined" onClick={() => navigate('/portfolio')}>
+            Portfolio
+          </Button>
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={handleCreateResume}
+            disabled={loading}
+          >
+            New Resume
+          </Button>
+        </Stack>
       </Box>
 
       {error && (
-        <Alert severity="error" sx={{ mb: 4 }}>
+        <Alert severity="error" sx={{ mb: 3 }}>
           {error}
         </Alert>
       )}
@@ -212,141 +229,232 @@ const DashboardPage: React.FC = () => {
         <GettingStartedCard items={gettingStartedItems} onNavigate={navigate} />
       )}
 
-      {/* Document Summary */}
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        spacing={3}
+      {/* Workspace Summary Strip */}
+      <Box
         sx={{
-          alignItems: 'stretch',
-          mb: 6,
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' },
+          gap: 2.5,
+          mb: 5,
         }}
       >
-        {/* Resume Card */}
         <Paper
-          elevation={3}
+          variant="outlined"
+          onClick={() => navigate('/resumes')}
           sx={{
-            p: 2,
+            p: 3,
             display: 'flex',
             flexDirection: 'column',
-            alignItems: 'center',
-            flexGrow: 1,
-            width: { xs: '100%', sm: '33%' },
             cursor: 'pointer',
+            transition: 'border-color 0.16s ease',
+            '&:hover': { borderColor: 'text.secondary' },
           }}
-          onClick={handleViewResumes}
         >
-          <ResumeIcon fontSize="large" color="primary" sx={{ mb: 1 }} />
-          {loading ? (
-            <CircularProgress size={30} sx={{ my: 1 }} />
-          ) : (
-            <Typography variant="h5">{resumeCount}</Typography>
-          )}
-          <Typography variant="subtitle1">Resumes</Typography>
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            sx={{ mt: 2 }}
-            onClick={handleCreateResume}
-            disabled={loading}
+          <Box
+            sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}
           >
-            Create Resume
-          </Button>
+            <Typography
+              sx={{
+                fontFamily: MONO_FONT_FAMILY,
+                fontSize: '0.75rem',
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+                color: 'text.secondary',
+              }}
+            >
+              Resumes
+            </Typography>
+            <ResumeIcon fontSize="small" sx={{ color: 'text.secondary' }} />
+          </Box>
+          {loading ? (
+            <CircularProgress size={24} sx={{ my: 1 }} />
+          ) : (
+            <Typography
+              sx={{
+                fontFamily: SERIF_FONT_FAMILY,
+                fontSize: '2.5rem',
+                fontWeight: 500,
+                lineHeight: 1.1,
+                mb: 2.5,
+              }}
+            >
+              {resumeCount}
+            </Typography>
+          )}
+          <Box sx={{ mt: 'auto', display: 'flex', gap: 1 }}>
+            <Button
+              variant="contained"
+              size="small"
+              startIcon={<AddIcon />}
+              onClick={handleCreateResume}
+              disabled={loading}
+            >
+              Create Resume
+            </Button>
+          </Box>
         </Paper>
 
-        {/* Cover Letter Card */}
         <Paper
-          elevation={3}
+          variant="outlined"
+          onClick={() => navigate('/cover-letters')}
           sx={{
-            p: 2,
+            p: 3,
             display: 'flex',
             flexDirection: 'column',
-            alignItems: 'center',
-            flexGrow: 1,
-            width: { xs: '100%', sm: '33%' },
             cursor: 'pointer',
+            transition: 'border-color 0.16s ease',
+            '&:hover': { borderColor: 'text.secondary' },
           }}
-          onClick={handleViewCoverLetters}
         >
-          <CoverLetterIcon fontSize="large" color="primary" sx={{ mb: 1 }} />
-          {loading ? (
-            <CircularProgress size={30} sx={{ my: 1 }} />
-          ) : (
-            <Typography variant="h5">{coverLetterCount}</Typography>
-          )}
-          <Typography variant="subtitle1">Cover Letters</Typography>
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            sx={{ mt: 2 }}
-            onClick={handleCreateCoverLetter}
-            disabled={loading}
+          <Box
+            sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}
           >
-            Create Cover Letter
-          </Button>
+            <Typography
+              sx={{
+                fontFamily: MONO_FONT_FAMILY,
+                fontSize: '0.75rem',
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+                color: 'text.secondary',
+              }}
+            >
+              Cover Letters
+            </Typography>
+            <CoverLetterIcon fontSize="small" sx={{ color: 'text.secondary' }} />
+          </Box>
+          {loading ? (
+            <CircularProgress size={24} sx={{ my: 1 }} />
+          ) : (
+            <Typography
+              sx={{
+                fontFamily: SERIF_FONT_FAMILY,
+                fontSize: '2.5rem',
+                fontWeight: 500,
+                lineHeight: 1.1,
+                mb: 2.5,
+              }}
+            >
+              {coverLetterCount}
+            </Typography>
+          )}
+          <Box sx={{ mt: 'auto', display: 'flex', gap: 1 }}>
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<AddIcon />}
+              onClick={handleCreateCoverLetter}
+              disabled={loading}
+            >
+              Create Cover Letter
+            </Button>
+          </Box>
         </Paper>
 
-        {/* Portfolio Completeness Card */}
         <PortfolioCompletenessCard
           portfolio={portfolio}
           loading={loading}
           hasError={portfolioError}
           onNavigate={navigate}
         />
-      </Stack>
+      </Box>
 
       {/* Recent Activity */}
-      <Typography variant="h5" gutterBottom sx={{ mb: 2 }}>
-        Recent Activity
-      </Typography>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'baseline',
+          justifyContent: 'space-between',
+          mb: 2.5,
+        }}
+      >
+        <Typography component="h2" variant="h4">
+          Recent Activity
+        </Typography>
+        {recentItems.length > 0 && (
+          <Button
+            size="small"
+            endIcon={<ArrowForwardIcon fontSize="small" />}
+            onClick={() => navigate('/resumes')}
+            sx={{ color: 'text.secondary' }}
+          >
+            All resumes
+          </Button>
+        )}
+      </Box>
 
       {loading ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
-          <CircularProgress />
+        <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
+          <CircularProgress size={28} />
         </Box>
       ) : (
         <Box>
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: {
-                xs: '1fr',
-                sm: 'repeat(2, 1fr)',
-                md: 'repeat(3, 1fr)',
-              },
-              gap: 2,
-              mb: 2,
-            }}
-          >
-            {recentItems.map((item) => (
-              <Card key={item.id} sx={{ height: '100%' }}>
-                <CardContent>
-                  <Typography variant="h6" component="div" noWrap>
-                    {item.title}
-                  </Typography>
-                  <Typography
-                    sx={{
-                      color: 'text.secondary',
-                      mb: 1.5,
-                    }}
-                  >
-                    {item.type === 'resume' ? 'Resume' : 'Cover Letter'}
-                  </Typography>
-                  <Typography variant="body2">Last modified: {formatDate(item.date)}</Typography>
-                </CardContent>
-                <Divider />
-                <CardActions>
-                  <Button size="small" onClick={() => navigate(`/${item.type}s/${item.id}`)}>
-                    View
-                  </Button>
-                  <Button size="small" onClick={() => navigate(`/${item.type}s/${item.id}/edit`)}>
-                    Edit
-                  </Button>
-                </CardActions>
-              </Card>
-            ))}
-          </Box>
-
-          {recentItems.length === 0 && (
+          {recentItems.length > 0 ? (
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: {
+                  xs: '1fr',
+                  sm: 'repeat(2, 1fr)',
+                  md: 'repeat(3, 1fr)',
+                },
+                gap: 2.5,
+              }}
+            >
+              {recentItems.map((item) => (
+                <Card
+                  key={item.id}
+                  sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}
+                >
+                  <CardContent sx={{ flexGrow: 1, pb: 1.5 }}>
+                    <Typography
+                      sx={{
+                        fontFamily: MONO_FONT_FAMILY,
+                        fontSize: '0.6875rem',
+                        letterSpacing: '0.08em',
+                        textTransform: 'uppercase',
+                        color: 'accent.main',
+                        mb: 1,
+                      }}
+                    >
+                      {item.type === 'resume' ? 'Resume' : 'Cover Letter'}
+                    </Typography>
+                    <Typography
+                      variant="h6"
+                      component="div"
+                      noWrap
+                      title={item.title}
+                      sx={{ mb: 1 }}
+                    >
+                      {item.title}
+                    </Typography>
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        fontFamily: MONO_FONT_FAMILY,
+                        color: 'text.secondary',
+                        display: 'block',
+                      }}
+                    >
+                      Updated {formatDate(item.date)}
+                    </Typography>
+                  </CardContent>
+                  <Divider />
+                  <CardActions sx={{ px: 2, py: 1 }}>
+                    <Button size="small" onClick={() => navigate(`/${item.type}s/${item.id}`)}>
+                      View
+                    </Button>
+                    <Button
+                      size="small"
+                      sx={{ color: 'text.secondary' }}
+                      onClick={() => navigate(`/${item.type}s/${item.id}/edit`)}
+                    >
+                      Edit
+                    </Button>
+                  </CardActions>
+                </Card>
+              ))}
+            </Box>
+          ) : (
             <EmptyState
               title="No documents yet"
               description="Create a resume for a role first. Once you have one, Yarba can use it to create a matching cover letter."

@@ -1,7 +1,6 @@
 import {
   CheckCircle as CompleteIcon,
   RadioButtonUnchecked as IncompleteIcon,
-  Person as PersonIcon,
 } from '@mui/icons-material';
 import {
   Box,
@@ -13,6 +12,7 @@ import {
   Typography,
 } from '@mui/material';
 import type React from 'react';
+import { MONO_FONT_FAMILY } from '../../theme/fonts';
 import type { Portfolio } from '../../types/models';
 import type { PortfolioSection } from '../../types/portfolio';
 
@@ -118,23 +118,36 @@ export const PortfolioCompletenessCard: React.FC<PortfolioCompletenessCardProps>
 
   return (
     <Paper
-      elevation={3}
+      variant="outlined"
       sx={{
-        p: 2,
+        p: 3,
         display: 'flex',
         flexDirection: 'column',
-        flexGrow: 1,
-        width: { xs: '100%', sm: '33%' },
-        minWidth: { xs: 0, sm: 220 },
+        height: '100%',
       }}
     >
-      <Box sx={{ display: 'flex', alignItems: 'center', mb: 1.5 }}>
-        <PersonIcon color="primary" sx={{ mr: 1 }} />
-        <Typography variant="h6" component="h2" sx={{ flexGrow: 1 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
+        <Typography
+          component="h2"
+          sx={{
+            fontFamily: MONO_FONT_FAMILY,
+            fontSize: '0.75rem',
+            letterSpacing: '0.08em',
+            textTransform: 'uppercase',
+            color: 'text.secondary',
+          }}
+        >
           Portfolio
         </Typography>
         {!loading && (
-          <Typography variant="body2" color="primary" sx={{ fontWeight: 700 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              fontFamily: MONO_FONT_FAMILY,
+              color: 'accent.main',
+              fontWeight: 600,
+            }}
+          >
             {completeness.percentage}%
           </Typography>
         )}
@@ -150,9 +163,9 @@ export const PortfolioCompletenessCard: React.FC<PortfolioCompletenessCardProps>
             variant="determinate"
             value={completeness.percentage}
             aria-label="Portfolio completeness"
-            sx={{ height: 8, borderRadius: 4, mb: 1.5 }}
+            sx={{ height: 6, mb: 2 }}
           />
-          <Stack spacing={0.5} sx={{ mb: 1.5 }}>
+          <Stack spacing={0.75} sx={{ mb: 2 }}>
             {completeness.sections.map((section) => (
               <Box
                 key={section.key}
@@ -165,15 +178,14 @@ export const PortfolioCompletenessCard: React.FC<PortfolioCompletenessCardProps>
               >
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 }}>
                   {section.complete ? (
-                    <CompleteIcon color="success" sx={{ fontSize: 16 }} />
+                    <CompleteIcon color="success" sx={{ fontSize: 15 }} />
                   ) : (
-                    <IncompleteIcon color="disabled" sx={{ fontSize: 16 }} />
+                    <IncompleteIcon color="disabled" sx={{ fontSize: 15 }} />
                   )}
                   <Typography
                     variant="caption"
                     sx={{
                       color: section.complete ? 'text.primary' : 'text.secondary',
-                      textDecoration: section.complete ? 'none' : 'none',
                     }}
                   >
                     {section.label}
@@ -182,7 +194,7 @@ export const PortfolioCompletenessCard: React.FC<PortfolioCompletenessCardProps>
                 {!section.complete && (
                   <Button
                     size="small"
-                    sx={{ minWidth: 'auto', px: 0.75, py: 0, fontSize: '0.7rem' }}
+                    sx={{ minWidth: 'auto', px: 0.75, py: 0, fontSize: '0.72rem' }}
                     onClick={() => onNavigate(section.path)}
                   >
                     Add
@@ -194,7 +206,7 @@ export const PortfolioCompletenessCard: React.FC<PortfolioCompletenessCardProps>
         </>
       )}
 
-      <Box sx={{ mt: 'auto', pt: 1 }}>
+      <Box sx={{ mt: 'auto', pt: 0.5 }}>
         <Button
           size="small"
           variant="outlined"
