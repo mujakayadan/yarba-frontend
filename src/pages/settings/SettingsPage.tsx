@@ -35,8 +35,11 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useCompactDialogProps } from '../../components/common/useCompactDialog';
 import { ViewPageHeader } from '../../components/common/ViewPageHeader';
 import DataPrivacySettings from '../../components/settings/DataPrivacySettings';
+import { MONO_FONT_FAMILY } from '../../theme/fonts';
 import ProfileEditPage from '../profile/ProfileEditPage';
 import UserPage from '../user/UserPage';
+
+type SettingsGroup = 'profile' | 'workspace';
 
 type SettingsSection =
   | {
@@ -44,6 +47,7 @@ type SettingsSection =
       label: string;
       description: string;
       icon: React.ReactNode;
+      group: SettingsGroup;
       kind: 'profile';
       profileIndex: number;
     }
@@ -52,6 +56,7 @@ type SettingsSection =
       label: string;
       description: string;
       icon: React.ReactNode;
+      group: SettingsGroup;
       kind: 'account';
     }
   | {
@@ -59,6 +64,7 @@ type SettingsSection =
       label: string;
       description: string;
       icon: React.ReactNode;
+      group: SettingsGroup;
       kind: 'privacy';
     };
 
@@ -67,15 +73,17 @@ const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     slug: 'personal',
     label: 'Personal information',
     description: 'Contact details and professional links used in your documents.',
-    icon: <PersonalIcon />,
+    icon: <PersonalIcon fontSize="small" />,
+    group: 'profile',
     kind: 'profile',
     profileIndex: 0,
   },
   {
     slug: 'ai-preferences',
     label: 'AI & document defaults',
-    description: 'Control document length, templates, appearance, and generation defaults.',
-    icon: <AiIcon />,
+    description: 'Control generation limits, default templates, appearance, and AI behavior.',
+    icon: <AiIcon fontSize="small" />,
+    group: 'profile',
     kind: 'profile',
     profileIndex: 1,
   },
@@ -83,7 +91,8 @@ const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     slug: 'story',
     label: 'Story & voice',
     description: 'Give Yarba personal context for more authentic writing.',
-    icon: <StoryIcon />,
+    icon: <StoryIcon fontSize="small" />,
+    group: 'profile',
     kind: 'profile',
     profileIndex: 2,
   },
@@ -91,7 +100,8 @@ const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     slug: 'media',
     label: 'Picture & signature',
     description: 'Manage images used in your profile and generated documents.',
-    icon: <MediaIcon />,
+    icon: <MediaIcon fontSize="small" />,
+    group: 'profile',
     kind: 'profile',
     profileIndex: 3,
   },
@@ -99,7 +109,8 @@ const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     slug: 'applications',
     label: 'Application automation',
     description: 'Set reusable answers, eligibility, consent, and secure credentials.',
-    icon: <ApplicationsIcon />,
+    icon: <ApplicationsIcon fontSize="small" />,
+    group: 'workspace',
     kind: 'profile',
     profileIndex: 4,
   },
@@ -107,16 +118,23 @@ const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     slug: 'data-privacy',
     label: 'Data & privacy',
     description: 'Control optional analytics, exports, and account deletion.',
-    icon: <PrivacyIcon />,
+    icon: <PrivacyIcon fontSize="small" />,
+    group: 'workspace',
     kind: 'privacy',
   },
   {
     slug: 'account-security',
     label: 'Account & security',
     description: 'Manage your password, account details, and agent access.',
-    icon: <AccountIcon />,
+    icon: <AccountIcon fontSize="small" />,
+    group: 'workspace',
     kind: 'account',
   },
+];
+
+const SETTINGS_GROUPS: Array<{ id: SettingsGroup; title: string }> = [
+  { id: 'profile', title: 'Profile & AI' },
+  { id: 'workspace', title: 'Workspace & Account' },
 ];
 
 const getSection = (slug: string | undefined) =>
@@ -126,6 +144,7 @@ const SettingsPage: React.FC = () => {
   const { section: sectionSlug } = useParams<{ section: string }>();
   const navigate = useNavigate();
   const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const compactDialog = useCompactDialogProps();
   const section = getSection(sectionSlug);
@@ -171,14 +190,14 @@ const SettingsPage: React.FC = () => {
   };
 
   return (
-    <Box sx={{ width: '100%', maxWidth: 1280, mx: 'auto', p: { xs: 2.5, md: 3 } }}>
+    <Box sx={{ width: '100%', pb: 4 }}>
       <ViewPageHeader
         title="Settings"
-        description="Manage the information Yarba uses, how AI creates your documents, application automation, and account security."
+        description="Manage your profile details, AI generation limits, document templates, application automation, and account security."
       />
 
       {isMobile ? (
-        <FormControl fullWidth sx={{ mb: 2 }}>
+        <FormControl fullWidth sx={{ mb: 2.5 }}>
           <InputLabel id="settings-section-label">Settings section</InputLabel>
           <Select
             labelId="settings-section-label"
@@ -195,14 +214,11 @@ const SettingsPage: React.FC = () => {
         </FormControl>
       ) : null}
 
-      <Paper
-        variant="outlined"
+      <Box
         sx={{
           display: 'flex',
-          alignItems: 'stretch',
-          overflow: 'hidden',
-          borderRadius: 3,
-          minHeight: { xs: 'auto', md: 560 },
+          alignItems: 'flex-start',
+          gap: { xs: 0, md: 3.5 },
         }}
       >
         {!isMobile && (
@@ -210,117 +226,111 @@ const SettingsPage: React.FC = () => {
             component="nav"
             aria-label="Settings sections"
             sx={{
-              width: 248,
+              width: 236,
               flexShrink: 0,
-              bgcolor: 'action.hover',
-              borderRight: 1,
-              borderColor: 'divider',
-              py: 2,
+              position: 'sticky',
+              top: 84,
             }}
           >
-            <Typography
-              variant="overline"
-              sx={{
-                color: 'text.secondary',
-                display: 'block',
-                px: 2.5,
-                pb: 1,
-                fontWeight: 700,
-                letterSpacing: 1,
-              }}
-            >
-              Categories
-            </Typography>
-            <List disablePadding sx={{ px: 1.25 }}>
-              {SETTINGS_SECTIONS.map((item) => (
-                <ListItemButton
-                  key={item.slug}
-                  selected={item.slug === section.slug}
-                  onClick={() => navigateToSection(item.slug)}
+            {SETTINGS_GROUPS.map((group, groupIdx) => (
+              <Box key={group.id} sx={{ mt: groupIdx === 0 ? 0 : 2.5 }}>
+                <Typography
                   sx={{
-                    minHeight: 48,
-                    mb: 0.5,
+                    fontFamily: MONO_FONT_FAMILY,
+                    fontSize: '0.6875rem',
+                    letterSpacing: '0.09em',
+                    textTransform: 'uppercase',
+                    color: 'text.secondary',
                     px: 1.5,
-                    borderRadius: 2,
-                    borderLeft: 3,
-                    borderColor: item.slug === section.slug ? 'primary.main' : 'transparent',
-                    '&.Mui-selected': {
-                      bgcolor: 'background.paper',
-                      boxShadow: 1,
-                    },
-                    '&.Mui-selected:hover': {
-                      bgcolor: 'background.paper',
-                    },
+                    pb: 0.75,
+                    display: 'block',
                   }}
                 >
-                  <ListItemIcon
-                    sx={{
-                      minWidth: 38,
-                      color: item.slug === section.slug ? 'primary.main' : 'text.secondary',
-                    }}
-                  >
-                    {item.icon}
-                  </ListItemIcon>
-                  <ListItemText
-                    primary={item.label}
-                    slotProps={{
-                      primary: {
-                        sx: {
-                          fontSize: '0.9rem',
-                          fontWeight: item.slug === section.slug ? 700 : 500,
-                        },
-                      },
-                    }}
-                  />
-                </ListItemButton>
-              ))}
-            </List>
+                  {group.title}
+                </Typography>
+                <List disablePadding>
+                  {SETTINGS_SECTIONS.filter((item) => item.group === group.id).map((item) => {
+                    const active = item.slug === section.slug;
+                    return (
+                      <ListItemButton
+                        key={item.slug}
+                        selected={active}
+                        onClick={() => navigateToSection(item.slug)}
+                        sx={{
+                          minHeight: 42,
+                          mb: 0.5,
+                          px: 1.5,
+                          borderRadius: 1.5,
+                          bgcolor: active
+                            ? isDark
+                              ? 'rgba(245, 242, 235, 0.08)'
+                              : 'rgba(24, 23, 21, 0.06)'
+                            : 'transparent',
+                          '&.Mui-selected': {
+                            bgcolor: isDark
+                              ? 'rgba(245, 242, 235, 0.08)'
+                              : 'rgba(24, 23, 21, 0.06)',
+                          },
+                          '&.Mui-selected:hover': {
+                            bgcolor: isDark
+                              ? 'rgba(245, 242, 235, 0.12)'
+                              : 'rgba(24, 23, 21, 0.09)',
+                          },
+                        }}
+                      >
+                        <ListItemIcon
+                          sx={{
+                            minWidth: 32,
+                            color: active ? 'accent.main' : 'text.secondary',
+                          }}
+                        >
+                          {item.icon}
+                        </ListItemIcon>
+                        <ListItemText
+                          primary={item.label}
+                          slotProps={{
+                            primary: {
+                              sx: {
+                                fontSize: '0.875rem',
+                                fontWeight: active ? 600 : 400,
+                                color: active ? 'text.primary' : 'text.secondary',
+                              },
+                            },
+                          }}
+                        />
+                      </ListItemButton>
+                    );
+                  })}
+                </List>
+              </Box>
+            ))}
           </Box>
         )}
 
-        <Box
+        <Paper
           component="section"
+          variant="outlined"
           aria-labelledby="settings-section-title"
-          sx={{ minWidth: 0, flex: 1, p: { xs: 2, sm: 3, lg: 4 }, bgcolor: 'background.paper' }}
+          sx={{
+            minWidth: 0,
+            flex: 1,
+            p: { xs: 2.5, sm: 3.5 },
+            borderRadius: 2.5,
+            bgcolor: 'background.paper',
+          }}
         >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2.5 }}>
-            <Box
-              aria-hidden="true"
-              sx={{
-                width: 44,
-                height: 44,
-                borderRadius: 2,
-                display: 'grid',
-                placeItems: 'center',
-                color: 'primary.main',
-                bgcolor: 'action.selected',
-                flexShrink: 0,
-              }}
-            >
-              {section.icon}
-            </Box>
-            <Box>
-              <Typography
-                component="h2"
-                id="settings-section-title"
-                variant="h5"
-                sx={{ fontWeight: 700 }}
-              >
-                {section.label}
-              </Typography>
-              <Typography
-                sx={{
-                  color: 'text.secondary',
-                }}
-              >
-                {section.description}
-              </Typography>
-            </Box>
+          <Box sx={{ mb: 2.5 }}>
+            <Typography component="h2" id="settings-section-title" variant="h4" sx={{ mb: 0.5 }}>
+              {section.label}
+            </Typography>
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              {section.description}
+            </Typography>
           </Box>
           <Divider sx={{ mb: 3 }} />
           {renderSection()}
-        </Box>
-      </Paper>
+        </Paper>
+      </Box>
 
       <Dialog
         {...compactDialog}

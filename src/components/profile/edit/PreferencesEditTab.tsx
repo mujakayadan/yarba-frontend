@@ -1,8 +1,4 @@
-import { ExpandMore as ExpandMoreIcon } from '@mui/icons-material';
 import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
   Box,
   FormControl,
   FormControlLabel,
@@ -10,8 +6,8 @@ import {
   FormHelperText,
   InputLabel,
   MenuItem,
+  Paper,
   Select,
-  Stack,
   Switch,
   TextField,
   Typography,
@@ -29,141 +25,139 @@ interface LimitFieldConfig {
   max: number;
 }
 
-const LIMIT_GROUPS: Array<{
+export const LIMIT_GROUPS: Array<{
   title: string;
   description: string;
   fields: LimitFieldConfig[];
 }> = [
   {
     title: 'Career Summary',
-    description: 'Controls the length of the professional summary at the top of tailored resumes.',
+    description: 'Length of the professional summary at the top of tailored resumes.',
     fields: [
       {
         name: 'career_summary_min_words',
         label: 'Minimum Words',
-        helperText: 'Shortest summary the AI should write',
+        helperText: 'Shortest summary',
         max: 100,
       },
       {
         name: 'career_summary_max_words',
         label: 'Maximum Words',
-        helperText: 'Longest summary the AI should write',
+        helperText: 'Longest summary',
         max: 500,
       },
     ],
   },
   {
     title: 'Work Experience',
-    description:
-      'Limits how many jobs and bullet points the AI includes when tailoring work history for a specific role.',
+    description: 'How many roles and bullet points the AI includes per tailored resume.',
     fields: [
       {
         name: 'work_experience_max_jobs',
         label: 'Maximum Jobs',
-        helperText: 'Most recent roles to include on a tailored resume',
+        helperText: 'Roles to include',
         max: 10,
       },
       {
         name: 'work_experience_bullet_points_per_job',
-        label: 'Bullet Points Per Job',
-        helperText: 'Achievements listed under each job entry',
+        label: 'Bullets Per Job',
+        helperText: 'Points per role',
         max: 10,
       },
     ],
   },
   {
     title: 'Projects',
-    description: 'Sets how many projects and details appear when generating resume content.',
+    description: 'How many projects and bullet points appear in generated resumes.',
     fields: [
       {
         name: 'project_max_projects',
         label: 'Maximum Projects',
-        helperText: 'Number of projects to highlight on a tailored resume',
+        helperText: 'Projects to highlight',
         max: 10,
       },
       {
         name: 'project_bullet_points_per_project',
-        label: 'Bullet Points Per Project',
-        helperText: 'Details listed under each project',
+        label: 'Bullets Per Project',
+        helperText: 'Details per project',
         max: 10,
       },
     ],
   },
   {
     title: 'Skills',
-    description:
-      'Guides how the AI organizes your skills into categories and trims the list to fit the page.',
+    description: 'How the AI groups and trims your skills to fit the page.',
     fields: [
       {
         name: 'skills_max_categories',
-        label: 'Maximum Categories',
-        helperText: 'Skill groups such as Languages or Frameworks',
+        label: 'Max Categories',
+        helperText: 'Skill groups',
         max: 10,
       },
       {
         name: 'skills_min_per_category',
-        label: 'Minimum Skills Per Category',
-        helperText: 'Floor for skills kept in each category',
+        label: 'Min / Category',
+        helperText: 'Floor per group',
         max: 10,
       },
       {
         name: 'skills_max_per_category',
-        label: 'Maximum Skills Per Category',
-        helperText: 'Ceiling for skills listed in each category',
+        label: 'Max / Category',
+        helperText: 'Ceiling per group',
         max: 20,
       },
     ],
   },
   {
     title: 'Education',
-    description: 'Caps education entries and relevant coursework included in generated documents.',
+    description: 'Caps education entries and relevant coursework included.',
     fields: [
       {
         name: 'education_max_entries',
         label: 'Maximum Entries',
-        helperText: 'Degrees or programs to include',
+        helperText: 'Degrees or programs',
         max: 5,
       },
       {
         name: 'education_max_courses',
         label: 'Maximum Courses',
-        helperText: 'Relevant courses listed per education entry',
+        helperText: 'Courses per entry',
         max: 10,
       },
     ],
   },
   {
     title: 'Cover Letter',
-    description: 'Shapes the structure and reading level of AI-written cover letters.',
+    description: 'Structure and reading level of AI-written cover letters.',
     fields: [
       {
         name: 'cover_letter_paragraphs',
-        label: 'Number of Paragraphs',
-        helperText: 'Body paragraphs in the generated letter',
+        label: 'Paragraphs',
+        helperText: 'Body paragraphs',
         max: 10,
       },
       {
         name: 'cover_letter_target_age',
         label: 'Target Age',
-        helperText: 'Reading level for the letter (e.g. 18 = simpler, 25 = professional)',
+        helperText: 'Reading level (18–25)',
         max: 100,
       },
     ],
   },
   {
-    title: 'Other Sections',
-    description: 'Limits for awards and publications when those sections are included in a resume.',
+    title: 'Awards & Publications',
+    description: 'Limits for awards and publications when included in a resume.',
     fields: [
       {
         name: 'awards_max_awards',
         label: 'Maximum Awards',
-        helperText: 'Awards to include on a tailored resume',
+        helperText: 'Awards to include',
         max: 10,
       },
       {
         name: 'publications_max_publications',
         label: 'Maximum Publications',
-        helperText: 'Publications to include on a tailored resume',
+        helperText: 'Publications to include',
         max: 10,
       },
     ],
@@ -197,7 +191,7 @@ const TEMPLATE_SELECTS: Array<{
   {
     name: 'default_resume_template_id',
     label: 'Default Resume Template',
-    helperText: 'Layout and styling for newly created resumes',
+    helperText: 'Layout for newly created resumes',
     options: [
       { value: 'classic', label: 'Classic' },
       { value: 'modern', label: 'Modern' },
@@ -208,7 +202,7 @@ const TEMPLATE_SELECTS: Array<{
   {
     name: 'default_cover_letter_template_id',
     label: 'Default Cover Letter Template',
-    helperText: 'Layout and styling for newly created cover letters',
+    helperText: 'Layout for newly created cover letters',
     options: [
       { value: 'standard', label: 'Standard' },
       { value: 'formal', label: 'Formal' },
@@ -225,52 +219,105 @@ export const PreferencesEditTab: React.FC<ProfileEditTabProps> = ({
   onSwitchChange,
 }) => (
   <>
-    <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
-      These settings control how AI generates and tailors your resumes and cover letters from your
-      portfolio. Adjust the limits below to match the roles you apply for.
-    </Typography>
+    <EditSectionHeader
+      first
+      title="Generation Limits"
+      description="Control section density and length when Yarba tailors resumes and cover letters from your portfolio. You can also tweak these inline on the New Resume page."
+    />
 
-    <Accordion variant="outlined" sx={{ mb: 3 }}>
-      <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-        <Box>
-          <Typography sx={{ fontWeight: 600 }}>Advanced generation limits</Typography>
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            Optional controls for section length and density. Yarba defaults work for most users.
+    <Box
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: { xs: '1fr', lg: 'repeat(2, 1fr)' },
+        gap: 2,
+        mb: 4,
+      }}
+    >
+      {LIMIT_GROUPS.map((group) => (
+        <Paper
+          key={group.title}
+          variant="outlined"
+          sx={{ p: 2.25, borderRadius: 2, bgcolor: 'background.default' }}
+        >
+          <Typography variant="subtitle2" sx={{ mb: 0.25 }}>
+            {group.title}
           </Typography>
-        </Box>
-      </AccordionSummary>
-      <AccordionDetails>
-        {LIMIT_GROUPS.map((group, index) => (
-          <Box key={group.title} sx={{ mb: index === LIMIT_GROUPS.length - 1 ? 0 : 2 }}>
-            <EditSectionHeader
-              first={index === 0}
-              title={group.title}
-              description={group.description}
-            />
-            <Grid container spacing={2}>
-              {group.fields.map((field) => (
-                <Grid size={{ xs: 12, sm: 6 }} key={field.name}>
-                  <TextField
-                    fullWidth
-                    type="number"
-                    label={field.label}
-                    name={field.name}
-                    value={preferences[field.name]}
-                    onChange={onNumberInputChange}
-                    helperText={field.helperText}
-                    slotProps={{ htmlInput: { min: 0, max: field.max } }}
-                  />
-                </Grid>
+          <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 2 }}>
+            {group.description}
+          </Typography>
+          <Grid container spacing={1.5}>
+            {group.fields.map((field) => (
+              <Grid size={{ xs: 12, sm: group.fields.length === 3 ? 4 : 6 }} key={field.name}>
+                <TextField
+                  fullWidth
+                  size="small"
+                  type="number"
+                  label={field.label}
+                  name={field.name}
+                  value={preferences[field.name]}
+                  onChange={onNumberInputChange}
+                  helperText={field.helperText}
+                  slotProps={{ htmlInput: { min: 0, max: field.max } }}
+                />
+              </Grid>
+            ))}
+          </Grid>
+        </Paper>
+      ))}
+    </Box>
+
+    <EditSectionHeader
+      title="Templates & Appearance"
+      description="Pre-selected LaTeX templates and workspace color theme."
+    />
+
+    <Grid container spacing={2} sx={{ mb: 4 }}>
+      {TEMPLATE_SELECTS.map((field) => (
+        <Grid size={{ xs: 12, sm: 4 }} key={field.name}>
+          <FormControl fullWidth size="small">
+            <InputLabel id={`${field.name}-label`}>{field.label}</InputLabel>
+            <Select
+              labelId={`${field.name}-label`}
+              name={field.name}
+              value={preferences[field.name]}
+              label={field.label}
+              onChange={onPreferenceChange}
+            >
+              {field.options.map((option) => (
+                <MenuItem key={option.value} value={option.value}>
+                  {option.label}
+                </MenuItem>
               ))}
-            </Grid>
-          </Box>
-        ))}
-      </AccordionDetails>
-    </Accordion>
+            </Select>
+            <FormHelperText>{field.helperText}</FormHelperText>
+          </FormControl>
+        </Grid>
+      ))}
+
+      <Grid size={{ xs: 12, sm: 4 }}>
+        <FormControl fullWidth size="small">
+          <InputLabel id="theme-mode-label">Appearance</InputLabel>
+          <Select
+            labelId="theme-mode-label"
+            name="theme_mode"
+            value={preferences.theme_mode}
+            label="Appearance"
+            onChange={onPreferenceChange}
+          >
+            {(Object.keys(APPEARANCE_MODE_LABELS) as AppearanceMode[]).map((mode) => (
+              <MenuItem key={mode} value={mode}>
+                {APPEARANCE_MODE_LABELS[mode]}
+              </MenuItem>
+            ))}
+          </Select>
+          <FormHelperText>Warm ivory paper (Default/Light) or obsidian Dark mode.</FormHelperText>
+        </FormControl>
+      </Grid>
+    </Grid>
 
     <EditSectionHeader
       title="Feature Preferences"
-      description="Toggles for app behavior. Some options affect resume and cover letter generation."
+      description="Toggles for app behavior and job-description checks."
     />
 
     <FormGroup>
@@ -290,52 +337,5 @@ export const PreferencesEditTab: React.FC<ProfileEditTabProps> = ({
         </Box>
       ))}
     </FormGroup>
-
-    <FormControl fullWidth sx={{ mb: 3 }}>
-      <InputLabel id="theme-mode-label">Appearance</InputLabel>
-      <Select
-        labelId="theme-mode-label"
-        name="theme_mode"
-        value={preferences.theme_mode}
-        label="Appearance"
-        onChange={onPreferenceChange}
-      >
-        {(Object.keys(APPEARANCE_MODE_LABELS) as AppearanceMode[]).map((mode) => (
-          <MenuItem key={mode} value={mode}>
-            {APPEARANCE_MODE_LABELS[mode]}
-          </MenuItem>
-        ))}
-      </Select>
-      <FormHelperText>
-        Default uses the classic gradient sidebar. Light uses a minimal sidebar. Dark uses a dark
-        palette.
-      </FormHelperText>
-    </FormControl>
-
-    <EditSectionHeader
-      title="Default Templates"
-      description="Pre-selected LaTeX templates when creating new resumes or cover letters."
-    />
-
-    <Stack spacing={2} sx={{ mb: 3 }}>
-      {TEMPLATE_SELECTS.map((select) => (
-        <FormControl fullWidth key={select.name}>
-          <InputLabel>{select.label}</InputLabel>
-          <Select
-            name={select.name}
-            value={preferences[select.name]}
-            label={select.label}
-            onChange={onPreferenceChange}
-          >
-            {select.options.map((opt) => (
-              <MenuItem key={opt.value} value={opt.value}>
-                {opt.label}
-              </MenuItem>
-            ))}
-          </Select>
-          <FormHelperText>{select.helperText}</FormHelperText>
-        </FormControl>
-      ))}
-    </Stack>
   </>
 );

@@ -23,7 +23,7 @@ const Footer: React.FC = () => {
     >
       <Box
         sx={{
-          maxWidth: 1120,
+          maxWidth: 1360,
           mx: 'auto',
           display: 'flex',
           flexWrap: 'wrap',
