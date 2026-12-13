@@ -1,5 +1,6 @@
 import { LEGAL_VERSION } from '../content/legalDocuments';
 import type {
+  PortfolioAnalyticsSummary,
   PortfolioChatConversationDetailResponse,
   PortfolioChatConversationListResponse,
   PortfolioWebsiteConfig,
@@ -110,5 +111,15 @@ export const getChatConversation = async (
   const response = await api.get<PortfolioChatConversationDetailResponse>(
     `${API_BASE_URL}/chat/conversations/${conversationId}`
   );
+  return response.data;
+};
+
+export const getPortfolioAnalytics = async (
+  days = 30,
+  site?: 'portfolio' | 'blog'
+): Promise<PortfolioAnalyticsSummary> => {
+  const params: Record<string, string | number> = { days };
+  if (site) params.site = site;
+  const response = await api.get<PortfolioAnalyticsSummary>('/portfolio/analytics', { params });
   return response.data;
 };

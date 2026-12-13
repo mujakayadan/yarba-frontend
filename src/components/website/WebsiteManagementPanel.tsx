@@ -17,10 +17,12 @@ import type React from 'react';
 import { SUPPORT_EMAIL } from '../../constants/contact';
 import type { PortfolioWebsiteResponse } from '../../types/models';
 import { safeExternalHref } from '../../utils/openUrl';
+import WebsiteAnalyticsPanel from './WebsiteAnalyticsPanel';
+import WebsiteBlogPanel from './WebsiteBlogPanel';
 import WebsiteChatbotSettings from './WebsiteChatbotSettings';
 import WebsiteChatInsights from './WebsiteChatInsights';
 
-export type WebsiteManageSection = 'overview' | 'chatbot' | 'conversations';
+export type WebsiteManageSection = 'overview' | 'analytics' | 'blog' | 'chatbot' | 'conversations';
 export type WebsiteConfirmAction = 'redeploy' | 'delete';
 
 const DEPLOYMENT_FAILED_MAILTO = `mailto:${SUPPORT_EMAIL}?subject=Portfolio%20Website%20Deployment%20Error`;
@@ -153,6 +155,8 @@ export const WebsiteManagementPanel: React.FC<WebsiteManagementPanelProps> = ({
           sx={{ px: { xs: 1, sm: 2 }, borderBottom: 1, borderColor: 'divider' }}
         >
           <Tab value="overview" label="Overview" />
+          <Tab value="analytics" label="Analytics" />
+          <Tab value="blog" label="Hosted blog" />
           <Tab value="chatbot" label="AI chatbot" />
           <Tab value="conversations" label="Conversations" />
         </Tabs>
@@ -262,6 +266,17 @@ export const WebsiteManagementPanel: React.FC<WebsiteManagementPanelProps> = ({
                 </Button>
               </Paper>
             </Stack>
+          )}
+
+          {section === 'analytics' && <WebsiteAnalyticsPanel />}
+
+          {section === 'blog' && (
+            <WebsiteBlogPanel
+              website={website}
+              disabled={isLoading || deploymentInProgress || moderationRestricted}
+              onUpdated={onWebsiteUpdated}
+              onDeploymentStarted={onDeploymentStarted}
+            />
           )}
 
           {section === 'chatbot' && (
