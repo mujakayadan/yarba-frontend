@@ -193,10 +193,11 @@ const TEMPLATE_SELECTS: Array<{
     label: 'Default Resume Template',
     helperText: 'Layout for newly created resumes',
     options: [
-      { value: 'classic', label: 'Classic' },
-      { value: 'modern', label: 'Modern' },
-      { value: 'professional', label: 'Professional' },
-      { value: 'elegant', label: 'Elegant' },
+      { value: 'editorial', label: 'Editorial (Warm & Calm)' },
+      { value: 'minimal', label: 'Minimal (Clean Sans)' },
+      { value: 'classic', label: 'Classic (Traditional)' },
+      { value: 'modern', label: 'Modern (Navy Sans)' },
+      { value: 'academic', label: 'Academic CV' },
     ],
   },
   {
@@ -204,10 +205,10 @@ const TEMPLATE_SELECTS: Array<{
     label: 'Default Cover Letter Template',
     helperText: 'Layout for newly created cover letters',
     options: [
-      { value: 'standard', label: 'Standard' },
-      { value: 'formal', label: 'Formal' },
-      { value: 'creative', label: 'Creative' },
-      { value: 'modern', label: 'Modern' },
+      { value: 'editorial', label: 'Editorial (Warm & Calm)' },
+      { value: 'minimal', label: 'Minimal (Clean Sans)' },
+      { value: 'standard', label: 'Classic (Traditional)' },
+      { value: 'modern', label: 'Modern (Navy Sans)' },
     ],
   },
 ];

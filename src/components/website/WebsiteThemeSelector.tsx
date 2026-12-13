@@ -2,15 +2,22 @@ import { CheckCircle } from '@mui/icons-material';
 import { Box, Card, CardActionArea, CardContent, CardMedia, Chip, Typography } from '@mui/material';
 import Grid from '@mui/material/Grid';
 import type React from 'react';
+import { MONO_FONT_FAMILY, SERIF_FONT_FAMILY } from '../../theme/fonts';
 
 export interface WebsiteThemeOption {
   name: string;
   value: string;
-  previewImage: string;
+  previewImage?: string;
   description: string;
 }
 
 export const WEBSITE_THEMES: WebsiteThemeOption[] = [
+  {
+    name: 'Editorial',
+    value: 'editorial',
+    description:
+      'Warm archival paper, Newsreader serif headings, hairline rules, and calm typography.',
+  },
   {
     name: 'Modern',
     value: 'modern',
@@ -37,6 +44,81 @@ export const WEBSITE_THEMES: WebsiteThemeOption[] = [
   },
 ];
 
+const EditorialThemeMiniPreview: React.FC = () => (
+  <Box
+    aria-label="Editorial portfolio theme preview"
+    sx={{
+      height: 180,
+      p: 2.5,
+      bgcolor: '#FAF8F4',
+      borderBottom: '1px solid #E6E2D8',
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent: 'space-between',
+    }}
+  >
+    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <Typography
+        sx={{
+          fontFamily: SERIF_FONT_FAMILY,
+          fontWeight: 600,
+          fontSize: '0.85rem',
+          color: '#181715',
+        }}
+      >
+        Alex Rivera
+      </Typography>
+      <Typography sx={{ fontFamily: MONO_FONT_FAMILY, fontSize: '0.62rem', color: '#636059' }}>
+        Experience · Skills
+      </Typography>
+    </Box>
+    <Box>
+      <Typography
+        sx={{
+          fontFamily: MONO_FONT_FAMILY,
+          fontSize: '0.6rem',
+          letterSpacing: '0.1em',
+          textTransform: 'uppercase',
+          color: '#B45309',
+          mb: 0.5,
+        }}
+      >
+        Portfolio
+      </Typography>
+      <Typography
+        sx={{
+          fontFamily: SERIF_FONT_FAMILY,
+          fontSize: '1.25rem',
+          color: '#181715',
+          lineHeight: 1.15,
+        }}
+      >
+        Crafted, calm, and readable.
+      </Typography>
+    </Box>
+    <Box sx={{ display: 'flex', gap: 1 }}>
+      <Box
+        sx={{
+          flex: 1,
+          height: 22,
+          borderRadius: 1,
+          bgcolor: '#FFFFFF',
+          border: '1px solid #E6E2D8',
+        }}
+      />
+      <Box
+        sx={{
+          flex: 1,
+          height: 22,
+          borderRadius: 1,
+          bgcolor: '#FFFFFF',
+          border: '1px solid #E6E2D8',
+        }}
+      />
+    </Box>
+  </Box>
+);
+
 interface WebsiteThemeSelectorProps {
   selectedTheme: string;
   onChange: (theme: string) => void;
@@ -56,9 +138,8 @@ export const WebsiteThemeSelector: React.FC<WebsiteThemeSelectorProps> = ({
             variant="outlined"
             sx={{
               height: '100%',
-              borderColor: selected ? 'primary.main' : 'divider',
+              borderColor: selected ? 'accent.main' : 'divider',
               borderWidth: selected ? 2 : 1,
-              boxShadow: selected ? 2 : 0,
             }}
           >
             <CardActionArea
@@ -67,13 +148,17 @@ export const WebsiteThemeSelector: React.FC<WebsiteThemeSelectorProps> = ({
               sx={{ height: '100%', alignItems: 'stretch' }}
             >
               <Box sx={{ position: 'relative' }}>
-                <CardMedia
-                  component="img"
-                  height="180"
-                  image={theme.previewImage}
-                  alt={`${theme.name} portfolio theme preview`}
-                  sx={{ objectFit: 'cover' }}
-                />
+                {theme.previewImage ? (
+                  <CardMedia
+                    component="img"
+                    height="180"
+                    image={theme.previewImage}
+                    alt={`${theme.name} portfolio theme preview`}
+                    sx={{ objectFit: 'cover' }}
+                  />
+                ) : (
+                  <EditorialThemeMiniPreview />
+                )}
                 {selected && (
                   <Chip
                     icon={<CheckCircle />}

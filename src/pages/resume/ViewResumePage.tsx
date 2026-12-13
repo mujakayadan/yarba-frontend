@@ -8,6 +8,7 @@ import {
   KeyboardArrowDown as KeyboardArrowDownIcon,
   KeyboardArrowUp as KeyboardArrowUpIcon,
   MoreHoriz as MoreIcon,
+  Palette as PaletteIcon,
   PictureAsPdf as PdfIcon,
   TrackChanges as TrackIcon,
   Visibility as VisibilityIcon,
@@ -41,6 +42,10 @@ import ReactMarkdown from 'react-markdown';
 import { useNavigate, useParams } from 'react-router-dom';
 import { TrackApplicationDialog } from '../../components/applications/TrackApplicationDialog';
 import { PdfPreviewDialog } from '../../components/common';
+import {
+  getResumeTemplateLabel,
+  TemplatePickerDialog,
+} from '../../components/common/TemplatePicker';
 import { useCompactDialogProps } from '../../components/common/useCompactDialog';
 import { AtsMatchCard } from '../../components/resume/AtsMatchCard';
 import { SectionsView } from '../../components/sections/SectionsView';
@@ -56,6 +61,7 @@ import {
   getResumeById,
   getResumePdf,
   regenerateResumeContent,
+  updateResume,
 } from '../../services/resumeService';
 import { MONO_FONT_FAMILY } from '../../theme/fonts';
 import type { Resume } from '../../types/models';
@@ -85,6 +91,8 @@ const ViewResumePage: React.FC = () => {
   const [generationErrorMessage, setGenerationErrorMessage] = useState<string | null>(null);
   const [actionsAnchorEl, setActionsAnchorEl] = useState<null | HTMLElement>(null);
   const actionsMenuOpen = Boolean(actionsAnchorEl);
+  const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
+  const [switchingTemplate, setSwitchingTemplate] = useState(false);
   const pdfPreview = usePdfPreview();
   const compactDialog = useCompactDialogProps();
 
@@ -139,6 +147,35 @@ const ViewResumePage: React.FC = () => {
       showError(extractApiErrorMessage(err, 'Failed to duplicate resume'));
     } finally {
       setDuplicating(false);
+    }
+  };
+
+  const handleSelectTemplate = async (nextTemplateId: string) => {
+    if (!id || !resume) return;
+    setSwitchingTemplate(true);
+    try {
+      const updated = await updateResume(id, { template_id: nextTemplateId });
+      setResume(updated);
+      queryClient.setQueryData(resumeKeys.detail(id), updated);
+      await queryClient.invalidateQueries({ queryKey: resumeKeys.all });
+      setTemplatePickerOpen(false);
+      showSuccess(`Switched template to ${getResumeTemplateLabel(nextTemplateId)}`);
+      if (updated.portfolio_id) {
+        setGeneratingPdf(true);
+        try {
+          const blob = await resolvePdfBlob(await getResumePdf(id, 30, true), () =>
+            downloadResumePdf(id)
+          );
+          pdfPreview.openPreviewFromBlob(blob);
+        } finally {
+          setGeneratingPdf(false);
+        }
+      }
+    } catch (err: unknown) {
+      debug.error('Failed to switch template:', err);
+      showError(extractApiErrorMessage(err, 'Failed to switch template'));
+    } finally {
+      setSwitchingTemplate(false);
     }
   };
 
@@ -297,7 +334,7 @@ const ViewResumePage: React.FC = () => {
   const metadataParts = [
     resume.job_title,
     resume.company_name,
-    resume.template_id ? `Template: ${resume.template_id}` : null,
+    `Template: ${getResumeTemplateLabel(resume.template_id)}`,
     `Updated ${formatDate(resume.updated_at)}`,
   ].filter(Boolean) as string[];
 
@@ -379,6 +416,15 @@ const ViewResumePage: React.FC = () => {
             width: { xs: '100%', md: 'auto' },
           }}
         >
+          <Button
+            variant="outlined"
+            startIcon={<PaletteIcon />}
+            onClick={() => setTemplatePickerOpen(true)}
+            disabled={switchingTemplate || generatingPdf}
+            size="small"
+          >
+            {getResumeTemplateLabel(resume.template_id)}
+          </Button>
           <Button variant="outlined" startIcon={<EditIcon />} onClick={handleEdit} size="small">
             Edit
           </Button>
@@ -604,6 +650,15 @@ const ViewResumePage: React.FC = () => {
 
         <SectionsView sections={resumeSections} variant="cards" />
       </Box>
+
+      <TemplatePickerDialog
+        open={templatePickerOpen}
+        kind="resume"
+        currentTemplateId={resume.template_id}
+        switching={switchingTemplate}
+        onClose={() => setTemplatePickerOpen(false)}
+        onSelect={(templateId) => void handleSelectTemplate(templateId)}
+      />
 
       <TrackApplicationDialog
         open={trackDialogOpen}
