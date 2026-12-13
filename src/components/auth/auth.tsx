@@ -19,7 +19,6 @@ import type React from 'react';
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { env, shouldUseProviderOAuth } from '../../config/env';
-import { ACCOUNT_RECOVERY_TEXT } from '../../content/accountRecovery';
 import { type ProviderSignInResult, useAuth } from '../../contexts/AuthContext';
 import { isNativeRuntime } from '../../platform/nativeRuntime';
 import { buildLegalAcceptance } from '../../services/legalService';
@@ -28,7 +27,7 @@ import { createDebugger } from '../../utils/debug';
 import { locationToPath, resolvePostAuthPath } from '../../utils/openUrl';
 import { NATIVE_PASSWORD_POLICY_MESSAGE, validateNativePassword } from '../../utils/passwordPolicy';
 import LegalAgreementFields from '../legal/LegalAgreementFields';
-import AccountRecoveryHelp from './AccountRecoveryHelp';
+import { CharlieShowcasePanel } from './CharlieShowcasePanel';
 import NativeOAuthButtons from './NativeOAuthButtons';
 
 const debug = createDebugger('AuthForm');
@@ -267,10 +266,9 @@ const AuthForm: React.FC<AuthFormProps> = ({ initialMode = 'login' }) => {
         maxWidth: 1040,
         mx: 'auto',
         bgcolor: 'background.paper',
-        border: 1,
+        border: '1px solid',
         borderColor: 'divider',
-        borderRadius: { xs: 2, sm: 3 },
-        boxShadow: '0 24px 70px rgba(40, 55, 90, 0.14)',
+        borderRadius: 3,
         overflow: 'hidden',
       }}
     >
@@ -280,28 +278,9 @@ const AuthForm: React.FC<AuthFormProps> = ({ initialMode = 'login' }) => {
           display: 'flex',
           order: { xs: 2, md: 1 },
           flexDirection: 'column',
-          justifyContent: 'center',
-          p: { xs: 3, md: 4 },
-          color: '#FFFFFF',
-          background:
-            mode === 'login'
-              ? 'linear-gradient(145deg, #315D94 0%, #5E60CE 100%)'
-              : 'linear-gradient(145deg, #764C82 0%, #3F72AF 100%)',
         }}
       >
-        <Typography variant="overline" sx={{ letterSpacing: 1.5, opacity: 0.85, mb: 1 }}>
-          YARBA
-        </Typography>
-        <Typography variant="h5" sx={{ fontWeight: 700, mb: 1.5 }}>
-          {mode === 'login'
-            ? 'Your career portfolio, ready when opportunity knocks.'
-            : 'Build your career story once. Tailor it everywhere.'}
-        </Typography>
-        <Typography variant="body2" sx={{ opacity: 0.9, lineHeight: 1.6 }}>
-          {mode === 'login'
-            ? 'Manage structured experience, targeted resumes, cover letters, and your personal site from one place.'
-            : 'Keep verified experience in one portfolio and generate focused resumes and cover letters in minutes.'}
-        </Typography>
+        <CharlieShowcasePanel mode={mode} />
       </Grid>
       <Grid
         size={{ xs: 12, md: 7 }}
@@ -325,25 +304,20 @@ const AuthForm: React.FC<AuthFormProps> = ({ initialMode = 'login' }) => {
               p: { xs: 3, sm: 4.5, md: 5 },
               width: '100%',
               borderRadius: 0,
+              border: 'none',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'center',
             }}
           >
-            <Typography variant="h4" component="h1" sx={{ mb: 0.75 }}>
+            <Typography variant="h3" component="h1" sx={{ mb: 0.75 }}>
               {mode === 'login' ? 'Sign In' : 'Create an Account'}
             </Typography>
-            <Typography color="text.secondary" sx={{ mb: 2.5 }}>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
               {mode === 'login'
                 ? 'Welcome back. Continue building your next opportunity.'
                 : 'Create tailored career documents and tell your story with confidence.'}
             </Typography>
-
-            {mode === 'login' ? (
-              <Alert severity="info" sx={{ mb: 2 }}>
-                {ACCOUNT_RECOVERY_TEXT.returningUserNotice}
-              </Alert>
-            ) : null}
 
             {errorMessage && (
               <Box sx={{ mb: 2, width: '100%' }}>
@@ -507,34 +481,25 @@ const AuthForm: React.FC<AuthFormProps> = ({ initialMode = 'login' }) => {
                 </>
               ) : null}
 
-              <Box sx={{ textAlign: 'center', mt: 1 }}>
+              <Box sx={{ textAlign: 'center', mt: 2 }}>
                 <Link component="button" variant="body2" onClick={toggleMode} type="button">
                   {mode === 'login'
                     ? "Don't have an account? Sign Up"
                     : 'Already have an account? Sign In'}
                 </Link>
                 {mode === 'login' && (
-                  <Box
-                    sx={{
-                      mt: 1,
-                    }}
-                  >
+                  <Box sx={{ mt: 1 }}>
                     <Link
                       component="button"
                       variant="body2"
                       onClick={() => navigate('/forgot-password')}
                       type="button"
                     >
-                      {ACCOUNT_RECOVERY_TEXT.requestNewPassword}
+                      Forgot password?
                     </Link>
                   </Box>
                 )}
               </Box>
-              {mode === 'login' ? (
-                <Box sx={{ mt: 2 }}>
-                  <AccountRecoveryHelp />
-                </Box>
-              ) : null}
             </Box>
           </Paper>
         </Box>

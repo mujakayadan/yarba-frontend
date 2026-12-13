@@ -36,10 +36,6 @@ const LoginPage: React.FC<LoginPageProps> = ({ authMode = 'login' }) => {
             md: 4,
           },
           py: { xs: 3, sm: 5, md: 6 },
-          background: (theme) =>
-            theme.palette.mode === 'dark'
-              ? 'radial-gradient(circle at 15% 15%, rgba(94, 96, 206, 0.16), transparent 34%)'
-              : 'radial-gradient(circle at 15% 15%, rgba(122, 172, 216, 0.22), transparent 34%)',
         }}
       >
         <AuthForm initialMode={authMode} />
