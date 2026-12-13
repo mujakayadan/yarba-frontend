@@ -292,6 +292,56 @@ export type PortfolioChatConversationListResponse =
 export type PortfolioChatConversationDetailResponse =
   Schemas['PortfolioChatConversationDetailResponse'];
 
+export type BlogTheme = 'editorial' | 'minimal-mono' | 'dark-technical' | 'classic-academic';
+
+export interface BlogPost {
+  slug: string;
+  title: string;
+  summary: string;
+  content: string;
+  published_at: string;
+  tags: string[];
+  published: boolean;
+}
+
+export interface PortfolioAnalyticsSummary {
+  days: number;
+  subdomain?: string | null;
+  total_views: number;
+  unique_sessions: number;
+  pdf_downloads: number;
+  doi_clicks: number;
+  repo_clicks: number;
+  project_clicks: number;
+  blog_cta_clicks: number;
+  chat_opens: number;
+  contact_submits: number;
+  by_site: Record<string, number>;
+  by_event: Record<string, number>;
+  top_pages: Array<{
+    path: string;
+    site: 'portfolio' | 'blog';
+    views: number;
+    unique_sessions: number;
+  }>;
+  top_targets: Array<{
+    target: string;
+    event: string;
+    site: 'portfolio' | 'blog';
+    count: number;
+  }>;
+  daily_views: Array<{ date: string; views: number }>;
+  recent_activity: Array<{
+    site: 'portfolio' | 'blog';
+    event: string;
+    path: string;
+    target?: string | null;
+    referrer?: string | null;
+    metadata: Record<string, string | number | boolean>;
+    created_at: string;
+  }>;
+}
+
 export interface PortfolioWebsiteConfig {
   theme: string; // default: modern
   primary_color: string; // hex color, default: brand primary (#3F72AF)
@@ -306,6 +356,12 @@ export interface PortfolioWebsiteConfig {
   chatbot_enabled?: boolean; // default: false
   chatbot_welcome_message?: string | null;
   chatbot_store_conversations?: boolean; // default: false
+  analytics_enabled?: boolean; // default: true
+  blog_enabled?: boolean; // default: false
+  blog_theme?: BlogTheme;
+  blog_title?: string | null;
+  blog_tagline?: string | null;
+  blog_posts?: BlogPost[];
 }
 
 export interface PortfolioWebsiteResponse {
