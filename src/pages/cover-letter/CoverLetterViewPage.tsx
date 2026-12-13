@@ -3,6 +3,7 @@ import {
   Delete as DeleteIcon,
   ContentCopy as DuplicateIcon,
   Edit as EditIcon,
+  Palette as PaletteIcon,
   PictureAsPdf as PdfIcon,
   TrackChanges as TrackIcon,
 } from '@mui/icons-material';
@@ -30,6 +31,10 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { TrackApplicationDialog } from '../../components/applications/TrackApplicationDialog';
 import { PdfPreviewDialog } from '../../components/common/PdfPreviewDialog';
+import {
+  getCoverLetterTemplateLabel,
+  TemplatePickerDialog,
+} from '../../components/common/TemplatePicker';
 import { useCompactDialogProps } from '../../components/common/useCompactDialog';
 import { env } from '../../config/env';
 import { useToast } from '../../contexts/ToastContext';
@@ -44,6 +49,7 @@ import {
   downloadCoverLetterPdf,
   duplicateCoverLetter,
   generateCoverLetterPdf,
+  updateCoverLetter,
 } from '../../services/coverLetterService';
 import { extractApiErrorMessage } from '../../utils/apiErrors';
 import { formatDate } from '../../utils/date';
@@ -78,6 +84,8 @@ const CoverLetterViewPage: React.FC = () => {
   const [deletingCoverLetter, setDeletingCoverLetter] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [pdfError, setPdfError] = useState<string | null>(null);
+  const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
+  const [switchingTemplate, setSwitchingTemplate] = useState(false);
 
   const pdfPreview = usePdfPreview();
   const compactDialog = useCompactDialogProps();
@@ -107,6 +115,33 @@ const CoverLetterViewPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: coverLetterKeys.all });
     },
   });
+
+  const handleSelectTemplate = async (nextTemplateId: string) => {
+    if (!id) return;
+    setSwitchingTemplate(true);
+    setPdfError(null);
+    try {
+      const updated = await updateCoverLetter(id, { template_id: nextTemplateId });
+      queryClient.setQueryData(coverLetterKeys.detail(id), updated);
+      await queryClient.invalidateQueries({ queryKey: coverLetterKeys.all });
+      setTemplatePickerOpen(false);
+      showSuccess(`Switched template to ${getCoverLetterTemplateLabel(nextTemplateId)}`);
+      setGeneratingPdf(true);
+      try {
+        const blob = await resolvePdfBlob(await generateCoverLetterPdf(id), () =>
+          downloadCoverLetterPdf(id)
+        );
+        pdfPreview.openPreviewFromBlob(blob);
+      } finally {
+        setGeneratingPdf(false);
+      }
+    } catch (err: unknown) {
+      debug.error('Failed to switch cover letter template:', err);
+      showError(extractApiErrorMessage(err, 'Failed to switch template'));
+    } finally {
+      setSwitchingTemplate(false);
+    }
+  };
 
   const handleEdit = () => {
     if (id) {
@@ -297,6 +332,14 @@ const CoverLetterViewPage: React.FC = () => {
             Back
           </Button>
           <Button
+            startIcon={<PaletteIcon />}
+            variant="outlined"
+            onClick={() => setTemplatePickerOpen(true)}
+            disabled={switchingTemplate || generatingPdf}
+          >
+            {getCoverLetterTemplateLabel(coverLetter.template_id)}
+          </Button>
+          <Button
             startIcon={<PdfIcon />}
             variant="outlined"
             onClick={handleViewPdf}
@@ -366,7 +409,7 @@ const CoverLetterViewPage: React.FC = () => {
 
           <Grid container spacing={2}>
             {[
-              { label: 'Template', value: coverLetter.template_id },
+              { label: 'Template', value: getCoverLetterTemplateLabel(coverLetter.template_id) },
               { label: 'Created', value: formatDate(coverLetter.created_at) },
               { label: 'Updated', value: formatDate(coverLetter.updated_at) },
               { label: 'Resume ID', value: coverLetter.resume_id },
@@ -560,6 +603,15 @@ const CoverLetterViewPage: React.FC = () => {
           </Button>
         </DialogActions>
       </Dialog>
+
+      <TemplatePickerDialog
+        open={templatePickerOpen}
+        kind="cover-letter"
+        currentTemplateId={coverLetter.template_id}
+        switching={switchingTemplate}
+        onClose={() => setTemplatePickerOpen(false)}
+        onSelect={(templateId) => void handleSelectTemplate(templateId)}
+      />
 
       <TrackApplicationDialog
         open={trackDialogOpen}
