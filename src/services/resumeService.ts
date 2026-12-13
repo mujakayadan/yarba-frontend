@@ -73,10 +73,12 @@ export const deleteResume = async (id: string): Promise<void> => {
 
 export const getResumePdf = async (
   id: string,
-  timeout = 30
+  timeout = 30,
+  force = false
 ): Promise<Blob | { pdf_url: string }> => {
+  const query = `timeout=${timeout}${force ? '&force=true' : ''}`;
   try {
-    const response = await api.get(`/resumes/${id}/pdf?timeout=${timeout}`);
+    const response = await api.get(`/resumes/${id}/pdf?${query}`);
     if (
       response.data &&
       typeof response.data === 'object' &&
@@ -85,7 +87,7 @@ export const getResumePdf = async (
     ) {
       return response.data;
     }
-    const blobResponse = await api.get(`/resumes/${id}/pdf?timeout=${timeout}`, {
+    const blobResponse = await api.get(`/resumes/${id}/pdf?${query}`, {
       responseType: 'blob',
     });
     return blobResponse.data;
