@@ -3,26 +3,22 @@ import { SUPPORT_EMAIL } from '../constants/contact';
 export { SUPPORT_EMAIL };
 
 export const ACCOUNT_RECOVERY_TEXT = {
-  returningUserNotice:
-    'If you used Yarba before and your password no longer works, request a new password. Google users can keep signing in with Google. Do not create a second account.',
-  forgotNotice:
-    'Returning users set a new password here. Your resumes and profile stay on the same account.',
   forgotDescription:
-    'Enter the email on your existing Yarba account. We will send a one-time reset link if that address is eligible.',
+    'Enter the email address for your account and we will send you a one-time password reset link.',
   resetMissing:
     'This password reset link is invalid or incomplete. Request a new one from the email address on your account.',
   resetExpired:
-    'This password reset link is invalid, used, or expired. Request a new one. The link in the reset email can only be used once.',
+    'This password reset link is invalid, used, or expired. Request a new one. Reset links can only be used once.',
   linkingRequired:
-    'This Google account is not linked to your existing Yarba login. Sign in with email instead, or request a new password if you have not set one. Do not create a second account.',
-  requestNewPassword: 'Request a new password',
-  supportHint: 'If you still cannot sign in, email support and include this reference:',
-  faqQuestion: 'I used Yarba before and cannot sign in',
+    'This Google account is not linked to your Yarba account. Sign in with email and password instead, or reset your password.',
+  requestNewPassword: 'Reset password',
+  supportHint: 'Need help signing in? Contact support with reference',
+  faqQuestion: 'How do I reset my password?',
   faqAnswer:
-    'Request a new password with the email on your existing account. If you previously signed in with Google, continue with Google. Do not create a second account. If you still cannot get in, email support and include the access reference shown on the sign-in or reset pages.',
+    'Use the Forgot password link on the sign-in page to request a one-time reset link for your email address. If you sign in with Google or Apple, continue using that provider.',
   supportTitle: 'Account access',
   supportBody:
-    'Set a new password for an existing account, or continue with Google if that is how you signed in before. Do not create a second account.',
+    'Reset your password from the sign-in page, or sign in with Google or Apple if you registered with a provider.',
 } as const;
 
 export const buildAccessSupportReference = (at: Date = new Date()): string => {

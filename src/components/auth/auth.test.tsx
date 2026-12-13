@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ACCOUNT_RECOVERY_TEXT } from '../../content/accountRecovery';
 import { buildLegalAcceptance } from '../../services/legalService';
 import { NATIVE_PASSWORD_POLICY_MESSAGE } from '../../utils/passwordPolicy';
 
@@ -80,7 +79,7 @@ describe('registration password policy', () => {
     mocks.register.mockResolvedValue({ setupRoute: '/dashboard' });
   });
 
-  it('uses provider buttons when Google is configured', () => {
+  it('uses provider buttons and renders Charlie Bucket resume showcase on login without migration warnings', () => {
     render(
       <MemoryRouter initialEntries={['/login']}>
         <AuthForm initialMode="login" />
@@ -88,10 +87,20 @@ describe('registration password policy', () => {
     );
 
     expect(screen.getByText('Direct provider authentication')).toBeInTheDocument();
-    expect(screen.getByText(ACCOUNT_RECOVERY_TEXT.returningUserNotice)).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: ACCOUNT_RECOVERY_TEXT.requestNewPassword })
-    ).toBeInTheDocument();
+    expect(screen.getByText('Charlie Bucket')).toBeInTheDocument();
+    expect(screen.getByText(/Chief Confectionery Successor/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Forgot password?' })).toBeInTheDocument();
+    expect(screen.queryByText(/Do not create a second account/i)).not.toBeInTheDocument();
+  });
+
+  it('renders Charlie Bucket cover letter showcase on register', () => {
+    render(
+      <MemoryRouter initialEntries={['/register']}>
+        <AuthForm initialMode="register" />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText(/Dear Mr\. Wonka/i)).toBeInTheDocument();
   });
 
   it('uses provider buttons on native when Google is configured', () => {
