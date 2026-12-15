@@ -10,7 +10,7 @@ vi.mock('./api', () => ({
   },
 }));
 
-import { createResume, duplicateResume, extractJobDetails } from './resumeService';
+import { createResume, duplicateResume, extractJobDetails, fitResumePages } from './resumeService';
 
 describe('resumeService contract fixes', () => {
   beforeEach(() => {
@@ -53,5 +53,43 @@ describe('resumeService contract fixes', () => {
       template_id: 'modern',
     });
     expect(result).toEqual(created);
+  });
+
+  it('forwards optional target_pages when creating a resume', async () => {
+    const created = { id: 'resume-3', target_pages: 2 };
+    mocks.post.mockResolvedValue({ data: created });
+
+    const result = await createResume({
+      job_description: 'Role details',
+      target_pages: 2,
+    });
+
+    expect(mocks.post).toHaveBeenCalledWith('/resumes', {
+      job_description: 'Role details',
+      generate_pdf: true,
+      target_pages: 2,
+    });
+    expect(result).toEqual(created);
+  });
+
+  it('calls POST /resumes/:id/fit-pages with target_pages', async () => {
+    const fitResponse = {
+      resume: { id: 'resume-1', target_pages: 1, layout_density: 'compact' },
+      target_pages: 1,
+      actual_pages: 1,
+      last_page_fill_ratio: 0.91,
+      layout_density: 'compact',
+      iterations: 0,
+      status: 'fitted_compact',
+      message: 'Fitted to 1 page using compact spacing.',
+    };
+    mocks.post.mockResolvedValue({ data: fitResponse });
+
+    const result = await fitResumePages('resume-1', 1);
+
+    expect(mocks.post).toHaveBeenCalledWith('/resumes/resume-1/fit-pages', {
+      target_pages: 1,
+    });
+    expect(result).toEqual(fitResponse);
   });
 });
