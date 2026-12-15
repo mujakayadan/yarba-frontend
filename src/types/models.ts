@@ -134,6 +134,8 @@ export interface Resume {
   portfolio_id: string;
   title: string;
   template_id: string;
+  target_pages?: 1 | 2 | null;
+  layout_density?: 'normal' | 'compact';
   job_title?: string;
   company_name?: string;
   job_description?: string;
@@ -269,6 +271,18 @@ export interface ResumeCreateRequest {
   job_description: string;
   job_description_url?: string; // Optional URL for the job description
   template_id?: string;
+  target_pages?: 1 | 2 | null;
+}
+
+export interface ResumeFitPagesResponse {
+  resume: Resume;
+  target_pages: 1 | 2;
+  actual_pages: number;
+  last_page_fill_ratio: number;
+  layout_density: 'normal' | 'compact';
+  iterations: number;
+  status: 'already_fitted' | 'fitted_compact' | 'fitted' | 'best_effort';
+  message: string;
 }
 
 export interface CoverLetterCreateRequest {

@@ -1,5 +1,10 @@
 import axios from 'axios';
-import type { Resume, ResumeCreateRequest, ResumesForSelectionResponse } from '../types/models';
+import type {
+  Resume,
+  ResumeCreateRequest,
+  ResumeFitPagesResponse,
+  ResumesForSelectionResponse,
+} from '../types/models';
 import api from './api';
 
 export interface JobExtractionDetails {
@@ -52,8 +57,19 @@ export const createResume = async (data: ResumeCreateRequest): Promise<Resume> =
     generate_pdf: true,
     ...(data.job_description_url ? { job_description_url: data.job_description_url } : {}),
     ...(data.template_id ? { template_id: data.template_id } : {}),
+    ...(data.target_pages ? { target_pages: data.target_pages } : {}),
   };
   const response = await api.post('/resumes', requestData);
+  return response.data;
+};
+
+export const fitResumePages = async (
+  resumeId: string,
+  targetPages: 1 | 2
+): Promise<ResumeFitPagesResponse> => {
+  const response = await api.post(`/resumes/${resumeId}/fit-pages`, {
+    target_pages: targetPages,
+  });
   return response.data;
 };
 

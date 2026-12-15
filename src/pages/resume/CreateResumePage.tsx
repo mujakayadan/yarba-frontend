@@ -19,6 +19,8 @@ import {
   Tab,
   Tabs,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
   Typography,
 } from '@mui/material';
 import Grid from '@mui/material/Grid';
@@ -211,6 +213,7 @@ const CreateResumePage: React.FC = () => {
   const tailorCompanyName = locationState?.companyName ?? searchParams.get('companyName') ?? '';
 
   const [templateId, setTemplateId] = useState(initialTemplateId);
+  const [targetPages, setTargetPages] = useState<'auto' | 1 | 2>('auto');
   const [loading, setLoading] = useState(false);
   const { data: profile, isLoading: profileLoading } = useUserProfile();
   const [error, setError] = useState<string | null>(null);
@@ -356,11 +359,20 @@ const CreateResumePage: React.FC = () => {
         setLimitsDirty(false);
       }
 
-      setApplyKitStatus(applyKit ? 'Creating tailored resume...' : null);
+      setApplyKitStatus(
+        applyKit
+          ? targetPages === 'auto'
+            ? 'Creating tailored resume...'
+            : `Creating & fitting resume to ${targetPages} page${targetPages === 1 ? '' : 's'}...`
+          : targetPages === 'auto'
+            ? null
+            : `Creating & fitting resume to ${targetPages} page${targetPages === 1 ? '' : 's'}...`
+      );
       const resumeData: ResumeCreateRequest = {
         job_description: jobDescToUse,
         ...(tabValue === 1 && trimmedUrl ? { job_description_url: trimmedUrl } : {}),
         ...(templateId ? { template_id: templateId } : {}),
+        ...(targetPages !== 'auto' ? { target_pages: targetPages } : {}),
       };
 
       const createdResume = await createResume(resumeData);
@@ -468,23 +480,74 @@ const CreateResumePage: React.FC = () => {
           borderRadius: 2,
         }}
       >
-        <Box sx={{ mb: 2 }}>
-          <FormControlLabel
-            control={
-              <Switch
-                checked={applyKit}
-                onChange={(e) => setApplyKit(e.target.checked)}
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={2}
+          sx={{
+            mb: 2.5,
+            justifyContent: 'space-between',
+            alignItems: { xs: 'flex-start', sm: 'center' },
+          }}
+        >
+          <Box>
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={applyKit}
+                  onChange={(e) => setApplyKit(e.target.checked)}
+                  disabled={loading}
+                />
+              }
+              label="Apply Kit: Also generate matching Cover Letter & track Application"
+            />
+            {applyKitStatus && (
+              <Typography variant="body2" sx={{ color: 'primary.main', mt: 0.5 }}>
+                {applyKitStatus}
+              </Typography>
+            )}
+          </Box>
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: { xs: 'flex-start', sm: 'flex-end' },
+              gap: 0.5,
+            }}
+          >
+            <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
+              <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 500 }}>
+                Target length
+              </Typography>
+              <ToggleButtonGroup
+                value={targetPages}
+                exclusive
+                size="small"
                 disabled={loading}
-              />
-            }
-            label="Apply Kit: Also generate matching Cover Letter & track Application"
-          />
-          {applyKitStatus && (
-            <Typography variant="body2" sx={{ color: 'primary.main', mt: 0.5 }}>
-              {applyKitStatus}
-            </Typography>
-          )}
-        </Box>
+                aria-label="Target resume page length"
+                onChange={(_e, nextValue: 'auto' | 1 | 2 | null) => {
+                  if (nextValue !== null) {
+                    setTargetPages(nextValue);
+                  }
+                }}
+              >
+                <ToggleButton value="auto" sx={{ px: 1.5, textTransform: 'none' }}>
+                  Auto
+                </ToggleButton>
+                <ToggleButton value={1} sx={{ px: 1.5, textTransform: 'none' }}>
+                  1 Page
+                </ToggleButton>
+                <ToggleButton value={2} sx={{ px: 1.5, textTransform: 'none' }}>
+                  2 Pages
+                </ToggleButton>
+              </ToggleButtonGroup>
+            </Stack>
+            {targetPages !== 'auto' && (
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                Compiles, measures PDF length, and adjusts content to fit cleanly.
+              </Typography>
+            )}
+          </Box>
+        </Stack>
         <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 1 }}>
           <Tabs
             value={tabValue}
