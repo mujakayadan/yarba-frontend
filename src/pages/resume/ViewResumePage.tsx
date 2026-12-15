@@ -5,6 +5,7 @@ import {
   Delete as DeleteIcon,
   ContentCopy as DuplicateIcon,
   Edit as EditIcon,
+  FitScreen as FitScreenIcon,
   KeyboardArrowDown as KeyboardArrowDownIcon,
   KeyboardArrowUp as KeyboardArrowUpIcon,
   MoreHoriz as MoreIcon,
@@ -58,6 +59,7 @@ import {
   deleteResume,
   downloadResumePdf,
   duplicateResume,
+  fitResumePages,
   getResumeById,
   getResumePdf,
   regenerateResumeContent,
@@ -93,6 +95,9 @@ const ViewResumePage: React.FC = () => {
   const actionsMenuOpen = Boolean(actionsAnchorEl);
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [switchingTemplate, setSwitchingTemplate] = useState(false);
+  const [fitAnchorEl, setFitAnchorEl] = useState<null | HTMLElement>(null);
+  const fitMenuOpen = Boolean(fitAnchorEl);
+  const [fittingPages, setFittingPages] = useState<1 | 2 | null>(null);
   const pdfPreview = usePdfPreview();
   const compactDialog = useCompactDialogProps();
 
@@ -176,6 +181,35 @@ const ViewResumePage: React.FC = () => {
       showError(extractApiErrorMessage(err, 'Failed to switch template'));
     } finally {
       setSwitchingTemplate(false);
+    }
+  };
+
+  const handleFitPages = async (targetPages: 1 | 2) => {
+    if (!id || !resume) return;
+    setFitAnchorEl(null);
+    setFittingPages(targetPages);
+    try {
+      const result = await fitResumePages(id, targetPages);
+      setResume(result.resume);
+      queryClient.setQueryData(resumeKeys.detail(id), result.resume);
+      await queryClient.invalidateQueries({ queryKey: resumeKeys.all });
+      showSuccess(result.message);
+      if (result.resume.portfolio_id) {
+        setGeneratingPdf(true);
+        try {
+          const blob = await resolvePdfBlob(await getResumePdf(id, 30, false), () =>
+            downloadResumePdf(id)
+          );
+          pdfPreview.openPreviewFromBlob(blob);
+        } finally {
+          setGeneratingPdf(false);
+        }
+      }
+    } catch (err: unknown) {
+      debug.error('Failed to fit resume pages:', err);
+      showError(extractApiErrorMessage(err, 'Failed to fit resume to target page count'));
+    } finally {
+      setFittingPages(null);
     }
   };
 
@@ -331,10 +365,14 @@ const ViewResumePage: React.FC = () => {
   const resumeSections = content?.sections ?? [];
 
   const safeJobUrl = safeExternalHref(resume.job_description_url);
+  const targetLengthLabel = resume.target_pages
+    ? `Target: ${resume.target_pages} ${resume.target_pages === 1 ? 'page' : 'pages'}${resume.layout_density === 'compact' ? ' (compact)' : ''}`
+    : null;
   const metadataParts = [
     resume.job_title,
     resume.company_name,
     `Template: ${getResumeTemplateLabel(resume.template_id)}`,
+    targetLengthLabel,
     `Updated ${formatDate(resume.updated_at)}`,
   ].filter(Boolean) as string[];
 
@@ -420,11 +458,50 @@ const ViewResumePage: React.FC = () => {
             variant="outlined"
             startIcon={<PaletteIcon />}
             onClick={() => setTemplatePickerOpen(true)}
-            disabled={switchingTemplate || generatingPdf}
+            disabled={switchingTemplate || generatingPdf || fittingPages !== null}
             size="small"
           >
             {getResumeTemplateLabel(resume.template_id)}
           </Button>
+          <Button
+            variant="outlined"
+            startIcon={fittingPages !== null ? <CircularProgress size={16} /> : <FitScreenIcon />}
+            endIcon={fittingPages === null ? <KeyboardArrowDownIcon fontSize="small" /> : undefined}
+            aria-controls={fitMenuOpen ? 'resume-fit-pages-menu' : undefined}
+            aria-haspopup="true"
+            aria-expanded={fitMenuOpen ? 'true' : undefined}
+            onClick={(e) => setFitAnchorEl(e.currentTarget)}
+            disabled={fittingPages !== null || generatingPdf || switchingTemplate}
+            size="small"
+          >
+            {fittingPages !== null
+              ? `Fitting to ${fittingPages}p...`
+              : resume.target_pages
+                ? `Fit (${resume.target_pages}p)`
+                : 'Fit Pages'}
+          </Button>
+          <Menu
+            id="resume-fit-pages-menu"
+            anchorEl={fitAnchorEl}
+            open={fitMenuOpen}
+            onClose={() => setFitAnchorEl(null)}
+            transformOrigin={{ horizontal: 'right', vertical: 'top' }}
+            anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+            slotProps={{ paper: { sx: { mt: 1, minWidth: 220 } } }}
+          >
+            <MenuItem onClick={() => void handleFitPages(1)}>
+              <ListItemText
+                primary="Fit to 1 Page"
+                secondary="Tighten spacing & trim to a single page"
+              />
+            </MenuItem>
+            <MenuItem onClick={() => void handleFitPages(2)}>
+              <ListItemText
+                primary="Fit to 2 Pages"
+                secondary="Balance content cleanly across 2 pages"
+              />
+            </MenuItem>
+          </Menu>
           <Button variant="outlined" startIcon={<EditIcon />} onClick={handleEdit} size="small">
             Edit
           </Button>
