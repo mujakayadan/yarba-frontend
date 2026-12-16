@@ -82,7 +82,9 @@ const ViewResumePage: React.FC = () => {
   const [resume, setResume] = useState<Resume | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [generatingPdf, setGeneratingPdf] = useState(false);
+  const [viewingPdf, setViewingPdf] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const generatingPdf = viewingPdf || downloadingPdf;
   const [duplicating, setDuplicating] = useState(false);
   const [trackDialogOpen, setTrackDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -102,23 +104,33 @@ const ViewResumePage: React.FC = () => {
   const compactDialog = useCompactDialogProps();
 
   useEffect(() => {
+    let cancelled = false;
     const fetchResume = async () => {
       if (!id) return;
 
       setLoading(true);
       try {
         const data = await getResumeById(id);
-        setResume(data);
-        setError(null);
+        if (!cancelled) {
+          setResume(data);
+          setError(null);
+        }
       } catch (err: unknown) {
-        debug.error('Failed to fetch resume:', err);
-        setError(extractApiErrorMessage(err, 'Failed to fetch resume details'));
+        if (!cancelled) {
+          debug.error('Failed to fetch resume:', err);
+          setError(extractApiErrorMessage(err, 'Failed to fetch resume details'));
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     };
 
     void fetchResume();
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   const handleEdit = () => id && navigate(`/resumes/${id}/edit`);
@@ -166,14 +178,14 @@ const ViewResumePage: React.FC = () => {
       setTemplatePickerOpen(false);
       showSuccess(`Switched template to ${getResumeTemplateLabel(nextTemplateId)}`);
       if (updated.portfolio_id) {
-        setGeneratingPdf(true);
+        setViewingPdf(true);
         try {
           const blob = await resolvePdfBlob(await getResumePdf(id, 30, true), () =>
             downloadResumePdf(id)
           );
           pdfPreview.openPreviewFromBlob(blob);
         } finally {
-          setGeneratingPdf(false);
+          setViewingPdf(false);
         }
       }
     } catch (err: unknown) {
@@ -195,14 +207,14 @@ const ViewResumePage: React.FC = () => {
       await queryClient.invalidateQueries({ queryKey: resumeKeys.all });
       showSuccess(result.message);
       if (result.resume.portfolio_id) {
-        setGeneratingPdf(true);
+        setViewingPdf(true);
         try {
           const blob = await resolvePdfBlob(await getResumePdf(id, 30, false), () =>
             downloadResumePdf(id)
           );
           pdfPreview.openPreviewFromBlob(blob);
         } finally {
-          setGeneratingPdf(false);
+          setViewingPdf(false);
         }
       }
     } catch (err: unknown) {
@@ -216,56 +228,39 @@ const ViewResumePage: React.FC = () => {
   const handleViewPdf = async () => {
     if (!id || !resume) return;
     if (!resume.portfolio_id) {
-      setError(
+      showError(
         'This resume has no associated portfolio. Please update the resume with a valid portfolio first.'
       );
       return;
     }
 
-    setGeneratingPdf(true);
+    setViewingPdf(true);
     try {
       const blob = await resolvePdfBlob(await getResumePdf(id), () => downloadResumePdf(id));
       pdfPreview.openPreviewFromBlob(blob);
     } catch (err: unknown) {
       debug.error('Failed to load PDF:', err);
-      let errorMsg =
-        'Failed to load PDF. Please try again later or contact support if the issue persists.';
-      const axiosData = (err as { response?: { data?: unknown } })?.response?.data;
-      if (axiosData instanceof Blob) {
-        try {
-          const errorText = await axiosData.text();
-          if (errorText && errorText.length < 500 && !errorText.toLowerCase().includes('<html')) {
-            errorMsg = `Failed to load PDF: ${errorText}`;
-          }
-        } catch (blobError) {
-          debug.warn('Could not parse error response blob:', blobError);
-        }
-      } else if (
-        err instanceof Error &&
-        err.message &&
-        !err.message.toLowerCase().includes('request failed')
-      ) {
-        errorMsg = err.message;
-      }
-
+      const errorMsg = extractApiErrorMessage(
+        err,
+        'Failed to load PDF. Please try again later or contact support if the issue persists.'
+      );
       setGenerationErrorMessage(errorMsg);
       setGenerationErrorDialogOpen(true);
-      setError(null);
     } finally {
-      setGeneratingPdf(false);
+      setViewingPdf(false);
     }
   };
 
   const handleDownloadPdf = async () => {
     if (!id || !resume) return;
     if (!resume.portfolio_id) {
-      setError(
+      showError(
         'This resume has no associated portfolio. Please update the resume with a valid portfolio first.'
       );
       return;
     }
 
-    setGeneratingPdf(true);
+    setDownloadingPdf(true);
     try {
       const blob = await downloadResumePdf(id);
       await exportPdfBlob(blob, `${resume.title}.pdf`);
@@ -275,9 +270,8 @@ const ViewResumePage: React.FC = () => {
         `Could not download the PDF. Try regenerating it from the resume page, or contact ${SUPPORT_EMAIL} if it keeps failing.`
       );
       setGenerationErrorDialogOpen(true);
-      setError(null);
     } finally {
-      setGeneratingPdf(false);
+      setDownloadingPdf(false);
     }
   };
 
@@ -502,32 +496,32 @@ const ViewResumePage: React.FC = () => {
               />
             </MenuItem>
           </Menu>
-          <Button variant="outlined" startIcon={<EditIcon />} onClick={handleEdit} size="small">
+          <Button
+            variant="outlined"
+            startIcon={<EditIcon />}
+            onClick={handleEdit}
+            disabled={regeneratingContent || fittingPages !== null}
+            size="small"
+          >
             Edit
           </Button>
           <Button
             variant="outlined"
-            startIcon={
-              generatingPdf && !pdfPreview.open ? (
-                <CircularProgress size={16} />
-              ) : (
-                <VisibilityIcon />
-              )
-            }
+            startIcon={viewingPdf ? <CircularProgress size={16} /> : <VisibilityIcon />}
             onClick={handleViewPdf}
-            disabled={generatingPdf}
+            disabled={generatingPdf || regeneratingContent || fittingPages !== null}
             size="small"
           >
-            {generatingPdf && !pdfPreview.open ? 'Loading...' : 'See PDF'}
+            {viewingPdf ? 'Loading...' : 'See PDF'}
           </Button>
           <Button
             variant="contained"
-            startIcon={generatingPdf ? <CircularProgress size={16} /> : <PdfIcon />}
+            startIcon={downloadingPdf ? <CircularProgress size={16} /> : <PdfIcon />}
             onClick={handleDownloadPdf}
-            disabled={generatingPdf}
+            disabled={generatingPdf || regeneratingContent || fittingPages !== null}
             size="small"
           >
-            {generatingPdf ? 'Loading...' : pdfExportActionLabel()}
+            {downloadingPdf ? 'Downloading...' : pdfExportActionLabel()}
           </Button>
           <Tooltip title="More actions">
             <IconButton
@@ -550,6 +544,12 @@ const ViewResumePage: React.FC = () => {
           </Tooltip>
         </Stack>
       </Box>
+
+      {regeneratingContent && (
+        <Alert severity="info" icon={<CircularProgress size={18} />} sx={{ mb: 2.5 }}>
+          Regenerating resume content and recompiling PDF...
+        </Alert>
+      )}
 
       <Menu
         id="resume-actions-menu"
@@ -749,7 +749,11 @@ const ViewResumePage: React.FC = () => {
         }}
       />
 
-      <Dialog {...compactDialog} open={deleteDialogOpen} onClose={() => setDeleteDialogOpen(false)}>
+      <Dialog
+        {...compactDialog}
+        open={deleteDialogOpen}
+        onClose={() => (deletingResume ? undefined : setDeleteDialogOpen(false))}
+      >
         <DialogTitle>Delete Resume</DialogTitle>
         <DialogContent>
           <DialogContentText>
@@ -781,16 +785,17 @@ const ViewResumePage: React.FC = () => {
         onDocumentLoadSuccess={pdfPreview.onDocumentLoadSuccess}
         onPrevious={pdfPreview.previousPage}
         onNext={pdfPreview.nextPage}
-        onLoadError={(loadErr) => setError(loadErr.message)}
+        onLoadError={() => showError('Failed to render PDF preview. Please try again.')}
         footerActions={
           pdfPreview.pdfUrl ? (
             <Button
               variant="contained"
-              startIcon={<PdfIcon />}
+              startIcon={downloadingPdf ? <CircularProgress size={16} /> : <PdfIcon />}
               onClick={handleDownloadPdf}
+              disabled={downloadingPdf}
               size="small"
             >
-              {pdfExportActionLabel(true)}
+              {downloadingPdf ? 'Downloading...' : pdfExportActionLabel(true)}
             </Button>
           ) : undefined
         }

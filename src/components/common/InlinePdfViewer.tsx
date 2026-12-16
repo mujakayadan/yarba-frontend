@@ -48,6 +48,7 @@ export const InlinePdfViewer: React.FC<InlinePdfViewerProps> = ({
 }) => {
   const [reactPdf, setReactPdf] = useState<ReactPdfModule | null>(null);
   const [viewerError, setViewerError] = useState<string | null>(null);
+  const [failedPdfUrl, setFailedPdfUrl] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -76,7 +77,9 @@ export const InlinePdfViewer: React.FC<InlinePdfViewerProps> = ({
 
   const Document = reactPdf?.Document;
   const Page = reactPdf?.Page;
-  const displayError = error || viewerError;
+  const activeViewerError =
+    viewerError && (failedPdfUrl === null || failedPdfUrl === pdfUrl) ? viewerError : null;
+  const displayError = error || activeViewerError;
 
   return (
     <Paper
@@ -153,6 +156,7 @@ export const InlinePdfViewer: React.FC<InlinePdfViewerProps> = ({
               file={pdfUrl}
               onLoadSuccess={onDocumentLoadSuccess}
               onLoadError={(err) => {
+                setFailedPdfUrl(pdfUrl);
                 setViewerError('Failed to render PDF preview.');
                 onLoadError?.(err);
               }}
