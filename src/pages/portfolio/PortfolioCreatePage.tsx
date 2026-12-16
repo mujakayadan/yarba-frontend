@@ -4,6 +4,7 @@ import type React from 'react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SectionsEditor } from '../../components/sections/SectionsEditor';
+import { useToast } from '../../contexts/ToastContext';
 import { useUserProfile } from '../../hooks/useUserProfile';
 import { portfolioKeys } from '../../lib/queryKeys';
 import { queryClient } from '../../providers/QueryProvider';
@@ -17,6 +18,7 @@ import { extractApiErrorMessage } from '../../utils/apiErrors';
 
 const PortfolioCreatePage: React.FC = () => {
   const navigate = useNavigate();
+  const { showError } = useToast();
   const [loading, setLoading] = useState(false);
   const { data: profile, isLoading: profileLoading } = useUserProfile();
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +41,9 @@ const PortfolioCreatePage: React.FC = () => {
       await queryClient.invalidateQueries({ queryKey: portfolioKeys.all });
       navigate('/portfolio');
     } catch (err: unknown) {
-      setError(extractApiErrorMessage(err, 'Failed to create portfolio. Please try again.'));
+      const msg = extractApiErrorMessage(err, 'Failed to create portfolio. Please try again.');
+      setError(msg);
+      showError(msg);
     } finally {
       setLoading(false);
     }

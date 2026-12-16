@@ -527,6 +527,7 @@ export function DocumentListPage<T>({
           See PDF
         </MenuItem>
         <MenuItem
+          disabled={generatingPdf}
           onClick={() => {
             if (selectedItem) {
               void runPdfAction(selectedItem, 'download');
@@ -552,6 +553,7 @@ export function DocumentListPage<T>({
         {...compactDialog}
         open={deleteDialogOpen}
         onClose={() => {
+          if (deleting) return;
           setDeleteDialogOpen(false);
           closeMenu();
         }}
@@ -596,11 +598,14 @@ export function DocumentListPage<T>({
           pdfPreview.pdfUrl && selectedItem ? (
             <Button
               variant="contained"
-              startIcon={<PdfIcon />}
+              startIcon={
+                generatingPdf ? <CircularProgress size={16} color="inherit" /> : <PdfIcon />
+              }
               onClick={() => void runPdfAction(selectedItem, 'download')}
+              disabled={generatingPdf}
               size="small"
             >
-              {pdfExportActionLabel(true)}
+              {generatingPdf ? 'Downloading...' : pdfExportActionLabel(true)}
             </Button>
           ) : undefined
         }

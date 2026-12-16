@@ -18,6 +18,8 @@ const PortfolioUploadPage: React.FC = () => {
   const { updateUserSetupProgress } = useAuth();
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [skipping, setSkipping] = useState(false);
+  const busy = uploading || skipping;
   const [error, setError] = useState<string | null>(null);
 
   const handleUpload = async () => {
@@ -41,13 +43,13 @@ const PortfolioUploadPage: React.FC = () => {
 
   const handleSkip = async () => {
     try {
-      setUploading(true);
+      setSkipping(true);
       await updateUserSetupProgress({ setup_completed: true });
       navigate('/dashboard');
     } catch (err: unknown) {
       setError(extractApiErrorMessage(err, 'Failed to proceed to the dashboard.'));
     } finally {
-      setUploading(false);
+      setSkipping(false);
     }
   };
 
@@ -91,14 +93,14 @@ const PortfolioUploadPage: React.FC = () => {
             files={selectedFiles}
             onFilesChange={setSelectedFiles}
             onValidationError={setError}
-            disabled={uploading}
+            disabled={busy}
           />
         </Box>
 
         <Divider sx={{ my: 3 }} />
 
         <Box sx={setupActionBarSx}>
-          <Button variant="outlined" onClick={handleBack} disabled={uploading}>
+          <Button variant="outlined" onClick={handleBack} disabled={busy}>
             Back
           </Button>
           <Box
@@ -108,13 +110,18 @@ const PortfolioUploadPage: React.FC = () => {
               gap: 1.5,
             }}
           >
-            <Button variant="outlined" onClick={handleSkip} disabled={uploading}>
-              Skip for now
+            <Button
+              variant="outlined"
+              onClick={handleSkip}
+              disabled={busy}
+              startIcon={skipping ? <CircularProgress size={16} /> : undefined}
+            >
+              {skipping ? 'Skipping…' : 'Skip for now'}
             </Button>
             <Button
               variant="contained"
               onClick={handleUpload}
-              disabled={selectedFiles.length === 0 || uploading}
+              disabled={selectedFiles.length === 0 || busy}
               startIcon={uploading ? <CircularProgress size={20} color="inherit" /> : null}
             >
               {uploading ? readingLabel : 'Upload & Continue'}

@@ -114,6 +114,9 @@ const ProfileEditPage: React.FC<ProfileEditPageProps> = ({ sectionIndex = 0, onD
 
   useEffect(() => {
     onDirtyChange?.(isDirty);
+    return () => {
+      onDirtyChange?.(false);
+    };
   }, [isDirty, onDirtyChange]);
 
   const applySelectedImage = (file: File | null) => {
@@ -394,17 +397,21 @@ const ProfileEditPage: React.FC<ProfileEditPageProps> = ({ sectionIndex = 0, onD
       <Dialog
         open={openDialog}
         onClose={() => {
+          if (uploading) return;
           setOpenDialog(false);
           setSelectedFile(null);
+          setMediaError(null);
         }}
       >
         <DialogTitle>
           {uploadType === 'profile' ? 'Upload Profile Picture' : 'Upload Signature'}
           <IconButton
             aria-label="close"
+            disabled={uploading}
             onClick={() => {
               setOpenDialog(false);
               setSelectedFile(null);
+              setMediaError(null);
             }}
             sx={{ position: 'absolute', right: 8, top: 8 }}
           >
@@ -412,6 +419,11 @@ const ProfileEditPage: React.FC<ProfileEditPageProps> = ({ sectionIndex = 0, onD
           </IconButton>
         </DialogTitle>
         <DialogContent>
+          {mediaError && (
+            <Alert severity="error" sx={{ mt: 1, mb: 1.5 }} onClose={() => setMediaError(null)}>
+              {mediaError}
+            </Alert>
+          )}
           <Box sx={{ mt: 2 }}>
             {isNativeRuntime() ? (
               <Button
@@ -463,9 +475,11 @@ const ProfileEditPage: React.FC<ProfileEditPageProps> = ({ sectionIndex = 0, onD
         </DialogContent>
         <DialogActions>
           <Button
+            disabled={uploading}
             onClick={() => {
               setOpenDialog(false);
               setSelectedFile(null);
+              setMediaError(null);
             }}
           >
             Cancel
@@ -481,7 +495,13 @@ const ProfileEditPage: React.FC<ProfileEditPageProps> = ({ sectionIndex = 0, onD
         </DialogActions>
       </Dialog>
 
-      <Dialog open={pendingMediaDelete !== null} onClose={() => setPendingMediaDelete(null)}>
+      <Dialog
+        open={pendingMediaDelete !== null}
+        onClose={() => {
+          if (deletePicture.isPending || deleteSignatureMutation.isPending) return;
+          setPendingMediaDelete(null);
+        }}
+      >
         <DialogTitle>
           Remove {pendingMediaDelete === 'profile' ? 'profile picture' : 'signature'}?
         </DialogTitle>
@@ -492,10 +512,21 @@ const ProfileEditPage: React.FC<ProfileEditPageProps> = ({ sectionIndex = 0, onD
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setPendingMediaDelete(null)}>Cancel</Button>
+          <Button
+            disabled={deletePicture.isPending || deleteSignatureMutation.isPending}
+            onClick={() => setPendingMediaDelete(null)}
+          >
+            Cancel
+          </Button>
           <Button
             color="error"
             variant="contained"
+            disabled={deletePicture.isPending || deleteSignatureMutation.isPending}
+            startIcon={
+              deletePicture.isPending || deleteSignatureMutation.isPending ? (
+                <CircularProgress size={18} color="inherit" />
+              ) : undefined
+            }
             onClick={async () => {
               if (pendingMediaDelete) {
                 await handleDeleteMedia(pendingMediaDelete);
@@ -503,7 +534,9 @@ const ProfileEditPage: React.FC<ProfileEditPageProps> = ({ sectionIndex = 0, onD
               setPendingMediaDelete(null);
             }}
           >
-            Remove
+            {deletePicture.isPending || deleteSignatureMutation.isPending
+              ? 'Removing...'
+              : 'Remove'}
           </Button>
         </DialogActions>
       </Dialog>

@@ -131,6 +131,7 @@ export const WebsiteSetupPanel: React.FC<WebsiteSetupPanelProps> = ({
                 label="Portfolio address"
                 value={subdomain}
                 onChange={onSubdomainChange}
+                disabled={isLoading}
                 helperText={
                   subdomainError ??
                   'Use at least 3 letters, numbers, or hyphens. Enter only the first part of the address.'
@@ -192,6 +193,7 @@ export const WebsiteSetupPanel: React.FC<WebsiteSetupPanelProps> = ({
                         key={suggestion}
                         label={`${suggestion}.yarba.app`}
                         onClick={() => onSuggestedSubdomain(suggestion)}
+                        disabled={isLoading}
                         variant="outlined"
                       />
                     ))}

@@ -108,13 +108,19 @@ const ResumesPage: React.FC = () => {
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
+  useEffect(() => {
+    if (portfolioDialogOpen && !selectedPortfolioId && userPortfolio?._id) {
+      setSelectedPortfolioId(userPortfolio._id);
+    }
+  }, [portfolioDialogOpen, selectedPortfolioId, userPortfolio?._id]);
+
   const openPortfolioDialog = (resumeId: string) => {
     setTargetResumeId(resumeId);
     setPortfolioDialogOpen(true);
     if (userPortfolio?._id) {
       setSelectedPortfolioId(userPortfolio._id);
-    } else {
-      showError('Failed to load available portfolio');
+    } else if (!loadingPortfolios) {
+      showError('No portfolio found. Create a portfolio first.');
     }
   };
 
@@ -199,6 +205,7 @@ const ResumesPage: React.FC = () => {
             Create Cover Letter
           </MenuItem>
           <MenuItem
+            disabled={duplicateResumeMutation.isPending}
             onClick={() => {
               closeMenu();
               void duplicateResumeMutation.mutateAsync(r.id).catch(() => undefined);

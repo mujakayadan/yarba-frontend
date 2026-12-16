@@ -340,20 +340,20 @@ const CoverLetterViewPage: React.FC = () => {
             {getCoverLetterTemplateLabel(coverLetter.template_id)}
           </Button>
           <Button
-            startIcon={<PdfIcon />}
+            startIcon={generatingPdf ? <CircularProgress size={16} /> : <PdfIcon />}
             variant="outlined"
             onClick={handleViewPdf}
             disabled={generatingPdf}
           >
-            View PDF
+            {generatingPdf ? 'Loading...' : 'View PDF'}
           </Button>
           <Button
-            startIcon={<PdfIcon />}
+            startIcon={generatingPdf ? <CircularProgress size={16} color="inherit" /> : <PdfIcon />}
             variant="contained"
             onClick={handleDownloadPdf}
             disabled={generatingPdf}
           >
-            {pdfExportActionLabel()}
+            {generatingPdf ? 'Loading...' : pdfExportActionLabel()}
           </Button>
           <Button startIcon={<EditIcon />} onClick={handleEdit} variant="outlined">
             Edit

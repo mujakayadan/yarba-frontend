@@ -13,6 +13,7 @@ import { PageErrorState, PageLoadingState } from '../../components/common/PageSt
 import { ViewPageHeader } from '../../components/common/ViewPageHeader';
 import { DocumentUploadDropzone } from '../../components/portfolio/DocumentUploadDropzone';
 import { SectionsEditor } from '../../components/sections/SectionsEditor';
+import { useToast } from '../../contexts/ToastContext';
 import { useUserPortfolio } from '../../hooks/usePortfolio';
 import { useUserProfile } from '../../hooks/useUserProfile';
 import { portfolioKeys } from '../../lib/queryKeys';
@@ -28,6 +29,7 @@ import { mergeEducationSection } from '../../utils/transcriptMerge';
 
 const PortfolioTranscriptPage: React.FC = () => {
   const navigate = useNavigate();
+  const { showError } = useToast();
   const portfolioQuery = useUserPortfolio();
   const profileQuery = useUserProfile();
 
@@ -93,9 +95,12 @@ const PortfolioTranscriptPage: React.FC = () => {
         `Parsed ${response.source_files.join(', ')}: ${parts.join(', ')}. Review below before saving.`
       );
     } catch (err: unknown) {
-      setError(
-        extractApiErrorMessage(err, 'Could not parse transcript document(s). Please try again.')
+      const msg = extractApiErrorMessage(
+        err,
+        'Could not parse transcript document(s). Please try again.'
       );
+      setError(msg);
+      showError(msg);
     } finally {
       setParsing(false);
     }
@@ -119,7 +124,12 @@ const PortfolioTranscriptPage: React.FC = () => {
       await queryClient.invalidateQueries({ queryKey: portfolioKeys.all });
       navigate('/portfolio');
     } catch (err: unknown) {
-      setError(extractApiErrorMessage(err, 'Failed to save transcript courses to your portfolio.'));
+      const msg = extractApiErrorMessage(
+        err,
+        'Failed to save transcript courses to your portfolio.'
+      );
+      setError(msg);
+      showError(msg);
       setSaving(false);
     }
   };

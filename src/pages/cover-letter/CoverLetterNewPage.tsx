@@ -94,8 +94,10 @@ const CoverLetterNewPage: React.FC = () => {
   useEffect(() => {
     if (resumesIsError) {
       setError('Failed to load resumes. Please try again.');
+    } else if (error === 'Failed to load resumes. Please try again.') {
+      setError(null);
     }
-  }, [resumesIsError]);
+  }, [resumesIsError, error]);
 
   useEffect(() => {
     if (!preselectedResumeId || preselectedAppliedRef.current || selectedResumeId) {
@@ -179,15 +181,18 @@ const CoverLetterNewPage: React.FC = () => {
           <Alert
             severity="error"
             sx={{ mb: 3 }}
+            onClose={() => setError(null)}
             action={
-              <Button
-                color="inherit"
-                size="small"
-                onClick={() => refetchResumes()}
-                startIcon={<RefreshIcon />}
-              >
-                Retry
-              </Button>
+              resumesIsError ? (
+                <Button
+                  color="inherit"
+                  size="small"
+                  onClick={() => refetchResumes()}
+                  startIcon={<RefreshIcon />}
+                >
+                  Retry
+                </Button>
+              ) : undefined
             }
           >
             {error}
@@ -272,6 +277,7 @@ const CoverLetterNewPage: React.FC = () => {
               <Button
                 variant="outlined"
                 onClick={() => setIsModalOpen(true)}
+                disabled={loading}
                 size="small"
                 sx={{ minHeight: 44, width: { xs: '100%', sm: 'auto' } }}
               >
@@ -298,8 +304,9 @@ const CoverLetterNewPage: React.FC = () => {
               variant="contained"
               color="primary"
               disabled={loading || resumesLoading}
+              startIcon={loading ? <CircularProgress size={18} color="inherit" /> : undefined}
             >
-              {loading ? <CircularProgress size={24} /> : 'Create Cover Letter'}
+              {loading ? 'Generating cover letter...' : 'Create Cover Letter'}
             </Button>
           </Stack>
         </Box>

@@ -63,27 +63,38 @@ const EditResumePage: React.FC = () => {
   const [jobDescriptionExpanded, setJobDescriptionExpanded] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
+    inlinePdf.resetPreview();
     const fetchData = async () => {
       if (!id) return;
       setLoading(true);
       setError(null);
       try {
         const resume = await getResumeById(id);
-        setInitialResume(resume);
-        setTitle(resume.title || '');
-        setJobTitle(resume.job_title || '');
-        setCompanyName(resume.company_name || '');
-        setJobDescription(resume.job_description || '');
-        setJobDescriptionUrl(resume.job_description_url || '');
-        setSections(normalizeClientSections(resume.content?.sections ?? []));
+        if (!cancelled) {
+          setInitialResume(resume);
+          setTitle(resume.title || '');
+          setJobTitle(resume.job_title || '');
+          setCompanyName(resume.company_name || '');
+          setJobDescription(resume.job_description || '');
+          setJobDescriptionUrl(resume.job_description_url || '');
+          setSections(normalizeClientSections(resume.content?.sections ?? []));
+        }
       } catch (e: unknown) {
-        setError(extractApiErrorMessage(e, 'Failed to load resume'));
+        if (!cancelled) {
+          setError(extractApiErrorMessage(e, 'Failed to load resume'));
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     };
     void fetchData();
-  }, [id]);
+    return () => {
+      cancelled = true;
+    };
+  }, [id, inlinePdf.resetPreview]);
 
   const handleBack = () => navigate('/resumes');
   const handleView = () => id && navigate(`/resumes/${id}`);
@@ -127,10 +138,15 @@ const EditResumePage: React.FC = () => {
   };
 
   const handleRefreshPdf = async () => {
-    if (!id) return;
+    if (!id || saving) return;
     await inlinePdf.loadPdf(async () => {
       if (hasChanges) {
-        await persistInPlace();
+        setSaving(true);
+        try {
+          await persistInPlace();
+        } finally {
+          setSaving(false);
+        }
       }
       return resolvePdfBlob(await getResumePdf(id), () => downloadResumePdf(id));
     });

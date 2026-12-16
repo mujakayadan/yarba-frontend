@@ -194,9 +194,16 @@ export const extractApiErrorMessage = (err: unknown, fallback: string): string =
   }
 
   const error = err as {
+    code?: string;
     response?: { status?: number; data?: ApiErrorResponse };
     message?: string;
   };
+  if (
+    error.code === 'ECONNABORTED' ||
+    (error.message && /timeout of \d+ms exceeded/i.test(error.message))
+  ) {
+    return 'The request timed out. Please try again.';
+  }
   const status = error.response?.status;
   if (typeof status === 'number' && status >= 500) {
     return fallback;
