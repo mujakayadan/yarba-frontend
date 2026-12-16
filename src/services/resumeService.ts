@@ -5,6 +5,7 @@ import type {
   ResumeFitPagesResponse,
   ResumesForSelectionResponse,
 } from '../types/models';
+import { ApiRequestError, extractBlobErrorMessage } from '../utils/apiErrors';
 import api from './api';
 
 export interface JobExtractionDetails {
@@ -109,10 +110,12 @@ export const getResumePdf = async (
     return blobResponse.data;
   } catch (error: unknown) {
     if (axios.isAxiosError(error) && error.response?.data instanceof Blob) {
-      const errorText = await error.response.data.text().catch(() => '');
-      if (errorText) {
-        throw new Error(errorText);
-      }
+      const message = await extractBlobErrorMessage(
+        error.response.data,
+        error.response.status,
+        'Failed to load PDF. Please try again.'
+      );
+      throw new ApiRequestError(message, { status: error.response.status });
     }
     throw error;
   }
@@ -126,8 +129,12 @@ export const downloadResumePdf = async (id: string, timeout = 30): Promise<Blob>
     return response.data;
   } catch (error: unknown) {
     if (axios.isAxiosError(error) && error.response?.data instanceof Blob) {
-      const errorText = await error.response.data.text().catch(() => '');
-      throw new Error(errorText || 'Failed to download PDF');
+      const message = await extractBlobErrorMessage(
+        error.response.data,
+        error.response.status,
+        'Failed to download PDF. Please try again.'
+      );
+      throw new ApiRequestError(message, { status: error.response.status });
     }
     throw error;
   }

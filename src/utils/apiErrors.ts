@@ -79,9 +79,14 @@ export const resolveAuthErrorMessage = (
 export const normalizeAuthRequestError = (error: unknown, fallback: string): Error => {
   if (axios.isAxiosError(error)) {
     if (error.response) {
+      if (error.response.status >= 500) {
+        return new ApiRequestError(fallback, {
+          status: error.response.status,
+        });
+      }
       const body = extractApiErrorBody(error.response.data);
       const { message, errorCode } = resolveAuthErrorMessage(body, fallback);
-      return new ApiRequestError(message, {
+      return new ApiRequestError(sanitizeUserErrorMessage(message, fallback), {
         errorCode,
         status: error.response.status,
       });
@@ -93,6 +98,31 @@ export const normalizeAuthRequestError = (error: unknown, fallback: string): Err
   }
 
   return error instanceof Error ? error : new Error(fallback);
+};
+
+const TECHNICAL_ERROR_PATTERN =
+  /\b(traceback|litellm|pymongo|beanie|pydantic|boto3|botocore|fernet|pdflatex|playwright|sqlalchemy|stack trace|request failed with status code)\b|exception:|<(!doctype|html|head|body)\b/i;
+
+const MAX_USER_ERROR_LENGTH = 300;
+
+export const isLikelyInternalError = (text: string): boolean => {
+  const trimmed = text.trim();
+  if (!trimmed) return true;
+  if (trimmed.length > MAX_USER_ERROR_LENGTH) return true;
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) return true;
+  return TECHNICAL_ERROR_PATTERN.test(trimmed);
+};
+
+export const sanitizeUserErrorMessage = (
+  candidate: string | null | undefined,
+  fallback: string
+): string => {
+  if (!candidate) return fallback;
+  const trimmed = candidate.trim();
+  if (!trimmed || isLikelyInternalError(trimmed)) {
+    return fallback;
+  }
+  return trimmed;
 };
 
 const formatValidationDetail = (detail: unknown): string | null => {
@@ -109,7 +139,12 @@ const formatValidationDetail = (detail: unknown): string | null => {
 
         if (item && typeof item === 'object' && 'msg' in item) {
           const validationError = item as ValidationErrorDetail;
-          const location = validationError.loc?.length ? validationError.loc.join('.') : '';
+          const cleanedLoc = (validationError.loc ?? [])
+            .map(String)
+            .filter(
+              (part, index) => !(index === 0 && ['body', 'query', 'path', 'header'].includes(part))
+            );
+          const location = cleanedLoc.length ? cleanedLoc.join('.') : '';
           return location
             ? `${location}: ${validationError.msg}`
             : String(validationError.msg ?? 'Validation error');
@@ -124,23 +159,49 @@ const formatValidationDetail = (detail: unknown): string | null => {
     }
   }
 
-  if (detail && typeof detail === 'object') {
-    try {
-      return JSON.stringify(detail);
-    } catch {
-      return null;
-    }
+  return null;
+};
+
+export const extractBlobErrorMessage = async (
+  blob: Blob,
+  status: number | undefined,
+  fallback: string
+): Promise<string> => {
+  if (typeof status === 'number' && status >= 500) {
+    return fallback;
   }
 
-  return null;
+  const rawText = await blob.text().catch(() => '');
+  if (!rawText.trim()) {
+    return fallback;
+  }
+
+  try {
+    const parsed = JSON.parse(rawText) as ApiErrorResponse;
+    const detailMessage = formatValidationDetail(parsed?.detail);
+    return sanitizeUserErrorMessage(parsed?.message ?? detailMessage, fallback);
+  } catch {
+    return sanitizeUserErrorMessage(rawText, fallback);
+  }
 };
 
 export const extractApiErrorMessage = (err: unknown, fallback: string): string => {
   if (err instanceof ApiRequestError) {
-    return err.message || fallback;
+    if (typeof err.status === 'number' && err.status >= 500) {
+      return fallback;
+    }
+    return sanitizeUserErrorMessage(err.message, fallback);
   }
 
-  const error = err as { response?: { data?: ApiErrorResponse }; message?: string };
+  const error = err as {
+    response?: { status?: number; data?: ApiErrorResponse };
+    message?: string;
+  };
+  const status = error.response?.status;
+  if (typeof status === 'number' && status >= 500) {
+    return fallback;
+  }
+
   const body = extractApiErrorBody(error.response?.data);
   const mappedCode = body?.error_code;
   if (mappedCode && AUTH_ERROR_MESSAGES[mappedCode]) {
@@ -151,16 +212,16 @@ export const extractApiErrorMessage = (err: unknown, fallback: string): string =
   }
 
   if (body?.message) {
-    return body.message;
+    return sanitizeUserErrorMessage(body.message, fallback);
   }
 
   const detailMessage = formatValidationDetail(body?.detail);
   if (detailMessage) {
-    return detailMessage;
+    return sanitizeUserErrorMessage(detailMessage, fallback);
   }
 
-  if (error.message) {
-    return error.message;
+  if (error.message && !error.response) {
+    return sanitizeUserErrorMessage(error.message, fallback);
   }
 
   return fallback;
