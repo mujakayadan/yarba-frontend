@@ -16,7 +16,7 @@
   "packageManager": "pnpm@12.26.0",
   "dependencies": {
     "@aparajita/capacitor-secure-storage": "8.0.1",
-    "@capacitor/android": "9.1.0",
+    "@capacitor/android": "9.2.0",
     "@capacitor/app": "8.1.2",
     "@capacitor/app-launcher": "8.0.1",
     "@capacitor/browser": "9.0.2",
@@ -33,7 +33,7 @@
     "@mui/icons-material": "9.6.0",
     "@mui/material": "9.6.0",
     "@react-oauth/google": "0.13.5",
-    "@tanstack/react-query": "5.108.6",
+    "@tanstack/react-query": "5.108.7",
     "@vercel/analytics": "2.0.1",
     "axios": "1.22.0",
     "react": "19.3.1",
