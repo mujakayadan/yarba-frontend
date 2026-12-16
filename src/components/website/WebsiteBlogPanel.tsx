@@ -112,9 +112,13 @@ export const WebsiteBlogPanel: React.FC<WebsiteBlogPanelProps> = ({
     const title = draftTitle.trim();
     if (!title) return;
     const baseSlug = slugify(title) || `post-${Date.now()}`;
-    const uniqueSlug = posts.some((p) => p.slug === baseSlug)
-      ? `${baseSlug}-${posts.length + 1}`
-      : baseSlug;
+    const existingSlugs = new Set(posts.map((p) => p.slug));
+    let uniqueSlug = baseSlug;
+    let suffix = 2;
+    while (existingSlugs.has(uniqueSlug)) {
+      uniqueSlug = `${baseSlug}-${suffix}`;
+      suffix += 1;
+    }
     const newPost: BlogPost = {
       slug: uniqueSlug,
       title,

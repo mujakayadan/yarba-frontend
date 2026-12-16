@@ -149,13 +149,11 @@ const ApplicationsPage: React.FC = () => {
         </FormControl>
       </Stack>
 
-      {isError && (
+      {isError ? (
         <Alert severity="error" sx={{ mb: 3 }}>
           Failed to load applications. Please try again.
         </Alert>
-      )}
-
-      {applications.length === 0 ? (
+      ) : applications.length === 0 ? (
         <EmptyState
           title="No applications yet"
           description="Track applications manually or let automation agents log them when they prepare or submit."

@@ -6,6 +6,7 @@ import {
   Chip,
   CircularProgress,
   Dialog,
+  DialogActions,
   DialogContent,
   DialogTitle,
   Divider,
@@ -20,7 +21,7 @@ import {
   Typography,
 } from '@mui/material';
 import type React from 'react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getChatConversation, listChatConversations } from '../../services/websiteService';
 import type {
   PortfolioChatConversationDetailResponse,
@@ -85,8 +86,9 @@ const ConversationDialog: React.FC<{
   open: boolean;
   detail: PortfolioChatConversationDetailResponse | null;
   loading: boolean;
+  error: string | null;
   onClose: () => void;
-}> = ({ open, detail, loading, onClose }) => (
+}> = ({ open, detail, loading, error, onClose }) => (
   <Dialog open={open} onClose={onClose} fullWidth maxWidth="md">
     <DialogTitle>Visitor conversation</DialogTitle>
     <DialogContent dividers>
@@ -95,6 +97,7 @@ const ConversationDialog: React.FC<{
           <CircularProgress />
         </Box>
       )}
+      {!loading && error && <Alert severity="error">{error}</Alert>}
       {!loading && detail && (
         <Stack spacing={2}>
           <Stack
@@ -170,6 +173,9 @@ const ConversationDialog: React.FC<{
         </Stack>
       )}
     </DialogContent>
+    <DialogActions>
+      <Button onClick={onClose}>Close</Button>
+    </DialogActions>
   </Dialog>
 );
 
@@ -184,6 +190,8 @@ export const WebsiteChatInsights: React.FC<WebsiteChatInsightsProps> = ({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<PortfolioChatConversationDetailResponse | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState<string | null>(null);
+  const detailRequestIdRef = useRef(0);
 
   const loadConversations = useCallback(async () => {
     if (!enabled || !storageEnabled) {
@@ -208,17 +216,25 @@ export const WebsiteChatInsights: React.FC<WebsiteChatInsightsProps> = ({
   }, [loadConversations]);
 
   const openConversation = async (conversationId: string) => {
+    const requestId = ++detailRequestIdRef.current;
     setSelectedId(conversationId);
     setDetail(null);
+    setDetailError(null);
     setDetailLoading(true);
     try {
       const data = await getChatConversation(conversationId);
-      setDetail(data);
+      if (requestId === detailRequestIdRef.current) {
+        setDetail(data);
+      }
     } catch {
-      setDetail(null);
-      setError('Unable to load conversation details.');
+      if (requestId === detailRequestIdRef.current) {
+        setDetail(null);
+        setDetailError('Unable to load conversation details.');
+      }
     } finally {
-      setDetailLoading(false);
+      if (requestId === detailRequestIdRef.current) {
+        setDetailLoading(false);
+      }
     }
   };
 
@@ -327,9 +343,13 @@ export const WebsiteChatInsights: React.FC<WebsiteChatInsightsProps> = ({
         open={Boolean(selectedId)}
         detail={detail}
         loading={detailLoading}
+        error={detailError}
         onClose={() => {
+          detailRequestIdRef.current += 1;
           setSelectedId(null);
           setDetail(null);
+          setDetailError(null);
+          setDetailLoading(false);
         }}
       />
     </Box>

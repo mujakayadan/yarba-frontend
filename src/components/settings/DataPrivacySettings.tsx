@@ -344,9 +344,13 @@ const DataPrivacySettings: React.FC = () => {
             This begins deletion of your public website and all Yarba account data. You can cancel
             only during the grace period.
           </Alert>
-          {deletionValidationError ? (
+          {deletionValidationError || deleteMutation.isError ? (
             <Alert severity="error" sx={{ mb: 2 }}>
-              {deletionValidationError}
+              {deletionValidationError ??
+                extractApiErrorMessage(
+                  deleteMutation.error,
+                  'Could not submit the account deletion request.'
+                )}
             </Alert>
           ) : null}
           <TextField

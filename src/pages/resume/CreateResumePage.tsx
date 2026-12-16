@@ -205,7 +205,7 @@ const CreateResumePage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const { showSuccess } = useToast();
+  const { showSuccess, showError } = useToast();
   const locationState = (location.state as TailorLocationState | null) ?? null;
 
   const initialTemplateId = locationState?.templateId ?? searchParams.get('templateId') ?? '';
@@ -214,7 +214,9 @@ const CreateResumePage: React.FC = () => {
 
   const [templateId, setTemplateId] = useState(initialTemplateId);
   const [targetPages, setTargetPages] = useState<'auto' | 1 | 2>('auto');
-  const [loading, setLoading] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [extracting, setExtracting] = useState(false);
+  const busy = creating || extracting;
   const { data: profile, isLoading: profileLoading } = useUserProfile();
   const [error, setError] = useState<string | null>(null);
   const [tabValue, setTabValue] = useState(0);
@@ -275,7 +277,7 @@ const CreateResumePage: React.FC = () => {
       setExtractionError('Please enter a Job Posting URL.');
       return;
     }
-    setLoading(true);
+    setExtracting(true);
     setError(null);
     setExtractionError(null);
     try {
@@ -298,12 +300,12 @@ const CreateResumePage: React.FC = () => {
       setExtractionError(errorMessage);
       setIsJobExtracted(false);
     } finally {
-      setLoading(false);
+      setExtracting(false);
     }
   };
 
   const handleCreateResume = async () => {
-    setLoading(true);
+    setCreating(true);
     setError(null);
     setExtractionError(null);
     setPartialResult(null);
@@ -360,13 +362,9 @@ const CreateResumePage: React.FC = () => {
       }
 
       setApplyKitStatus(
-        applyKit
-          ? targetPages === 'auto'
-            ? 'Creating tailored resume...'
-            : `Creating & fitting resume to ${targetPages} page${targetPages === 1 ? '' : 's'}...`
-          : targetPages === 'auto'
-            ? null
-            : `Creating & fitting resume to ${targetPages} page${targetPages === 1 ? '' : 's'}...`
+        targetPages === 'auto'
+          ? 'Tailoring resume and compiling PDF...'
+          : `Tailoring & fitting resume to ${targetPages} page${targetPages === 1 ? '' : 's'}...`
       );
       const resumeData: ResumeCreateRequest = {
         job_description: jobDescToUse,
@@ -434,8 +432,9 @@ const CreateResumePage: React.FC = () => {
     } catch (err: unknown) {
       const errorMsg = extractApiErrorMessage(err, 'Failed to create resume. Please try again.');
       setError(errorMsg);
+      showError(errorMsg);
     } finally {
-      setLoading(false);
+      setCreating(false);
       setApplyKitStatus(null);
     }
   };
@@ -495,7 +494,7 @@ const CreateResumePage: React.FC = () => {
                 <Switch
                   checked={applyKit}
                   onChange={(e) => setApplyKit(e.target.checked)}
-                  disabled={loading}
+                  disabled={busy}
                 />
               }
               label="Apply Kit: Also generate matching Cover Letter & track Application"
@@ -522,7 +521,7 @@ const CreateResumePage: React.FC = () => {
                 value={targetPages}
                 exclusive
                 size="small"
-                disabled={loading}
+                disabled={busy}
                 aria-label="Target resume page length"
                 onChange={(_e, nextValue: 'auto' | 1 | 2 | null) => {
                   if (nextValue !== null) {
@@ -559,8 +558,8 @@ const CreateResumePage: React.FC = () => {
               '& .MuiTab-root': { minHeight: 48, minWidth: 0, px: 1 },
             }}
           >
-            <Tab label="Job Description" id="resume-creation-tab-0" />
-            <Tab label="Job URL" id="resume-creation-tab-1" />
+            <Tab label="Job Description" id="resume-creation-tab-0" disabled={busy} />
+            <Tab label="Job URL" id="resume-creation-tab-1" disabled={busy} />
           </Tabs>
         </Box>
 
@@ -581,6 +580,7 @@ const CreateResumePage: React.FC = () => {
             placeholder="Paste the job description here, or extract it from a URL in the 'Job URL' tab."
             variant="outlined"
             margin="normal"
+            disabled={busy}
           />
           <Box sx={{ mt: 3, mb: 2 }}>
             <Button
@@ -589,15 +589,14 @@ const CreateResumePage: React.FC = () => {
               fullWidth
               size="large"
               onClick={handleCreateResume}
-              disabled={loading || !jobDescription.trim()}
+              disabled={busy || !jobDescription.trim()}
+              startIcon={creating ? <CircularProgress size={18} color="inherit" /> : undefined}
             >
-              {loading && tabValue === 0 ? (
-                <CircularProgress size={24} />
-              ) : applyKit ? (
-                'Create Apply Kit'
-              ) : (
-                'Create Resume'
-              )}
+              {creating
+                ? (applyKitStatus ?? 'Creating resume...')
+                : applyKit
+                  ? 'Create Apply Kit'
+                  : 'Create Resume'}
             </Button>
           </Box>
         </TabPanel>
@@ -614,7 +613,7 @@ const CreateResumePage: React.FC = () => {
                 variant="outlined"
                 margin="normal"
                 helperText="We'll try to extract the job description from this URL."
-                disabled={loading}
+                disabled={busy}
               />
               <Stack spacing={1.5} sx={{ mt: 3, mb: 2 }}>
                 {applyKit && (
@@ -624,9 +623,14 @@ const CreateResumePage: React.FC = () => {
                     fullWidth
                     size="large"
                     onClick={handleCreateResume}
-                    disabled={loading || !jobDescriptionUrl.trim()}
+                    disabled={busy || !jobDescriptionUrl.trim()}
+                    startIcon={
+                      creating ? <CircularProgress size={18} color="inherit" /> : undefined
+                    }
                   >
-                    {loading ? <CircularProgress size={24} /> : 'Create Apply Kit from URL'}
+                    {creating
+                      ? (applyKitStatus ?? 'Creating Apply Kit...')
+                      : 'Create Apply Kit from URL'}
                   </Button>
                 )}
                 <Button
@@ -635,13 +639,12 @@ const CreateResumePage: React.FC = () => {
                   fullWidth
                   size="large"
                   onClick={handleExtractJobDetails}
-                  disabled={loading || !jobDescriptionUrl.trim()}
+                  disabled={busy || !jobDescriptionUrl.trim()}
+                  startIcon={
+                    extracting ? <CircularProgress size={18} color="inherit" /> : undefined
+                  }
                 >
-                  {loading && !extractionError ? (
-                    <CircularProgress size={24} />
-                  ) : (
-                    'Extract Job Details'
-                  )}
+                  {extracting ? 'Extracting job details...' : 'Extract Job Details'}
                 </Button>
               </Stack>
               {extractionError && (
@@ -682,15 +685,14 @@ const CreateResumePage: React.FC = () => {
                   fullWidth
                   size="large"
                   onClick={handleCreateResume}
-                  disabled={loading}
+                  disabled={busy}
+                  startIcon={creating ? <CircularProgress size={18} color="inherit" /> : undefined}
                 >
-                  {loading && tabValue === 1 ? (
-                    <CircularProgress size={24} />
-                  ) : applyKit ? (
-                    'Create Apply Kit with this Description'
-                  ) : (
-                    'Create Resume with this Description'
-                  )}
+                  {creating
+                    ? (applyKitStatus ?? 'Creating resume...')
+                    : applyKit
+                      ? 'Create Apply Kit with this Description'
+                      : 'Create Resume with this Description'}
                 </Button>
               </Box>
 
@@ -714,7 +716,7 @@ const CreateResumePage: React.FC = () => {
                     setJobDescriptionUrl('');
                     setExtractionError(null);
                   }}
-                  disabled={loading}
+                  disabled={busy}
                 >
                   Extract Different URL
                 </Button>
@@ -725,7 +727,7 @@ const CreateResumePage: React.FC = () => {
                   onClick={() => {
                     setTabValue(0);
                   }}
-                  disabled={loading}
+                  disabled={busy}
                 >
                   Edit Manually
                 </Button>
@@ -784,107 +786,114 @@ const CreateResumePage: React.FC = () => {
         </Alert>
       )}
 
-      {!loading && (
-        <Card variant="outlined" sx={{ mb: 3, borderRadius: 2.5 }}>
-          <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+      <Card
+        variant="outlined"
+        sx={{
+          mb: 3,
+          borderRadius: 2.5,
+          opacity: busy ? 0.6 : 1,
+          pointerEvents: busy ? 'none' : 'auto',
+          transition: 'opacity 150ms ease',
+        }}
+      >
+        <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: { xs: 'column', sm: 'row' },
+              justifyContent: 'space-between',
+              alignItems: { xs: 'stretch', sm: 'center' },
+              gap: 1.5,
+              mb: 2,
+            }}
+          >
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexWrap: 'wrap' }}>
+              <Typography variant="h6">Generation Limits</Typography>
+              {limitsDirty && <Chip label="Modified" size="small" color="warning" />}
+            </Box>
+            <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+              {limitsDirty && (
+                <>
+                  <Button
+                    variant="text"
+                    size="small"
+                    startIcon={<ResetIcon />}
+                    onClick={handleResetLimits}
+                    disabled={savingLimits}
+                  >
+                    Reset
+                  </Button>
+                  <Button
+                    variant="contained"
+                    size="small"
+                    onClick={handleSaveLimits}
+                    disabled={savingLimits}
+                  >
+                    {savingLimits ? 'Saving...' : 'Save limits'}
+                  </Button>
+                </>
+              )}
+              <Button
+                variant="outlined"
+                startIcon={<SettingsIcon />}
+                onClick={handleEditPreferences}
+                size="small"
+              >
+                All AI Settings
+              </Button>
+            </Stack>
+          </Box>
+          <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
+            Tweak section density right here before generating—any edits are automatically applied
+            when you create this resume.
+          </Typography>
+          <Divider sx={{ mb: 2.5 }} />
+
+          {profileLoading ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center', my: 2 }}>
+              <CircularProgress size={24} />
+            </Box>
+          ) : (
             <Box
               sx={{
-                display: 'flex',
-                flexDirection: { xs: 'column', sm: 'row' },
-                justifyContent: 'space-between',
-                alignItems: { xs: 'stretch', sm: 'center' },
-                gap: 1.5,
-                mb: 2,
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' },
+                gap: 2,
               }}
             >
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexWrap: 'wrap' }}>
-                <Typography variant="h6">Generation Limits</Typography>
-                {limitsDirty && <Chip label="Modified" size="small" color="warning" />}
-              </Box>
-              <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
-                {limitsDirty && (
-                  <>
-                    <Button
-                      variant="text"
-                      size="small"
-                      startIcon={<ResetIcon />}
-                      onClick={handleResetLimits}
-                      disabled={savingLimits}
-                    >
-                      Reset
-                    </Button>
-                    <Button
-                      variant="contained"
-                      size="small"
-                      onClick={handleSaveLimits}
-                      disabled={savingLimits}
-                    >
-                      {savingLimits ? 'Saving...' : 'Save limits'}
-                    </Button>
-                  </>
-                )}
-                <Button
+              {INLINE_LIMIT_GROUPS.map((group) => (
+                <Paper
+                  key={group.title}
                   variant="outlined"
-                  startIcon={<SettingsIcon />}
-                  onClick={handleEditPreferences}
-                  size="small"
+                  sx={{ p: 2, borderRadius: 2, bgcolor: 'background.default' }}
                 >
-                  All AI Settings
-                </Button>
-              </Stack>
+                  <Typography variant="subtitle2" sx={{ mb: 1.5 }}>
+                    {group.title}
+                  </Typography>
+                  <Grid container spacing={1.25}>
+                    {group.fields.map((field) => (
+                      <Grid
+                        size={{ xs: 12, sm: group.fields.length === 3 ? 4 : 6 }}
+                        key={field.name}
+                      >
+                        <TextField
+                          fullWidth
+                          size="small"
+                          type="number"
+                          label={field.label}
+                          value={limits[field.name]}
+                          onChange={(e) => handleLimitChange(field.name, e.target.value)}
+                          slotProps={{ htmlInput: { min: 0, max: field.max } }}
+                        />
+                      </Grid>
+                    ))}
+                  </Grid>
+                </Paper>
+              ))}
             </Box>
-            <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
-              Tweak section density right here before generating—any edits are automatically applied
-              when you create this resume.
-            </Typography>
-            <Divider sx={{ mb: 2.5 }} />
-
-            {profileLoading ? (
-              <Box sx={{ display: 'flex', justifyContent: 'center', my: 2 }}>
-                <CircularProgress size={24} />
-              </Box>
-            ) : (
-              <Box
-                sx={{
-                  display: 'grid',
-                  gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' },
-                  gap: 2,
-                }}
-              >
-                {INLINE_LIMIT_GROUPS.map((group) => (
-                  <Paper
-                    key={group.title}
-                    variant="outlined"
-                    sx={{ p: 2, borderRadius: 2, bgcolor: 'background.default' }}
-                  >
-                    <Typography variant="subtitle2" sx={{ mb: 1.5 }}>
-                      {group.title}
-                    </Typography>
-                    <Grid container spacing={1.25}>
-                      {group.fields.map((field) => (
-                        <Grid
-                          size={{ xs: 12, sm: group.fields.length === 3 ? 4 : 6 }}
-                          key={field.name}
-                        >
-                          <TextField
-                            fullWidth
-                            size="small"
-                            type="number"
-                            label={field.label}
-                            value={limits[field.name]}
-                            onChange={(e) => handleLimitChange(field.name, e.target.value)}
-                            slotProps={{ htmlInput: { min: 0, max: field.max } }}
-                          />
-                        </Grid>
-                      ))}
-                    </Grid>
-                  </Paper>
-                ))}
-              </Box>
-            )}
-          </CardContent>
-        </Card>
-      )}
+          )}
+        </CardContent>
+      </Card>
     </Box>
   );
 };

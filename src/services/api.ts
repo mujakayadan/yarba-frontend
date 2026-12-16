@@ -14,8 +14,20 @@ const debug = createDebugger('API');
 
 debug.log('API URL:', env.apiUrl);
 
+export const DEFAULT_API_TIMEOUT_MS = 30_000;
+export const LONG_API_TIMEOUT_MS = 120_000;
+
+const LONG_RUNNING_PATH_PATTERNS = [
+  /\/resumes(?:\/[^/]+\/(?:fit-pages|regenerate|pdf))?/,
+  /\/cover-letters(?:\/[^/]+\/(?:generate|pdf))?/,
+  /\/jobs\/extract/,
+  /\/portfolios\/(?:parse-|generate-skills)/,
+  /\/portfolio-websites/,
+];
+
 const api: AxiosInstance = axios.create({
   baseURL: env.apiUrl,
+  timeout: DEFAULT_API_TIMEOUT_MS,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
@@ -67,6 +79,14 @@ api.interceptors.request.use(
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
       debug.log('Using auth token');
+    }
+
+    if (
+      config.timeout === DEFAULT_API_TIMEOUT_MS &&
+      config.url &&
+      LONG_RUNNING_PATH_PATTERNS.some((pattern) => pattern.test(config.url ?? ''))
+    ) {
+      config.timeout = LONG_API_TIMEOUT_MS;
     }
 
     // Clear the default application/json Content-Type on FormData so the runtime emits multipart/form-data with boundary.

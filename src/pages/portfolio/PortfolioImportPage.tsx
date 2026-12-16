@@ -15,10 +15,11 @@ import type React from 'react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PagePrimaryButton } from '../../components/common/PagePrimaryButton';
-import { PageLoadingState } from '../../components/common/PageState';
+import { PageErrorState, PageLoadingState } from '../../components/common/PageState';
 import { ViewPageHeader } from '../../components/common/ViewPageHeader';
 import { DocumentUploadDropzone } from '../../components/portfolio/DocumentUploadDropzone';
 import { SectionsView } from '../../components/sections/SectionsView';
+import { useToast } from '../../contexts/ToastContext';
 import { useUserPortfolio } from '../../hooks/usePortfolio';
 import { useUserProfile } from '../../hooks/useUserProfile';
 import { portfolioKeys, profileKeys } from '../../lib/queryKeys';
@@ -48,6 +49,7 @@ const PERSONAL_FIELDS: Array<{ key: keyof ExtractedPersonalInfo; label: string }
 
 const PortfolioImportPage: React.FC = () => {
   const navigate = useNavigate();
+  const { showError } = useToast();
   const portfolioQuery = useUserPortfolio();
   const profileQuery = useUserProfile();
 
@@ -67,6 +69,16 @@ const PortfolioImportPage: React.FC = () => {
 
   if (portfolioQuery.isLoading) {
     return <PageLoadingState />;
+  }
+
+  if (portfolioQuery.isError && !isMissingPortfolio) {
+    return (
+      <PageErrorState
+        message="Unable to load your existing portfolio. Please reload before importing so we don't overwrite existing data."
+        backLabel="Back to Portfolio"
+        onBack={() => navigate('/portfolio')}
+      />
+    );
   }
 
   const handleParse = async () => {
@@ -92,7 +104,9 @@ const PortfolioImportPage: React.FC = () => {
       });
       await queryClient.invalidateQueries({ queryKey: profileKeys.all });
     } catch (err: unknown) {
-      setError(extractApiErrorMessage(err, 'Failed to parse documents. Please try again.'));
+      const msg = extractApiErrorMessage(err, 'Failed to parse documents. Please try again.');
+      setError(msg);
+      showError(msg);
     } finally {
       setParsing(false);
     }
@@ -156,7 +170,9 @@ const PortfolioImportPage: React.FC = () => {
       ]);
       navigate('/portfolio');
     } catch (err: unknown) {
-      setError(extractApiErrorMessage(err, 'Failed to save imported portfolio.'));
+      const msg = extractApiErrorMessage(err, 'Failed to save imported portfolio.');
+      setError(msg);
+      showError(msg);
       setSaving(false);
     }
   };

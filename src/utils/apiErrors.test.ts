@@ -94,4 +94,13 @@ describe('apiErrors sanitization', () => {
       extractApiErrorMessage(new ApiRequestError('Internal', { status: 503 }), 'Try again.')
     ).toBe('Try again.');
   });
+
+  it('returns a friendly message on request timeout', () => {
+    expect(
+      extractApiErrorMessage(
+        { code: 'ECONNABORTED', message: 'timeout of 30000ms exceeded' },
+        'Failed to create resume.'
+      )
+    ).toBe('The request timed out. Please try again.');
+  });
 });

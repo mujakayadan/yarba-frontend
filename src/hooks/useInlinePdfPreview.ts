@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { extractApiErrorMessage } from '../utils/apiErrors';
 
 const revokeIfBlobUrl = (url: string | null) => {
@@ -13,18 +13,36 @@ export const useInlinePdfPreview = () => {
   const [error, setError] = useState<string | null>(null);
   const [pageNumber, setPageNumber] = useState(1);
   const [numPages, setNumPages] = useState<number | null>(null);
+  const requestIdRef = useRef(0);
 
   useEffect(() => {
     return () => {
+      requestIdRef.current += 1;
       revokeIfBlobUrl(pdfUrl);
     };
   }, [pdfUrl]);
 
+  const resetPreview = useCallback(() => {
+    requestIdRef.current += 1;
+    setPdfUrl((prev) => {
+      revokeIfBlobUrl(prev);
+      return null;
+    });
+    setError(null);
+    setLoading(false);
+    setPageNumber(1);
+    setNumPages(null);
+  }, []);
+
   const loadPdf = useCallback(async (fetchBlob: () => Promise<Blob>) => {
+    const requestId = ++requestIdRef.current;
     setLoading(true);
     setError(null);
     try {
       const blob = await fetchBlob();
+      if (requestId !== requestIdRef.current) {
+        return;
+      }
       const nextUrl = URL.createObjectURL(blob);
       setPdfUrl((prev) => {
         revokeIfBlobUrl(prev);
@@ -33,9 +51,13 @@ export const useInlinePdfPreview = () => {
       setPageNumber(1);
       setNumPages(null);
     } catch (err: unknown) {
-      setError(extractApiErrorMessage(err, 'Failed to load PDF preview.'));
+      if (requestId === requestIdRef.current) {
+        setError(extractApiErrorMessage(err, 'Failed to load PDF preview.'));
+      }
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -59,6 +81,7 @@ export const useInlinePdfPreview = () => {
     pageNumber,
     numPages,
     loadPdf,
+    resetPreview,
     onDocumentLoadSuccess,
     previousPage,
     nextPage,

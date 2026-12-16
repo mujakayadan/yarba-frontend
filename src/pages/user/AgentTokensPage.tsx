@@ -144,13 +144,11 @@ const AgentTokensPage: React.FC = () => {
         choose. Treat them like passwords — the raw token is shown only once at creation.
       </Alert>
 
-      {isError && (
+      {isError ? (
         <Alert severity="error" sx={{ mb: 3 }}>
           Failed to load agent tokens.
         </Alert>
-      )}
-
-      {activeTokens.length === 0 ? (
+      ) : activeTokens.length === 0 ? (
         <EmptyState
           title="No active agent tokens"
           description="Create one for your apply automation client."

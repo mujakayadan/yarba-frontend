@@ -133,6 +133,7 @@ const CoverLettersPage: React.FC = () => {
       getPdfFilename={(cl) => `${getCoverLetterTitle(cl)}.pdf`}
       extraMenuItems={(cl, closeMenu) => (
         <MenuItem
+          disabled={duplicateCoverLetterMutation.isPending}
           onClick={() => {
             closeMenu();
             void duplicateCoverLetterMutation.mutateAsync(cl.id).catch(() => undefined);

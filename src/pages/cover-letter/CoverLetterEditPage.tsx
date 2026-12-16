@@ -37,6 +37,7 @@ import {
   updateCoverLetter,
 } from '../../services/coverLetterService';
 import type { CoverLetter } from '../../types/models';
+import { extractApiErrorMessage } from '../../utils/apiErrors';
 import { resolvePdfBlob } from '../../utils/pdfDownload';
 
 const contentToEditableText = (content: CoverLetter['content']): string => {
@@ -64,12 +65,14 @@ const CoverLetterEditPage: React.FC = () => {
   const [content, setContent] = useState('');
   const [formSeeded, setFormSeeded] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [generating, setGenerating] = useState(false);
+  const [generatingMode, setGeneratingMode] = useState<'generate' | 'regenerate' | null>(null);
+  const generating = generatingMode !== null;
 
   useEffect(() => {
     setFormSeeded(false);
     setContent('');
-  }, [id]);
+    inlinePdf.resetPreview();
+  }, [id, inlinePdf.resetPreview]);
 
   useEffect(() => {
     if (initialCoverLetter && initialCoverLetter.id === id && !formSeeded) {
@@ -108,11 +111,11 @@ const CoverLetterEditPage: React.FC = () => {
   };
 
   const handleGenerate = async (regenerate: boolean) => {
-    if (!id) {
+    if (!id || generating || saving) {
       return;
     }
 
-    setGenerating(true);
+    setGeneratingMode(regenerate ? 'regenerate' : 'generate');
 
     try {
       const updated = await generateCoverLetterContent(id, regenerate);
@@ -122,19 +125,22 @@ const CoverLetterEditPage: React.FC = () => {
       setContent(contentToEditableText(updated.content));
       showSuccess(regenerate ? 'Cover letter regenerated' : 'Cover letter content generated');
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : 'Failed to generate cover letter content';
-      showError(message);
+      showError(extractApiErrorMessage(err, 'Failed to generate cover letter content'));
     } finally {
-      setGenerating(false);
+      setGeneratingMode(null);
     }
   };
 
   const handleRefreshPdf = async () => {
-    if (!id) return;
+    if (!id || saving || generating) return;
     await inlinePdf.loadPdf(async () => {
       if (hasChanges) {
-        await updateMutation.mutateAsync(content);
+        setSaving(true);
+        try {
+          await updateMutation.mutateAsync(content);
+        } finally {
+          setSaving(false);
+        }
       }
       return resolvePdfBlob(await generateCoverLetterPdf(id), () => downloadCoverLetterPdf(id));
     });
@@ -233,21 +239,33 @@ const CoverLetterEditPage: React.FC = () => {
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mb: 2 }}>
               <Button
                 variant="outlined"
-                startIcon={<GenerateIcon />}
+                startIcon={
+                  generatingMode === 'generate' ? (
+                    <CircularProgress size={16} color="inherit" />
+                  ) : (
+                    <GenerateIcon />
+                  )
+                }
                 onClick={() => handleGenerate(false)}
-                disabled={generating}
+                disabled={generating || saving}
                 sx={{ width: { xs: '100%', sm: 'auto' } }}
               >
-                Generate
+                {generatingMode === 'generate' ? 'Generating...' : 'Generate'}
               </Button>
               <Button
                 variant="outlined"
-                startIcon={<GenerateIcon />}
+                startIcon={
+                  generatingMode === 'regenerate' ? (
+                    <CircularProgress size={16} color="inherit" />
+                  ) : (
+                    <GenerateIcon />
+                  )
+                }
                 onClick={() => handleGenerate(true)}
-                disabled={generating}
+                disabled={generating || saving}
                 sx={{ width: { xs: '100%', sm: 'auto' } }}
               >
-                Regenerate
+                {generatingMode === 'regenerate' ? 'Regenerating...' : 'Regenerate'}
               </Button>
             </Stack>
 
@@ -257,6 +275,7 @@ const CoverLetterEditPage: React.FC = () => {
               minRows={16}
               value={content}
               onChange={(e) => setContent(e.target.value)}
+              disabled={generating || saving}
               label="Cover Letter Content"
               variant="outlined"
             />
