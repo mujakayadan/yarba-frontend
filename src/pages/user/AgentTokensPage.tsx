@@ -50,6 +50,22 @@ import {
 import { extractApiErrorMessage } from '../../utils/apiErrors';
 import { formatDate } from '../../utils/date';
 
+const MCP_ENDPOINT_URL = 'https://yarba.app/mcp';
+const MCP_CONFIG_SNIPPET = JSON.stringify(
+  {
+    mcpServers: {
+      yarba: {
+        url: MCP_ENDPOINT_URL,
+        headers: {
+          Authorization: 'Bearer <YOUR_YARBA_AGENT_TOKEN>',
+        },
+      },
+    },
+  },
+  null,
+  2
+);
+
 const AgentTokensPage: React.FC = () => {
   const { showSuccess, showError } = useToast();
   const { data: tokens = [], isLoading, isError } = useAgentTokens();
@@ -143,6 +159,52 @@ const AgentTokensPage: React.FC = () => {
         Personal access tokens let automation agents act on your behalf within the scopes you
         choose. Treat them like passwords — the raw token is shown only once at creation.
       </Alert>
+
+      <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, mb: 3, borderRadius: 2 }}>
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={1.5}
+          sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, mb: 1.5 }}
+        >
+          <Box>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+              Connect AI Agents via MCP
+            </Typography>
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              Use any MCP client with Streamable HTTP at <code>{MCP_ENDPOINT_URL}</code> to read
+              your portfolio, tailor 1–2 page resumes, compile PDFs, and track applications.
+            </Typography>
+          </Box>
+          <Button
+            variant="outlined"
+            size="small"
+            startIcon={<CopyIcon />}
+            onClick={() => {
+              void navigator.clipboard.writeText(MCP_CONFIG_SNIPPET);
+              showSuccess('MCP config snippet copied');
+            }}
+            sx={{ flexShrink: 0 }}
+          >
+            Copy MCP Config
+          </Button>
+        </Stack>
+        <Box
+          component="pre"
+          sx={{
+            m: 0,
+            p: 1.5,
+            borderRadius: 1.5,
+            bgcolor: 'background.default',
+            border: '1px solid',
+            borderColor: 'divider',
+            overflowX: 'auto',
+            fontSize: '0.8rem',
+            lineHeight: 1.5,
+          }}
+        >
+          {MCP_CONFIG_SNIPPET}
+        </Box>
+      </Paper>
 
       {isError ? (
         <Alert severity="error" sx={{ mb: 3 }}>
