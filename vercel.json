@@ -61,7 +61,10 @@
       ]
     }
   ],
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
+  "rewrites": [
+    { "source": "/mcp", "destination": "https://api.yarba.app/mcp" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ],
   "github": {
     "silent": true
   }
