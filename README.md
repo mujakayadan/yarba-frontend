@@ -5,6 +5,10 @@ Frontend for **YARBA** — an AI-powered resume, cover letter, portfolio, and jo
 [![CI](https://github.com/mujakayadan/yarba-frontend/actions/workflows/ci.yml/badge.svg)](https://github.com/mujakayadan/yarba-frontend/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-Elastic%202.0-005571)](LICENSE)
 
+[Try Yarba](https://yarba.app/) · [Watch the walkthrough](https://www.youtube.com/watch?v=8PDiqARL_Rw)
+
+Follow one project from a [portfolio entry](https://www.youtube.com/watch?v=8PDiqARL_Rw&t=45s) to a [résumé tailored to a Rust role](https://www.youtube.com/watch?v=8PDiqARL_Rw&t=64s) and a [personal website](https://www.youtube.com/watch?v=8PDiqARL_Rw&t=124s).
+
 ## Features
 
 The web app is the primary UI for [yarba-backend](https://github.com/mujakayadan/yarba-backend). Highlights:
