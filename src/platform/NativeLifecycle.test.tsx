@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   hide: vi.fn(),
   subscribeResume: vi.fn(),
   online: true,
+  nativeRuntime: true,
   invalidateQueries: vi.fn(),
 }));
 
@@ -15,6 +16,10 @@ vi.mock('../contexts/AuthContext', () => ({
       return mocks.loading;
     },
   }),
+}));
+
+vi.mock('./nativeRuntime', () => ({
+  isNativeRuntime: () => mocks.nativeRuntime,
 }));
 
 vi.mock('./nativeShell', () => ({
@@ -43,6 +48,7 @@ describe('NativeLifecycle', () => {
   beforeEach(() => {
     mocks.loading = true;
     mocks.online = true;
+    mocks.nativeRuntime = true;
     onResume = undefined;
     mocks.hide.mockReset();
     mocks.invalidateQueries.mockReset();
@@ -74,6 +80,15 @@ describe('NativeLifecycle', () => {
     render(<NativeLifecycle />);
 
     onResume?.();
+    expect(mocks.invalidateQueries).not.toHaveBeenCalled();
+  });
+
+  it('does not subscribe or invalidate queries on web tab switches', () => {
+    mocks.loading = false;
+    mocks.nativeRuntime = false;
+    render(<NativeLifecycle />);
+
+    expect(mocks.subscribeResume).not.toHaveBeenCalled();
     expect(mocks.invalidateQueries).not.toHaveBeenCalled();
   });
 });

@@ -213,7 +213,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const response = await api.get<User>('/auth/me');
       debug.log('User data successfully fetched from /auth/me', response.data);
 
-      setUser(response.data);
+      setUser((prev) =>
+        prev && JSON.stringify(prev) === JSON.stringify(response.data) ? prev : response.data
+      );
       setIsAuthenticated(true);
       updateSetupState(response.data.current_setup_step);
       setLoading(false);
@@ -261,10 +263,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }
     });
 
+    let lastResumeRefreshAt = 0;
     const unsubscribeResume = subscribeToAppResume(() => {
       if (!sessionReadyRef.current || !isCurrentlyOnline()) {
         return;
       }
+      const now = Date.now();
+      if (now - lastResumeRefreshAt < 60_000) {
+        return;
+      }
+      lastResumeRefreshAt = now;
       void fetchCurrentUserRef.current({ silent: true });
     });
 
