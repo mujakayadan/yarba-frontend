@@ -146,6 +146,7 @@ export const ApplicationPreferencesEditTab: React.FC<ProfileEditTabProps> = () =
   const [raceEthnicityText, setRaceEthnicityText] = useState('');
   const [applyPassword, setApplyPassword] = useState('');
   const [seeded, setSeeded] = useState(false);
+  const [demographicsSeeded, setDemographicsSeeded] = useState(false);
   const [confirmationAction, setConfirmationAction] = useState<ConfirmationAction | null>(null);
 
   useEffect(() => {
@@ -157,7 +158,13 @@ export const ApplicationPreferencesEditTab: React.FC<ProfileEditTabProps> = () =
   }, [preferences, seeded]);
 
   useEffect(() => {
-    if (demographicsData) {
+    if (!consented) {
+      setDemographics(emptyDemographics());
+      setRaceEthnicityText('');
+      setDemographicsSeeded(false);
+      return;
+    }
+    if (demographicsData && !demographicsSeeded) {
       setDemographics({
         gender: demographicsData.gender ?? 'decline_to_answer',
         race_ethnicity: demographicsData.race_ethnicity ?? [],
@@ -165,11 +172,9 @@ export const ApplicationPreferencesEditTab: React.FC<ProfileEditTabProps> = () =
         disability_status: demographicsData.disability_status ?? 'decline_to_answer',
       });
       setRaceEthnicityText((demographicsData.race_ethnicity ?? []).join(', '));
-    } else if (!consented) {
-      setDemographics(emptyDemographics());
-      setRaceEthnicityText('');
+      setDemographicsSeeded(true);
     }
-  }, [demographicsData, consented]);
+  }, [demographicsData, consented, demographicsSeeded]);
 
   const runMutation = async (
     action: () => Promise<unknown>,

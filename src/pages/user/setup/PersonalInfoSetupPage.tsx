@@ -49,6 +49,7 @@ const PersonalInfoSetupPage: React.FC = () => {
     linkedin: '',
     github: '',
   });
+  const [formSeeded, setFormSeeded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [imageVersion, setImageVersion] = useState(Date.now());
@@ -58,7 +59,13 @@ const PersonalInfoSetupPage: React.FC = () => {
   const isFormBusy = saving || isMediaBusy;
 
   useEffect(() => {
-    if (!profile || !user || profile.user_id !== user.id || !profile.personal_information) {
+    if (
+      formSeeded ||
+      !profile ||
+      !user ||
+      profile.user_id !== user.id ||
+      !profile.personal_information
+    ) {
       return;
     }
 
@@ -70,7 +77,8 @@ const PersonalInfoSetupPage: React.FC = () => {
       linkedin: profile.personal_information.linkedin || '',
       github: profile.personal_information.github || '',
     });
-  }, [profile, user]);
+    setFormSeeded(true);
+  }, [formSeeded, profile, user]);
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({
