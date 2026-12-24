@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { queryClient } from '../providers/QueryProvider';
 import { subscribeToAppResume } from './appLifecycle';
+import { isNativeRuntime } from './nativeRuntime';
 import { hideNativeSplash } from './nativeShell';
 import { isCurrentlyOnline } from './networkStatus';
 
@@ -18,6 +19,9 @@ export const NativeLifecycle: React.FC = () => {
   }, [loading]);
 
   useEffect(() => {
+    if (!isNativeRuntime()) {
+      return;
+    }
     return subscribeToAppResume(() => {
       if (!readyRef.current || !isCurrentlyOnline()) {
         return;
