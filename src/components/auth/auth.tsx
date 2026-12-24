@@ -472,8 +472,8 @@ const AuthForm: React.FC<AuthFormProps> = ({ initialMode = 'login' }) => {
                     </Typography>
                   </Divider>
                   <NativeOAuthButtons
-                    disabled={isSubmitting || (mode === 'register' && !legalAgreementConfirmed)}
-                    legalAcceptanceRequired={mode === 'register'}
+                    disabled={isSubmitting}
+                    legalAcceptanceRequired={mode === 'register' && legalAgreementConfirmed}
                     onGoogleToken={completeGoogleProviderSignIn}
                     onAppleToken={completeAppleProviderSignIn}
                     onAuthenticated={handleProviderAuthenticated}
