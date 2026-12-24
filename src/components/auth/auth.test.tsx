@@ -54,7 +54,21 @@ vi.mock('../../contexts/AuthContext', () => ({
 }));
 
 vi.mock('./NativeOAuthButtons', () => ({
-  default: () => <div>Direct provider authentication</div>,
+  default: ({
+    disabled,
+    legalAcceptanceRequired,
+  }: {
+    disabled: boolean;
+    legalAcceptanceRequired: boolean;
+  }) => (
+    <div
+      data-testid="native-oauth"
+      data-disabled={String(disabled)}
+      data-legal-required={String(legalAcceptanceRequired)}
+    >
+      Direct provider authentication
+    </div>
+  ),
 }));
 
 import AuthForm from './auth';
@@ -93,7 +107,8 @@ describe('registration password policy', () => {
     expect(screen.queryByText(/Do not create a second account/i)).not.toBeInTheDocument();
   });
 
-  it('renders Charlie Bucket cover letter showcase on register', () => {
+  it('renders Charlie Bucket cover letter showcase on register and keeps OAuth enabled before checkbox', async () => {
+    const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={['/register']}>
         <AuthForm initialMode="register" />
@@ -101,6 +116,13 @@ describe('registration password policy', () => {
     );
 
     expect(screen.getByText(/Dear Mr\. Wonka/i)).toBeInTheDocument();
+    const oauth = screen.getByTestId('native-oauth');
+    expect(oauth).toHaveAttribute('data-disabled', 'false');
+    expect(oauth).toHaveAttribute('data-legal-required', 'false');
+
+    await user.click(screen.getByRole('checkbox'));
+    expect(oauth).toHaveAttribute('data-disabled', 'false');
+    expect(oauth).toHaveAttribute('data-legal-required', 'true');
   });
 
   it('uses provider buttons on native when Google is configured', () => {
