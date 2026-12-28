@@ -94,8 +94,8 @@ const SCOPE_GROUPS: readonly ScopeGroup[] = [
   {
     id: 'profile',
     title: 'Portfolio & Profile',
-    subtitle: 'Read personal details, life story, and enabled portfolio sections.',
-    scopes: ['profiles:read'],
+    subtitle: 'Read personal details, life story, and read or upsert portfolio sections.',
+    scopes: ['profiles:read', 'portfolios:write'],
   },
   {
     id: 'documents',
@@ -120,6 +120,7 @@ const SCOPE_GROUPS: readonly ScopeGroup[] = [
 
 const MCP_ASSISTANT_SCOPES: readonly AgentTokenScope[] = [
   'profiles:read',
+  'portfolios:write',
   'resumes:read',
   'resumes:write',
   'cover_letters:read',
@@ -136,6 +137,7 @@ const READ_ONLY_SCOPES: readonly AgentTokenScope[] = [
 
 const FULL_AUTOMATION_SCOPES: readonly AgentTokenScope[] = [
   'profiles:read',
+  'portfolios:write',
   'resumes:read',
   'resumes:write',
   'cover_letters:read',
