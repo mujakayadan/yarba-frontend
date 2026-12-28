@@ -84,21 +84,42 @@ export const mergeGitHubCandidatesIntoSections = (
         };
 
   for (const candidate of candidates) {
+    const candidateKey = candidate.source_key.trim().toLowerCase();
     const candidateUrl = normalizeComparableUrl(candidate.url);
     const candidateTitle = normalizeComparableTitle(candidate.title);
 
-    const existingIdx = targetSection.entries.findIndex((entry) => {
-      if (candidate.source_key && entry.source_key && entry.source_key === candidate.source_key) {
-        return true;
-      }
-      if (candidateUrl && normalizeComparableUrl(entry.url) === candidateUrl) {
-        return true;
-      }
-      if (candidateTitle && normalizeComparableTitle(entry.title) === candidateTitle) {
-        return true;
-      }
-      return false;
-    });
+    // 1. Prioritize exact source_key match across all entries.
+    let existingIdx = candidateKey
+      ? targetSection.entries.findIndex(
+          (entry) => (entry.source_key ?? '').trim().toLowerCase() === candidateKey
+        )
+      : -1;
+
+    // 2. Fallback to normalized URL only when source_keys do not conflict.
+    if (existingIdx < 0 && candidateUrl) {
+      existingIdx = targetSection.entries.findIndex((entry) => {
+        const entryKey = (entry.source_key ?? '').trim().toLowerCase();
+        if (candidateKey && entryKey && entryKey !== candidateKey) {
+          return false;
+        }
+        return normalizeComparableUrl(entry.url) === candidateUrl;
+      });
+    }
+
+    // 3. Fallback to normalized title only when neither source_key nor URL conflicts.
+    if (existingIdx < 0 && candidateTitle) {
+      existingIdx = targetSection.entries.findIndex((entry) => {
+        const entryKey = (entry.source_key ?? '').trim().toLowerCase();
+        if (candidateKey && entryKey && entryKey !== candidateKey) {
+          return false;
+        }
+        const entryUrl = normalizeComparableUrl(entry.url);
+        if (candidateUrl && entryUrl && entryUrl !== candidateUrl) {
+          return false;
+        }
+        return normalizeComparableTitle(entry.title) === candidateTitle;
+      });
+    }
 
     const mergedEntry: SectionEntry = {
       ...(existingIdx >= 0 ? targetSection.entries[existingIdx] : createEmptyEntry()),
