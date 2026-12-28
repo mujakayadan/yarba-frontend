@@ -1,16 +1,138 @@
-import { AutoAwesome as AutoAwesomeIcon, School as SchoolIcon } from '@mui/icons-material';
+import {
+  AutoAwesome as AutoAwesomeIcon,
+  FactCheckOutlined as FactCheckIcon,
+  GitHub as GitHubIcon,
+  School as SchoolIcon,
+} from '@mui/icons-material';
 import { Alert, Box, Button, CircularProgress, Typography } from '@mui/material';
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { EditPageActionBar } from '../../components/common/EditPageActionBar';
 import { PageErrorState, PageLoadingState } from '../../components/common/PageState';
+import { BulletAuditDialog } from '../../components/portfolio/BulletAuditDialog';
+import { GitHubImportDialog } from '../../components/portfolio/GitHubImportDialog';
 import { SectionsEditor } from '../../components/sections/SectionsEditor';
 import { useToast } from '../../contexts/ToastContext';
 import { useUpdatePortfolioSections, useUserPortfolio } from '../../hooks/usePortfolio';
-import { generatePortfolioSkills } from '../../services/portfolioService';
-import { normalizeClientSections, type PortfolioSection } from '../../types/portfolio';
+import { useUserProfile } from '../../hooks/useUserProfile';
+import {
+  type GitHubImportCandidate,
+  generatePortfolioSkills,
+} from '../../services/portfolioService';
+import {
+  createEmptyEntry,
+  createEmptySection,
+  normalizeClientSections,
+  type PortfolioSection,
+  type SectionEntry,
+} from '../../types/portfolio';
 import { extractApiErrorMessage } from '../../utils/apiErrors';
+
+const normalizeComparableUrl = (url?: string | null): string =>
+  (url ?? '').trim().replace(/\/+$/, '').toLowerCase();
+
+const normalizeComparableTitle = (title?: string | null): string =>
+  (title ?? '').trim().toLowerCase();
+
+export const applyPolishedEntryBullets = (
+  sections: PortfolioSection[],
+  sectionId: string,
+  entryIndex: number,
+  polishedBullets: string[]
+): PortfolioSection[] =>
+  normalizeClientSections(
+    sections.map((section) => {
+      if (section.id !== sectionId) {
+        return section;
+      }
+      return {
+        ...section,
+        entries: section.entries.map((entry, idx) =>
+          idx === entryIndex ? { ...entry, bullets: [...polishedBullets] } : entry
+        ),
+      };
+    })
+  );
+
+export const mergeGitHubCandidatesIntoSections = (
+  sections: PortfolioSection[],
+  candidates: GitHubImportCandidate[]
+): { sections: PortfolioSection[]; createdCount: number; updatedCount: number } => {
+  if (candidates.length === 0) {
+    return { sections, createdCount: 0, updatedCount: 0 };
+  }
+
+  let createdCount = 0;
+  let updatedCount = 0;
+
+  const targetIdx = sections.findIndex(
+    (section) => normalizeComparableTitle(section.title) === 'projects'
+  );
+
+  const nextSections = [...sections];
+  const targetSection: PortfolioSection =
+    targetIdx >= 0
+      ? {
+          ...nextSections[targetIdx],
+          enabled: true,
+          entries: [...(nextSections[targetIdx].entries ?? [])],
+        }
+      : {
+          ...createEmptySection('Projects', 'bullets', nextSections.length),
+          entries: [],
+        };
+
+  for (const candidate of candidates) {
+    const candidateUrl = normalizeComparableUrl(candidate.url);
+    const candidateTitle = normalizeComparableTitle(candidate.title);
+
+    const existingIdx = targetSection.entries.findIndex((entry) => {
+      if (candidate.source_key && entry.source_key && entry.source_key === candidate.source_key) {
+        return true;
+      }
+      if (candidateUrl && normalizeComparableUrl(entry.url) === candidateUrl) {
+        return true;
+      }
+      if (candidateTitle && normalizeComparableTitle(entry.title) === candidateTitle) {
+        return true;
+      }
+      return false;
+    });
+
+    const mergedEntry: SectionEntry = {
+      ...(existingIdx >= 0 ? targetSection.entries[existingIdx] : createEmptyEntry()),
+      title: candidate.title,
+      subtitle: candidate.subtitle,
+      period: candidate.period,
+      url: candidate.url,
+      source_key: candidate.source_key,
+      meta: candidate.meta,
+      description: candidate.description,
+      bullets: [...candidate.bullets],
+    };
+
+    if (existingIdx >= 0) {
+      targetSection.entries[existingIdx] = mergedEntry;
+      updatedCount += 1;
+    } else {
+      targetSection.entries.push(mergedEntry);
+      createdCount += 1;
+    }
+  }
+
+  if (targetIdx >= 0) {
+    nextSections[targetIdx] = targetSection;
+  } else {
+    nextSections.push(targetSection);
+  }
+
+  return {
+    sections: normalizeClientSections(nextSections),
+    createdCount,
+    updatedCount,
+  };
+};
 
 const upsertGeneratedSkillsSection = (
   sections: PortfolioSection[],
@@ -39,6 +161,7 @@ const PortfolioEditPage: React.FC = () => {
   const navigate = useNavigate();
   const { showSuccess, showError } = useToast();
   const portfolioQuery = useUserPortfolio();
+  const profileQuery = useUserProfile();
   const portfolio = portfolioQuery.data;
   const updateMutation = useUpdatePortfolioSections(portfolio?._id);
 
@@ -46,6 +169,8 @@ const PortfolioEditPage: React.FC = () => {
   const [initialized, setInitialized] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [generatingSkills, setGeneratingSkills] = useState(false);
+  const [auditOpen, setAuditOpen] = useState(false);
+  const [githubImportOpen, setGithubImportOpen] = useState(false);
 
   useEffect(() => {
     if (portfolio && !initialized) {
@@ -106,6 +231,30 @@ const PortfolioEditPage: React.FC = () => {
     }
   };
 
+  const handleApplyPolishedBullets = (
+    sectionId: string,
+    entryIndex: number,
+    polishedBullets: string[]
+  ) => {
+    setSections((prev) => applyPolishedEntryBullets(prev, sectionId, entryIndex, polishedBullets));
+    showSuccess('Polished bullets applied to editor. Review and click Save Changes.');
+  };
+
+  const handleImportGitHubCandidates = (candidates: GitHubImportCandidate[]) => {
+    const result = mergeGitHubCandidatesIntoSections(sections, candidates);
+    setSections(result.sections);
+    const parts: string[] = [];
+    if (result.createdCount > 0) {
+      parts.push(`added ${result.createdCount}`);
+    }
+    if (result.updatedCount > 0) {
+      parts.push(`updated ${result.updatedCount}`);
+    }
+    showSuccess(
+      `GitHub import ${parts.join(' and ')} project${candidates.length === 1 ? '' : 's'}. Review and click Save Changes.`
+    );
+  };
+
   const handleSave = async () => {
     setSaveError(null);
     try {
@@ -131,6 +280,22 @@ const PortfolioEditPage: React.FC = () => {
         saving={updateMutation.isPending}
         secondaryActions={
           <>
+            <Button
+              variant="outlined"
+              startIcon={<FactCheckIcon />}
+              onClick={() => setAuditOpen(true)}
+              disabled={updateMutation.isPending || sections.length === 0}
+            >
+              Audit Bullets
+            </Button>
+            <Button
+              variant="outlined"
+              startIcon={<GitHubIcon />}
+              onClick={() => setGithubImportOpen(true)}
+              disabled={updateMutation.isPending}
+            >
+              Import from GitHub
+            </Button>
             <Button
               variant="outlined"
               startIcon={
@@ -163,6 +328,20 @@ const PortfolioEditPage: React.FC = () => {
       )}
 
       <SectionsEditor sections={sections} onChange={setSections} />
+
+      <BulletAuditDialog
+        open={auditOpen}
+        onClose={() => setAuditOpen(false)}
+        sections={sections}
+        onApplyPolishedBullets={handleApplyPolishedBullets}
+      />
+
+      <GitHubImportDialog
+        open={githubImportOpen}
+        onClose={() => setGithubImportOpen(false)}
+        defaultGithub={profileQuery.data?.personal_information?.github ?? ''}
+        onImportSelected={handleImportGitHubCandidates}
+      />
     </Box>
   );
 };

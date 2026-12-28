@@ -63,7 +63,9 @@ describe('AgentTokensPage', () => {
     expect(screen.getByText('Existing Token')).toBeTruthy();
     expect(screen.getByText('Never expires')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: /generate new token/i }));
+    const openButton = screen.getByRole('button', { name: /generate new token/i });
+    openButton.focus();
+    fireEvent.click(openButton);
 
     const nameInput = screen.getByLabelText(/token name/i);
     fireEvent.change(nameInput, { target: { value: 'Cursor MCP' } });
@@ -88,5 +90,71 @@ describe('AgentTokensPage', () => {
 
     expect(await screen.findByText(/token generated: cursor mcp/i)).toBeTruthy();
     expect(screen.getByRole('button', { name: /copy ready mcp config/i })).toBeTruthy();
+  });
+
+  it('includes portfolios:write in Portfolio & Profile group and MCP Assistant / Full Automation presets', async () => {
+    mutateAsyncCreate.mockResolvedValue({
+      id: 'tok-3',
+      label: 'Portfolio Sync Bot',
+      scopes: [
+        'profiles:read',
+        'portfolios:write',
+        'resumes:read',
+        'resumes:write',
+        'cover_letters:read',
+        'cover_letters:write',
+        'applications:read',
+        'applications:write',
+        'jobs:extract',
+      ],
+      is_active: true,
+      expires_at: null,
+      last_used_at: null,
+      created_at: '2026-12-22T10:00:00Z',
+      raw_token: 'yarba_pat_portfolio_sync',
+    });
+
+    render(
+      <MemoryRouter>
+        <AgentTokensPage />
+      </MemoryRouter>
+    );
+
+    const openButton = screen.getByRole('button', { name: /generate new token/i });
+    openButton.focus();
+    fireEvent.click(openButton);
+
+    expect(screen.getByText('Write portfolio entries')).toBeTruthy();
+    expect(screen.getByText('portfolios:write')).toBeTruthy();
+
+    const portfolioWriteCheckbox = screen.getByLabelText(
+      'Write portfolio entries'
+    ) as HTMLInputElement;
+    // Selected by default under MCP Assistant preset
+    expect(portfolioWriteCheckbox.checked).toBe(true);
+
+    // Unchecked under Read-only preset
+    fireEvent.click(screen.getByRole('button', { name: 'Read-only' }));
+    expect(portfolioWriteCheckbox.checked).toBe(false);
+
+    // Checked under Full Automation preset
+    fireEvent.click(screen.getByRole('button', { name: 'Full Automation' }));
+    expect(portfolioWriteCheckbox.checked).toBe(true);
+
+    fireEvent.change(screen.getByLabelText(/token name/i), {
+      target: { value: 'Portfolio Sync Bot' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^generate token$/i }));
+
+    await waitFor(() => {
+      expect(mutateAsyncCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          label: 'Portfolio Sync Bot',
+          scopes: expect.arrayContaining(['portfolios:write']),
+        })
+      );
+    });
+
+    expect(await screen.findByText(/token generated: portfolio sync bot/i)).toBeTruthy();
   });
 });

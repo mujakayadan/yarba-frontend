@@ -92,3 +92,126 @@ export const generatePortfolioSkills = async (payload?: {
   );
   return response.data;
 };
+
+export type BulletIssueKind =
+  | 'too_short'
+  | 'too_long'
+  | 'multi_sentence'
+  | 'weak_verb'
+  | 'fluff'
+  | 'low_specificity'
+  | 'formatting'
+  | 'broken_grammar'
+  | 'duplicate'
+  | 'entry_bullet_count';
+
+export type BulletIssueSeverity = 'error' | 'warning' | 'info';
+
+export interface BulletIssue {
+  kind: BulletIssueKind;
+  severity: BulletIssueSeverity;
+  message: string;
+  match: string | null;
+}
+
+export interface BulletAuditResult {
+  index: number;
+  text: string;
+  word_count: number;
+  score: number;
+  issues: BulletIssue[];
+}
+
+export interface EntryAuditResult {
+  entry_index: number;
+  title: string;
+  subtitle: string;
+  source_key: string | null;
+  bullet_count: number;
+  score: number;
+  issues: BulletIssue[];
+  bullets: BulletAuditResult[];
+}
+
+export interface SectionAuditResult {
+  section_id: string;
+  title: string;
+  layout: string;
+  entry_count: number;
+  bullet_count: number;
+  score: number;
+  entries: EntryAuditResult[];
+}
+
+export interface PortfolioBulletAuditResponse {
+  overall_score: number;
+  total_bullets: number;
+  total_issues: number;
+  issue_counts: Record<string, number>;
+  sections: SectionAuditResult[];
+}
+
+export interface PolishBulletsRequest {
+  entry_title: string;
+  bullets: string[];
+  context?: string | null;
+}
+
+export interface PolishBulletsResponse {
+  original_bullets: string[];
+  polished_bullets: string[];
+  before_score: number;
+  after_score: number;
+  before_audit: EntryAuditResult;
+  after_audit: EntryAuditResult;
+}
+
+export interface GitHubImportRequest {
+  github_username_or_url: string;
+  repo_names?: string[] | null;
+  max_repos?: number;
+  apply?: boolean;
+}
+
+export interface GitHubImportCandidate {
+  source_key: string;
+  title: string;
+  subtitle: string;
+  period: string;
+  url: string | null;
+  meta: string;
+  description: string;
+  bullets: string[];
+  already_exists: boolean;
+  bullet_audit: EntryAuditResult;
+}
+
+export interface GitHubImportResponse {
+  login: string;
+  candidates: GitHubImportCandidate[];
+  applied_count: number;
+}
+
+export const auditPortfolioBullets = async (
+  sections?: PortfolioSection[]
+): Promise<PortfolioBulletAuditResponse> => {
+  const response = await api.post<PortfolioBulletAuditResponse>(
+    '/portfolios/audit-bullets',
+    sections ? { sections } : {}
+  );
+  return response.data;
+};
+
+export const polishPortfolioBullets = async (
+  payload: PolishBulletsRequest
+): Promise<PolishBulletsResponse> => {
+  const response = await api.post<PolishBulletsResponse>('/portfolios/polish-bullets', payload);
+  return response.data;
+};
+
+export const importGitHubRepos = async (
+  payload: GitHubImportRequest
+): Promise<GitHubImportResponse> => {
+  const response = await api.post<GitHubImportResponse>('/portfolios/import/github', payload);
+  return response.data;
+};
