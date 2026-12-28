@@ -137,4 +137,68 @@ describe('PortfolioEditPage helpers', () => {
     ]);
     expect(result.sections[0].entries[1].title).toBe('Brand New');
   });
+
+  it('prioritizes source_key and never overwrites a same-title entry with a different source_key', () => {
+    const existing: PortfolioSection[] = [
+      {
+        id: 'sec-proj',
+        title: 'Projects',
+        layout: 'bullets',
+        order: 0,
+        enabled: true,
+        text: '',
+        groups: [],
+        entries: [
+          {
+            title: 'api',
+            subtitle: 'Org A',
+            location: '',
+            period: '2025',
+            url: 'https://github.com/org-a/api',
+            source_key: 'github:org-a/api',
+            meta: '',
+            description: '',
+            bullets: ['Org A bullet.'],
+          },
+          {
+            title: 'api',
+            subtitle: 'Org B',
+            location: '',
+            period: '2025',
+            url: 'https://github.com/org-b/api',
+            source_key: 'github:org-b/api',
+            meta: '',
+            description: '',
+            bullets: ['Org B old bullet.'],
+          },
+        ],
+      },
+    ];
+
+    const result = mergeGitHubCandidatesIntoSections(existing, [
+      makeCandidate({
+        source_key: 'github:org-b/api',
+        title: 'api',
+        subtitle: 'Org B updated',
+        url: 'https://github.com/org-b/api',
+        bullets: ['Org B updated bullet.'],
+        already_exists: true,
+      }),
+      makeCandidate({
+        source_key: 'github:org-c/api',
+        title: 'api',
+        subtitle: 'Org C',
+        url: 'https://github.com/org-c/api',
+        bullets: ['Org C bullet.'],
+        already_exists: false,
+      }),
+    ]);
+
+    expect(result.updatedCount).toBe(1);
+    expect(result.createdCount).toBe(1);
+    expect(result.sections[0].entries).toHaveLength(3);
+    expect(result.sections[0].entries[0].bullets).toEqual(['Org A bullet.']);
+    expect(result.sections[0].entries[1].bullets).toEqual(['Org B updated bullet.']);
+    expect(result.sections[0].entries[2].source_key).toBe('github:org-c/api');
+  });
 });
