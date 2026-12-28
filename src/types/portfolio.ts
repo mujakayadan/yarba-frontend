@@ -14,6 +14,7 @@ export interface SectionEntry {
   end_date?: string | null;
   current?: boolean;
   url?: string | null;
+  source_key?: string | null;
   meta: string;
   description: string;
   bullets: string[];
@@ -64,6 +65,7 @@ export const createEmptyEntry = (): SectionEntry => ({
   end_date: null,
   current: false,
   url: null,
+  source_key: null,
   meta: '',
   description: '',
   bullets: [],

@@ -62,6 +62,7 @@ export type AgentTokenScope =
   | 'cover_letters:read'
   | 'cover_letters:write'
   | 'profiles:read'
+  | 'portfolios:write'
   | 'applications:read'
   | 'applications:write'
   | 'applications:demographics:read'
@@ -141,6 +142,11 @@ export const AGENT_TOKEN_SCOPES: readonly {
     value: 'profiles:read',
     label: 'Read profile',
     description: 'Access personal information for autofill',
+  },
+  {
+    value: 'portfolios:write',
+    label: 'Write portfolio entries',
+    description: 'Upsert projects, publications, and portfolio sections from CI or MCP agents',
   },
 ] as const;
 
