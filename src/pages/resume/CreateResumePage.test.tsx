@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   createResume: vi.fn(),
+  followJob: vi.fn(),
+  changeJob: vi.fn(),
   extractJobDetails: vi.fn(),
   createCoverLetter: vi.fn(),
   createApplication: vi.fn(),
@@ -32,6 +34,10 @@ vi.mock('../../providers/QueryProvider', () => ({
   },
 }));
 
+vi.mock('../../services/resumeJobs', () => ({
+  followJob: mocks.followJob,
+  changeJob: mocks.changeJob,
+}));
 vi.mock('../../services/resumeService', () => ({
   createResume: mocks.createResume,
   extractJobDetails: mocks.extractJobDetails,
@@ -50,6 +56,7 @@ import CreateResumePage from './CreateResumePage';
 describe('CreateResumePage Apply Kit and Tailor context', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.createResume.mockResolvedValue({ job_id: 'abc', state: 'queued', sequence: 1 });
     mocks.invalidateQueries.mockResolvedValue(undefined);
   });
 
@@ -59,7 +66,7 @@ describe('CreateResumePage Apply Kit and Tailor context', () => {
       title: 'Staff Engineer',
       description: 'Build distributed systems',
     });
-    mocks.createResume.mockResolvedValue({
+    mocks.followJob.mockResolvedValue({
       id: 'res-1',
       title: 'Acme Staff Engineer',
       job_title: 'Staff Engineer',
@@ -107,11 +114,14 @@ describe('CreateResumePage Apply Kit and Tailor context', () => {
     await waitFor(() => {
       expect(mocks.extractJobDetails).toHaveBeenCalledWith('https://jobs.example.com/1');
     });
-    expect(mocks.createResume).toHaveBeenCalledWith({
-      job_description: 'Build distributed systems',
-      job_description_url: 'https://jobs.example.com/1',
-      template_id: 'modern',
-    });
+    expect(mocks.createResume).toHaveBeenCalledWith(
+      {
+        job_description: 'Build distributed systems',
+        job_description_url: 'https://jobs.example.com/1',
+        template_id: 'modern',
+      },
+      expect.any(String)
+    );
     expect(mocks.createCoverLetter).toHaveBeenCalledWith({
       resume_id: 'res-1',
       generate_pdf: true,
@@ -134,7 +144,7 @@ describe('CreateResumePage Apply Kit and Tailor context', () => {
 
   it('handles partial failure cleanly when cover letter generation fails after resume creation', async () => {
     const user = userEvent.setup();
-    mocks.createResume.mockResolvedValue({
+    mocks.followJob.mockResolvedValue({
       id: 'res-2',
       title: 'Beta Engineer',
       template_id: 'classic',
@@ -168,5 +178,28 @@ describe('CreateResumePage Apply Kit and Tailor context', () => {
     expect(screen.getByRole('button', { name: 'View Resume' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Create Cover Letter' })).toBeInTheDocument();
     expect(mocks.createApplication).not.toHaveBeenCalled();
+  });
+
+  it('reopens a failed job and retries it without submitting a second resume', async () => {
+    const user = userEvent.setup();
+    mocks.followJob
+      .mockImplementationOnce(async (_id, report) => {
+        report({ state: 'failed', message: 'Generation failed', retryable: true });
+        return null;
+      })
+      .mockResolvedValueOnce({ id: 'finished' });
+    mocks.changeJob.mockResolvedValueOnce({ state: 'queued', message: 'Retrying' });
+    render(
+      <MemoryRouter initialEntries={['/resumes/new?job=pending']}>
+        <Routes>
+          <Route path="/resumes/new" element={<CreateResumePage />} />
+          <Route path="/resumes/finished" element={<div>Published resume</div>} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await user.click(await screen.findByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Published resume')).toBeInTheDocument();
+    expect(mocks.changeJob).toHaveBeenCalledWith('pending', 'retry');
+    expect(mocks.createResume).not.toHaveBeenCalled();
   });
 });
