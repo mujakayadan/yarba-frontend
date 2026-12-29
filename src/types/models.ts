@@ -154,7 +154,6 @@ export interface Resume {
     sections?: PortfolioSection[];
   };
   match_analysis?: ResumeMatchAnalysis | null;
-  latex_content?: string; // The generated LaTeX source code
   pdf_path?: string; // Path to the generated PDF file
   version: number; // Version number for tracking revisions
   is_cover_letter: boolean; // Should be false for Resume objects

@@ -16,7 +16,7 @@ The web app is the primary UI for [yarba-backend](https://github.com/mujakayadan
 | Area                            | What you can do                                                                                                                         |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | **Portfolio**                   | Build and edit your career dataset (experience, skills, projects, life story) — the source of truth for all AI output                   |
-| **Resumes & cover letters**     | Generate tailored LaTeX PDFs from portfolio + job posting; edit and download                                                            |
+| **Resumes & cover letters**     | Generate tailored Typst PDFs from portfolio + job posting; edit and download                                                            |
 | **Job scraping**                | Paste a job URL to extract title and description for resume/cover-letter tailoring                                                      |
 | **Applications**                | Track job applications and statuses                                                                                                     |
 | **One-click portfolio website** | Choose theme → subdomain → **Create & Deploy** → live site at `{subdomain}.yarba.app`                                                   |
@@ -158,3 +158,9 @@ Configured for **Vercel** (`vercel.json`: `pnpm install --frozen-lockfile` + `pn
 ## License
 
 This project is licensed under the [Elastic License 2.0](./LICENSE) (ELv2). The source is available for use, study, and contribution, but you may not provide it to third parties as a hosted or managed service that offers a substantial set of YARBA’s features. Third-party dependencies retain their own licenses.
+
+## Resume generation
+
+Creation and regeneration each send an idempotent request and follow the returned job through an authenticated SSE connection. The progress link includes the job ID and can be reopened after a refresh. The resumes list links to active and retryable jobs. If streaming fails, the client checks job status and reconnects. Cancelling before finalization stops publication. Retry resumes a failed job when the server allows another attempt.
+
+Apply Kit continues with the cover letter and application after the résumé is ready. Keep the creation page open for those steps, or return to the progress link in the same tab. The résumé remains available if a later step fails.

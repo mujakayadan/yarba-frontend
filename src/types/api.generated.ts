@@ -276,12 +276,32 @@ export interface paths {
      */
     post: operations["upload_cover_letter_pdf_api_v1_cover_letters__cover_letter_id__upload_pdf_post"];
   };
+  "/api/v1/jobs": {
+    /** List Jobs */
+    get: operations["list_jobs_api_v1_jobs_get"];
+  };
   "/api/v1/jobs/extract/": {
     /**
      * Extract Job Details from URL
      * @description Extracts job title, description, and other relevant details from a given job posting URL.
      */
     post: operations["extract_job_details_api_v1_jobs_extract__post"];
+  };
+  "/api/v1/jobs/{job_id}": {
+    /** Get Job */
+    get: operations["get_job_api_v1_jobs__job_id__get"];
+  };
+  "/api/v1/jobs/{job_id}/cancel": {
+    /** Cancel Job */
+    post: operations["cancel_job_api_v1_jobs__job_id__cancel_post"];
+  };
+  "/api/v1/jobs/{job_id}/events": {
+    /** Stream Job */
+    get: operations["stream_job_api_v1_jobs__job_id__events_get"];
+  };
+  "/api/v1/jobs/{job_id}/retry": {
+    /** Retry Job */
+    post: operations["retry_job_api_v1_jobs__job_id__retry_post"];
   };
   "/api/v1/legal/acceptances": {
     /** Accept Documents */
@@ -360,6 +380,13 @@ export interface paths {
      */
     get: operations["check_subdomain_availability_api_v1_portfolio_websites_subdomain_check__subdomain__get"];
   };
+  "/api/v1/portfolio/analytics": {
+    /**
+     * Get owner portfolio & blog analytics summary
+     * @description Return aggregated views, sessions, clicks, and recent activity for the signed-in owner.
+     */
+    get: operations["get_owner_portfolio_analytics_api_v1_portfolio_analytics_get"];
+  };
   "/api/v1/portfolios/": {
     /**
      * Get Portfolios
@@ -372,6 +399,13 @@ export interface paths {
      */
     post: operations["create_portfolio_api_v1_portfolios__post"];
   };
+  "/api/v1/portfolios/audit-bullets": {
+    /**
+     * Audit Portfolio Bullets
+     * @description Run the deterministic bullet quality rubric on provided or saved portfolio sections.
+     */
+    post: operations["audit_portfolio_bullets_api_v1_portfolios_audit_bullets_post"];
+  };
   "/api/v1/portfolios/by-profile/{profile_id}": {
     /**
      * Get Portfolio By Profile
@@ -379,17 +413,38 @@ export interface paths {
      */
     get: operations["get_portfolio_by_profile_api_v1_portfolios_by_profile__profile_id__get"];
   };
+  "/api/v1/portfolios/entries/upsert": {
+    /**
+     * Upsert Portfolio Entry
+     * @description Idempotently create or update a portfolio section entry (JWT or PAT with portfolios:write).
+     */
+    post: operations["upsert_portfolio_entry_api_v1_portfolios_entries_upsert_post"];
+  };
+  "/api/v1/portfolios/generate-skills": {
+    /**
+     * Generate Portfolio Skills
+     * @description Generate uncapped, domain-accurate skill categories from the user's portfolio.
+     */
+    post: operations["generate_portfolio_skills_api_v1_portfolios_generate_skills_post"];
+  };
+  "/api/v1/portfolios/import/github": {
+    /**
+     * Import Github Projects
+     * @description Preview or idempotently import public non-fork GitHub repositories into Projects.
+     */
+    post: operations["import_github_projects_api_v1_portfolios_import_github_post"];
+  };
   "/api/v1/portfolios/parse-document": {
     /**
      * Parse Portfolio Document
-     * @description Parse an uploaded PDF or DOCX document into an unsaved dynamic Portfolio payload.
+     * @description Parse an uploaded PDF or DOCX document into dynamic sections and personal info.
      */
     post: operations["parse_portfolio_document_api_v1_portfolios_parse_document_post"];
   };
   "/api/v1/portfolios/parse-documents": {
     /**
      * Parse Portfolio Documents
-     * @description Parse and merge multiple PDF or DOCX documents into an unsaved dynamic Portfolio payload.
+     * @description Parse and merge multiple PDF or DOCX documents into dynamic sections and personal info.
      */
     post: operations["parse_portfolio_documents_api_v1_portfolios_parse_documents_post"];
   };
@@ -399,6 +454,13 @@ export interface paths {
      * @description Parse one or more academic transcript files into a timeline Education section.
      */
     post: operations["parse_transcript_documents_api_v1_portfolios_parse_transcript_post"];
+  };
+  "/api/v1/portfolios/polish-bullets": {
+    /**
+     * Polish Portfolio Bullets
+     * @description Preview rubric-compliant XYZ rewrites for an entry's bullets without mutating the DB.
+     */
+    post: operations["polish_portfolio_bullets_api_v1_portfolios_polish_bullets_post"];
   };
   "/api/v1/portfolios/{portfolio_id}": {
     /**
@@ -553,6 +615,13 @@ export interface paths {
      */
     get: operations["get_profile_api_v1_profiles__profile_id__get"];
   };
+  "/api/v1/public/portfolio/analytics/popular": {
+    /**
+     * Get public per-slug engagement ranking for a portfolio or blog
+     * @description Returns aggregate per-slug engagement counts (views, PDF downloads, DOI clicks, repo clicks) and a weighted score for sorting published articles or papers. Never exposes visitor PII, session IDs, IP hashes, referrers, or user agents.
+     */
+    get: operations["get_public_popular_analytics_api_v1_public_portfolio_analytics_popular_get"];
+  };
   "/api/v1/public/portfolio/chat": {
     /**
      * Chat with portfolio AI assistant
@@ -567,9 +636,30 @@ export interface paths {
      */
     get: operations["get_public_portfolio_content_api_v1_public_portfolio_content_get"];
   };
+  "/api/v1/public/portfolio/events": {
+    /**
+     * Ingest public portfolio or blog activity events
+     * @description Accepts a single event JSON object, `{events: [...]}`, or a JSON array of up to 25 events. Supports `application/json` and `text/plain` bodies for zero-preflight `navigator.sendBeacon` and `fetch(..., { keepalive: true })`.
+     */
+    post: operations["ingest_portfolio_events_api_v1_public_portfolio_events_post"];
+  };
   "/api/v1/public/portfolio/reports": {
     /** Submit Abuse Report */
     post: operations["submit_abuse_report_api_v1_public_portfolio_reports_post"];
+  };
+  "/api/v1/public/portfolio/voice": {
+    /**
+     * Synthesize opt-in portfolio voice audio
+     * @description Returns an `audio/mpeg` binary stream synthesized with the portfolio owner's opt-in ElevenLabs voice_id stored server-side. Returns 403 if the owner has not opted in, 404 if the subdomain is unpublished, and 503 if voice synthesis is not configured.
+     */
+    post: operations["synthesize_portfolio_voice_api_v1_public_portfolio_voice_post"];
+  };
+  "/api/v1/public/portfolio/voice/clips/{clip_id}": {
+    /**
+     * Fetch a short-lived conversation-mode voice clip
+     * @description Return a short-lived MP3 audio clip generated during conversation mode.
+     */
+    get: operations["get_portfolio_voice_clip_api_v1_public_portfolio_voice_clips__clip_id__get"];
   };
   "/api/v1/resumes": {
     /**
@@ -579,7 +669,7 @@ export interface paths {
     get: operations["get_resumes_api_v1_resumes_get"];
     /**
      * Create Resume
-     * @description Create a resume, generate tailored content via LLM, and optionally compile PDF.
+     * @description Queue résumé generation. Follow /jobs/{job_id}/events for progress.
      */
     post: operations["create_resume_api_v1_resumes_post"];
   };
@@ -593,7 +683,7 @@ export interface paths {
   "/api/v1/resumes/templates": {
     /**
      * Get Available Templates
-     * @description Get available resume LaTeX templates.
+     * @description Get available resume Typst templates.
      */
     get: operations["get_available_templates_api_v1_resumes_templates_get"];
   };
@@ -621,6 +711,13 @@ export interface paths {
      */
     post: operations["duplicate_resume_api_v1_resumes__resume_id__duplicate_post"];
   };
+  "/api/v1/resumes/{resume_id}/fit-pages": {
+    /**
+     * Fit Resume Pages
+     * @description Compile, measure, and iteratively adjust an existing resume to fit target_pages.
+     */
+    post: operations["fit_resume_pages_api_v1_resumes__resume_id__fit_pages_post"];
+  };
   "/api/v1/resumes/{resume_id}/pdf": {
     /**
      * Get Resume Pdf
@@ -643,7 +740,7 @@ export interface paths {
   "/api/v1/resumes/{resume_id}/regenerate": {
     /**
      * Regenerate Resume
-     * @description Regenerate resume content and optionally recompile PDF.
+     * @description Queue regeneration and publish to this résumé after successful generation.
      */
     post: operations["regenerate_resume_api_v1_resumes__resume_id__regenerate_post"];
   };
@@ -660,6 +757,18 @@ export interface paths {
      * @description Liveness probe endpoint.
      */
     get: operations["liveness_check_healthz_get"];
+  };
+  "/mcp": {
+    /**
+     * YARBA remote MCP server discovery
+     * @description Return non-sensitive metadata describing the YARBA remote MCP endpoint.
+     */
+    get: operations["mcp_discovery_mcp_get"];
+    /**
+     * YARBA remote MCP JSON-RPC 2.0 endpoint
+     * @description Handle MCP Streamable HTTP JSON-RPC 2.0 requests for the authenticated user.
+     */
+    post: operations["mcp_endpoint_mcp_post"];
   };
   "/readyz": {
     /**
@@ -986,6 +1095,7 @@ export interface components {
     Body_parse_portfolio_document_api_v1_portfolios_parse_document_post: {
       /**
        * File
+       * Format: binary
        * @description Portfolio document (PDF or DOCX) to upload and parse.
        */
       file: string;
@@ -1010,19 +1120,65 @@ export interface components {
     Body_upload_cover_letter_pdf_api_v1_cover_letters__cover_letter_id__upload_pdf_post: {
       /**
        * File
+       * Format: binary
        * @description PDF file to upload
        */
       file: string;
     };
     /** Body_upload_profile_picture_api_v1_profiles_me_profile_picture_post */
     Body_upload_profile_picture_api_v1_profiles_me_profile_picture_post: {
-      /** File */
+      /**
+       * File
+       * Format: binary
+       */
       file: string;
     };
     /** Body_upload_signature_api_v1_profiles_me_signature_post */
     Body_upload_signature_api_v1_profiles_me_signature_post: {
-      /** File */
+      /**
+       * File
+       * Format: binary
+       */
       file: string;
+    };
+    /**
+     * BulletAuditResult
+     * @description Audit result for a single bullet.
+     */
+    BulletAuditResult: {
+      /**
+       * Index
+       * @default 0
+       */
+      index?: number;
+      /** Issues */
+      issues?: components["schemas"]["BulletIssue"][];
+      /** Score */
+      score: number;
+      /** Text */
+      text: string;
+      /** Word Count */
+      word_count: number;
+    };
+    /**
+     * BulletIssue
+     * @description A single deterministic quality finding on a bullet or entry.
+     */
+    BulletIssue: {
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "too_short" | "too_long" | "multi_sentence" | "weak_verb" | "fluff" | "low_specificity" | "formatting" | "broken_grammar" | "duplicate" | "entry_bullet_count" | "empty_body";
+      /** Match */
+      match?: string | null;
+      /** Message */
+      message: string;
+      /**
+       * Severity
+       * @enum {string}
+       */
+      severity: "error" | "warning" | "info";
     };
     /**
      * ChangePasswordRequest
@@ -1127,6 +1283,13 @@ export interface components {
       /** Title */
       title?: string | null;
     };
+    /** DailyViewMetric */
+    DailyViewMetric: {
+      /** Date */
+      date: string;
+      /** Views */
+      views: number;
+    };
     /**
      * DeletionStatus
      * @enum {string}
@@ -1211,6 +1374,40 @@ export interface components {
      */
     DisabilityStatus: "decline_to_answer" | "no" | "yes";
     /**
+     * EntryAuditResult
+     * @description Audit result for a single portfolio entry.
+     */
+    EntryAuditResult: {
+      /**
+       * Bullet Count
+       * @default 0
+       */
+      bullet_count?: number;
+      /** Bullets */
+      bullets?: components["schemas"]["BulletAuditResult"][];
+      /**
+       * Entry Index
+       * @default 0
+       */
+      entry_index?: number;
+      /** Issues */
+      issues?: components["schemas"]["BulletIssue"][];
+      /** Score */
+      score: number;
+      /** Source Key */
+      source_key?: string | null;
+      /**
+       * Subtitle
+       * @default
+       */
+      subtitle?: string;
+      /**
+       * Title
+       * @default
+       */
+      title?: string;
+    };
+    /**
      * ExportStatus
      * @enum {string}
      */
@@ -1234,6 +1431,102 @@ export interface components {
      * @enum {string}
      */
     GenderIdentity: "decline_to_answer" | "male" | "female" | "nonbinary";
+    /**
+     * GenerateSkillsRequest
+     * @description Optional payload for generating skill categories from portfolio sections.
+     */
+    GenerateSkillsRequest: {
+      /**
+       * Apply
+       * @default false
+       */
+      apply?: boolean;
+      /** Sections */
+      sections?: components["schemas"]["PortfolioSection"][] | null;
+    };
+    /**
+     * GenerateSkillsResponse
+     * @description Generated skills section and optionally persisted portfolio.
+     */
+    GenerateSkillsResponse: {
+      portfolio?: components["schemas"]["Portfolio"] | null;
+      section: components["schemas"]["PortfolioSection"];
+    };
+    /**
+     * GitHubImportCandidate
+     * @description A drafted Projects entry candidate derived from a public GitHub repo.
+     */
+    GitHubImportCandidate: {
+      /**
+       * Already Exists
+       * @default false
+       */
+      already_exists?: boolean;
+      bullet_audit: components["schemas"]["EntryAuditResult"];
+      /** Bullets */
+      bullets?: string[];
+      /**
+       * Description
+       * @default
+       */
+      description?: string;
+      /**
+       * Meta
+       * @default
+       */
+      meta?: string;
+      /**
+       * Period
+       * @default
+       */
+      period?: string;
+      /** Source Key */
+      source_key: string;
+      /**
+       * Subtitle
+       * @default
+       */
+      subtitle?: string;
+      /** Title */
+      title: string;
+      /** Url */
+      url?: string | null;
+    };
+    /**
+     * GitHubImportRequest
+     * @description Request to preview or apply GitHub repository imports into Projects.
+     */
+    GitHubImportRequest: {
+      /**
+       * Apply
+       * @default false
+       */
+      apply?: boolean;
+      /** Github Username Or Url */
+      github_username_or_url: string;
+      /**
+       * Max Repos
+       * @default 6
+       */
+      max_repos?: number;
+      /** Repo Names */
+      repo_names?: string[] | null;
+    };
+    /**
+     * GitHubImportResponse
+     * @description Response from GitHub repository import preview or apply.
+     */
+    GitHubImportResponse: {
+      /**
+       * Applied Count
+       * @default 0
+       */
+      applied_count?: number;
+      /** Candidates */
+      candidates?: components["schemas"]["GitHubImportCandidate"][];
+      /** Login */
+      login: string;
+    };
     /**
      * GoogleOAuthRequest
      * @description Google ID token presented by a first-party client.
@@ -1360,6 +1653,33 @@ export interface components {
        * @description Time taken for the extraction process.
        */
       extraction_time?: string | null;
+    };
+    /** JobStatus */
+    JobStatus: {
+      /** Job Id */
+      job_id: string;
+      /** Message */
+      message: string;
+      /** Page Fit */
+      page_fit?: {
+        [key: string]: unknown;
+      } | null;
+      /** Reason */
+      reason?: ("clearance" | "generation") | null;
+      /** Resume Id */
+      resume_id?: string | null;
+      /**
+       * Retryable
+       * @default false
+       */
+      retryable?: boolean;
+      /** Sequence */
+      sequence: number;
+      /**
+       * State
+       * @enum {string}
+       */
+      state: "queued" | "analyzing" | "tailoring" | "compiling" | "fitting" | "finalizing" | "completed" | "failed" | "cancelled";
     };
     /**
      * LLMUsage
@@ -1739,6 +2059,21 @@ export interface components {
       total: number;
     };
     /**
+     * ParsedPortfolioResponse
+     * @description Parsed portfolio sections plus extracted contact/personal information.
+     */
+    ParsedPortfolioResponse: {
+      /** Personal Information */
+      personal_information?: {
+        [key: string]: string;
+      } | null;
+      /**
+       * Sections
+       * @default []
+       */
+      sections?: components["schemas"]["PortfolioSection"][];
+    };
+    /**
      * PasswordLoginRequest
      * @description Native password login request.
      */
@@ -1849,6 +2184,64 @@ export interface components {
       website?: string | null;
     };
     /**
+     * PolishBulletsRequest
+     * @description Request to polish bullets for a single entry (preview only; never mutates DB).
+     */
+    PolishBulletsRequest: {
+      /** Bullets */
+      bullets: string[];
+      /** Context */
+      context?: string | null;
+      /** Entry Title */
+      entry_title: string;
+    };
+    /**
+     * PolishBulletsResponse
+     * @description Before/after comparison of polished bullets with deterministic rubric scores.
+     */
+    PolishBulletsResponse: {
+      after_audit: components["schemas"]["EntryAuditResult"];
+      /** After Score */
+      after_score: number;
+      before_audit: components["schemas"]["EntryAuditResult"];
+      /** Before Score */
+      before_score: number;
+      /** Original Bullets */
+      original_bullets: string[];
+      /** Polished Bullets */
+      polished_bullets: string[];
+    };
+    /**
+     * PopularEngagementItem
+     * @description Anonymized per-slug engagement metrics for public sorting.
+     */
+    PopularEngagementItem: {
+      /**
+       * Doiclicks
+       * @default 0
+       */
+      doiClicks?: number;
+      /**
+       * Pdfdownloads
+       * @default 0
+       */
+      pdfDownloads?: number;
+      /**
+       * Repoclicks
+       * @default 0
+       */
+      repoClicks?: number;
+      /** Score */
+      score: number;
+      /** Slug */
+      slug: string;
+      /**
+       * Views
+       * @default 0
+       */
+      views?: number;
+    };
+    /**
      * Portfolio
      * @description Portfolio document holding ordered, domain-agnostic sections.
      */
@@ -1894,6 +2287,103 @@ export interface components {
       } | null;
       /** @description ID of the user who owns this portfolio. */
       user_id: components["schemas"]["PydanticObjectId"];
+    };
+    /**
+     * PortfolioAnalyticsSummaryResponse
+     * @description Authenticated owner analytics summary.
+     */
+    PortfolioAnalyticsSummaryResponse: {
+      /**
+       * Blog Cta Clicks
+       * @default 0
+       */
+      blog_cta_clicks?: number;
+      /** By Event */
+      by_event?: {
+        [key: string]: number;
+      };
+      /** By Site */
+      by_site?: {
+        [key: string]: number;
+      };
+      /**
+       * Chat Opens
+       * @default 0
+       */
+      chat_opens?: number;
+      /**
+       * Contact Submits
+       * @default 0
+       */
+      contact_submits?: number;
+      /** Daily Views */
+      daily_views?: components["schemas"]["DailyViewMetric"][];
+      /** Days */
+      days: number;
+      /**
+       * Doi Clicks
+       * @default 0
+       */
+      doi_clicks?: number;
+      /**
+       * Pdf Downloads
+       * @default 0
+       */
+      pdf_downloads?: number;
+      /**
+       * Project Clicks
+       * @default 0
+       */
+      project_clicks?: number;
+      /** Recent Activity */
+      recent_activity?: components["schemas"]["RecentActivityItem"][];
+      /**
+       * Repo Clicks
+       * @default 0
+       */
+      repo_clicks?: number;
+      /** Subdomain */
+      subdomain?: string | null;
+      /** Top Pages */
+      top_pages?: components["schemas"]["TopPageMetric"][];
+      /** Top Targets */
+      top_targets?: components["schemas"]["TopTargetMetric"][];
+      /**
+       * Total Views
+       * @default 0
+       */
+      total_views?: number;
+      /**
+       * Unique Sessions
+       * @default 0
+       */
+      unique_sessions?: number;
+    };
+    /**
+     * PortfolioBulletAuditRequest
+     * @description Optional payload for deterministic portfolio bullet auditing.
+     */
+    PortfolioBulletAuditRequest: {
+      /** Sections */
+      sections?: components["schemas"]["PortfolioSection"][] | null;
+    };
+    /**
+     * PortfolioBulletAuditResponse
+     * @description Full deterministic audit report across portfolio sections.
+     */
+    PortfolioBulletAuditResponse: {
+      /** Issue Counts */
+      issue_counts?: {
+        [key: string]: number;
+      };
+      /** Overall Score */
+      overall_score: number;
+      /** Sections */
+      sections?: components["schemas"]["SectionAuditResult"][];
+      /** Total Bullets */
+      total_bullets: number;
+      /** Total Issues */
+      total_issues: number;
     };
     /** PortfolioChatConversationDetailResponse */
     PortfolioChatConversationDetailResponse: {
@@ -1975,11 +2465,19 @@ export interface components {
       history?: components["schemas"]["ChatMessage"][];
       /** Message */
       message: string;
+      /**
+       * Mode
+       * @default chat
+       * @enum {string}
+       */
+      mode?: "chat" | "conversation";
       /** Subdomain */
       subdomain: string;
     };
     /** PortfolioChatResponse */
     PortfolioChatResponse: {
+      /** Audio Url */
+      audio_url?: string | null;
       /** Conversation Id */
       conversation_id: string;
       /** Response */
@@ -2006,6 +2504,20 @@ export interface components {
        * @default []
        */
       sections?: components["schemas"]["PortfolioSection"][];
+    };
+    /**
+     * PortfolioEventIngestResponse
+     * @description Fast 202 acknowledgement response.
+     */
+    PortfolioEventIngestResponse: {
+      /** Accepted */
+      accepted: number;
+      /**
+       * Status
+       * @default accepted
+       * @constant
+       */
+      status?: "accepted";
     };
     /** PortfolioModerationRequest */
     PortfolioModerationRequest: {
@@ -2070,6 +2582,13 @@ export interface components {
       /** Version */
       version?: string | null;
     };
+    /** PortfolioVoiceRequest */
+    PortfolioVoiceRequest: {
+      /** Subdomain */
+      subdomain: string;
+      /** Text */
+      text: string;
+    };
     /**
      * PortfolioWebsiteConfig
      * @description Configuration for portfolio website generation.
@@ -2080,6 +2599,11 @@ export interface components {
        * @default false
        */
       chatbot_enabled?: boolean;
+      /**
+       * Chatbot Github Context Enabled
+       * @default true
+       */
+      chatbot_github_context_enabled?: boolean;
       /**
        * Chatbot Store Conversations
        * @default false
@@ -2150,6 +2674,13 @@ export interface components {
        * @default modern
        */
       theme?: string;
+      /**
+       * Voice Enabled
+       * @default false
+       */
+      voice_enabled?: boolean;
+      /** Voice Provider Voice Id */
+      voice_provider_voice_id?: string | null;
     };
     /**
      * PortfolioWebsiteRequest
@@ -2374,6 +2905,13 @@ export interface components {
         [key: string]: unknown;
       };
       /**
+       * Selection Mode
+       * @description Content selection mode: 'dynamic' lets AI choose items/bullets by relevance; 'manual' enforces per-section numeric caps.
+       * @default dynamic
+       * @enum {string}
+       */
+      selection_mode?: "dynamic" | "manual";
+      /**
        * Skills
        * @description Skills section preferences
        */
@@ -2417,6 +2955,8 @@ export interface components {
       publications?: {
         [key: string]: unknown;
       } | null;
+      /** Selection Mode */
+      selection_mode?: ("dynamic" | "manual") | null;
       /** Skills */
       skills?: {
         [key: string]: unknown;
@@ -2425,6 +2965,74 @@ export interface components {
       work_experience?: {
         [key: string]: unknown;
       } | null;
+    };
+    /** PublicAward */
+    PublicAward: {
+      /**
+       * Explanation
+       * @default
+       */
+      explanation?: string;
+      /**
+       * Name
+       * @default
+       */
+      name?: string;
+    };
+    /** PublicCareerSummary */
+    PublicCareerSummary: {
+      /**
+       * Default Job Title
+       * @default
+       */
+      default_job_title?: string;
+      /**
+       * Default Summary
+       * @default
+       */
+      default_summary?: string;
+      /** Job Titles */
+      job_titles?: string[];
+      /**
+       * Years Of Experience
+       * @default
+       */
+      years_of_experience?: string;
+    };
+    /** PublicEducation */
+    PublicEducation: {
+      /**
+       * Degree
+       * @default
+       */
+      degree?: string;
+      /**
+       * Degree Type
+       * @default
+       */
+      degree_type?: string;
+      /**
+       * Gpa
+       * @default
+       */
+      gpa?: string;
+      /**
+       * Location
+       * @default
+       */
+      location?: string;
+      /**
+       * Time
+       * @default
+       */
+      time?: string;
+      /** Transcript */
+      transcript?: string[];
+      /**
+       * University Name
+       * @default
+       */
+      university_name?: string;
     };
     /** PublicPersonalInfo */
     PublicPersonalInfo: {
@@ -2444,18 +3052,160 @@ export interface components {
       website?: string | null;
     };
     /**
+     * PublicPopularAnalyticsResponse
+     * @description Public read-only aggregate engagement ranking for a portfolio or blog.
+     */
+    PublicPopularAnalyticsResponse: {
+      /** Days */
+      days: number;
+      /** Items */
+      items?: components["schemas"]["PopularEngagementItem"][];
+      /**
+       * Site
+       * @enum {string}
+       */
+      site: "portfolio" | "blog";
+      /** Subdomain */
+      subdomain: string;
+    };
+    /**
      * PublicPortfolioContent
-     * @description Sanitized dynamic-section portfolio payload for public site consumption.
+     * @description Sanitized portfolio payload for public site consumption.
      */
     PublicPortfolioContent: {
+      /** Awards */
+      awards?: components["schemas"]["PublicAward"][];
+      career_summary?: components["schemas"]["PublicCareerSummary"];
+      /** Education */
+      education?: components["schemas"]["PublicEducation"][];
       /** Life Story */
       life_story?: string | null;
       personal: components["schemas"]["PublicPersonalInfo"];
+      /** Projects */
+      projects?: components["schemas"]["PublicProject"][];
+      /** Publications */
+      publications?: components["schemas"]["PublicPublication"][];
       /** Sections */
       sections?: components["schemas"]["PortfolioSection"][];
+      /** Skills */
+      skills?: components["schemas"]["PublicSkillCategory"][];
+      /** Work Experience */
+      work_experience?: components["schemas"]["PublicWorkExperience"][];
+    };
+    /** PublicProject */
+    PublicProject: {
+      /** Bullet Points */
+      bullet_points?: string[];
+      /**
+       * Date
+       * @default
+       */
+      date?: string;
+      /** Link */
+      link?: string | null;
+      /**
+       * Name
+       * @default
+       */
+      name?: string;
+    };
+    /** PublicPublication */
+    PublicPublication: {
+      /**
+       * Link
+       * @default
+       */
+      link?: string;
+      /**
+       * Name
+       * @default
+       */
+      name?: string;
+      /**
+       * Publisher
+       * @default
+       */
+      publisher?: string;
+      /**
+       * Time
+       * @default
+       */
+      time?: string;
+    };
+    /** PublicSkillCategory */
+    PublicSkillCategory: {
+      /**
+       * Category
+       * @default
+       */
+      category?: string;
+      /** Skills */
+      skills?: string[];
+    };
+    /** PublicWorkExperience */
+    PublicWorkExperience: {
+      /**
+       * Company
+       * @default
+       */
+      company?: string;
+      /**
+       * Current
+       * @default false
+       */
+      current?: boolean;
+      /** End Date */
+      end_date?: string | null;
+      /**
+       * Job Title
+       * @default
+       */
+      job_title?: string;
+      /**
+       * Location
+       * @default
+       */
+      location?: string;
+      /** Responsibilities */
+      responsibilities?: string[];
+      /** Start Date */
+      start_date?: string | null;
+      /**
+       * Time
+       * @default
+       */
+      time?: string;
     };
     /** @example 5eb7cf5a86d9755df3a6c593 */
     PydanticObjectId: string;
+    /** RecentActivityItem */
+    RecentActivityItem: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Event
+       * @enum {string}
+       */
+      event: "page_view" | "paper_view" | "pdf_download" | "doi_click" | "repo_click" | "project_click" | "blog_cta_click" | "chat_open" | "contact_submit";
+      /** Metadata */
+      metadata?: {
+        [key: string]: string | number | boolean;
+      };
+      /** Path */
+      path: string;
+      /** Referrer */
+      referrer?: string | null;
+      /**
+       * Site
+       * @enum {string}
+       */
+      site: "portfolio" | "blog";
+      /** Target */
+      target?: string | null;
+    };
     /**
      * RegisterRequest
      * @description Register request schema.
@@ -2484,7 +3234,7 @@ export interface components {
     ResumeCreate: {
       /**
        * Compile Pdf
-       * @description Whether to compile PDF immediately after resume creation (requires content to be populated)
+       * @description Compile the PDF before publishing the résumé
        * @default true
        */
       compile_pdf?: boolean;
@@ -2499,10 +3249,72 @@ export interface components {
        */
       job_description_url?: string | null;
       /**
+       * Target Pages
+       * @description Optional target PDF page count (1 or 2). Leave unset for automatic length.
+       */
+      target_pages?: (1 | 2) | null;
+      /**
        * Template Id
        * @description Template ID to use for the resume (e.g., 'classic', 'modern')
        */
       template_id?: string | null;
+    };
+    /**
+     * ResumeFitPagesRequest
+     * @description Request body for fitting a resume PDF to a target page count.
+     */
+    ResumeFitPagesRequest: {
+      /**
+       * Target Pages
+       * @description Target PDF page count (1 or 2)
+       * @enum {integer}
+       */
+      target_pages: 1 | 2;
+    };
+    /**
+     * ResumeFitPagesResponse
+     * @description Response from fitting a resume PDF to a target page count.
+     */
+    ResumeFitPagesResponse: {
+      /**
+       * Actual Pages
+       * @description Measured compiled PDF page count
+       */
+      actual_pages: number;
+      /**
+       * Iterations
+       * @description Number of LLM adjustment passes performed
+       */
+      iterations: number;
+      /**
+       * Last Page Fill Ratio
+       * @description Vertical fill ratio (0.0-1.0) of the final PDF page
+       */
+      last_page_fill_ratio: number;
+      /**
+       * Layout Density
+       * @description Winning Typst layout density
+       * @enum {string}
+       */
+      layout_density: "normal" | "compact";
+      /**
+       * Message
+       * @description Human-readable fit summary
+       */
+      message: string;
+      /** @description Updated resume */
+      resume: components["schemas"]["ResumeResponse"];
+      /**
+       * Status
+       * @description Fit outcome status
+       * @enum {string}
+       */
+      status: "already_fitted" | "fitted_compact" | "fitted" | "best_effort";
+      /**
+       * Target Pages
+       * @description Requested target page count
+       */
+      target_pages: number;
     };
     /** ResumePDFResponse */
     ResumePDFResponse: {
@@ -2555,12 +3367,23 @@ export interface components {
        * @description Job title
        */
       job_title?: string | null;
+      /**
+       * Layout Density
+       * @description Typst layout spacing density ('normal' or 'compact')
+       * @default normal
+       */
+      layout_density?: string;
       /** @description ATS match score and missing-skills analysis */
       match_analysis?: components["schemas"]["MatchAnalysis"] | null;
       /** @description Portfolio ID */
       portfolio_id: components["schemas"]["PydanticObjectId"];
       /** @description Profile ID */
       profile_id: components["schemas"]["PydanticObjectId"];
+      /**
+       * Target Pages
+       * @description Optional target PDF page count (1 or 2)
+       */
+      target_pages?: number | null;
       /**
        * Template Id
        * @description Template ID
@@ -2637,6 +3460,16 @@ export interface components {
        */
       job_title?: string | null;
       /**
+       * Layout Density
+       * @description Typst layout spacing density
+       */
+      layout_density?: ("normal" | "compact") | null;
+      /**
+       * Target Pages
+       * @description Optional target PDF page count (1 or 2)
+       */
+      target_pages?: (1 | 2) | null;
+      /**
        * Template Id
        * @description Template ID
        */
@@ -2646,6 +3479,41 @@ export interface components {
        * @description Resume title
        */
       title?: string | null;
+    };
+    /**
+     * SectionAuditResult
+     * @description Audit result for a single portfolio section.
+     */
+    SectionAuditResult: {
+      /**
+       * Bullet Count
+       * @default 0
+       */
+      bullet_count?: number;
+      /** Entries */
+      entries?: components["schemas"]["EntryAuditResult"][];
+      /**
+       * Entry Count
+       * @default 0
+       */
+      entry_count?: number;
+      /**
+       * Layout
+       * @default
+       */
+      layout?: string;
+      /** Score */
+      score: number;
+      /**
+       * Section Id
+       * @default
+       */
+      section_id?: string;
+      /**
+       * Title
+       * @default
+       */
+      title?: string;
     };
     /**
      * SectionEntry
@@ -2684,6 +3552,11 @@ export interface components {
        * @default
        */
       period?: string;
+      /**
+       * Source Key
+       * @description Optional stable external identifier for idempotent sync (e.g. github:owner/repo).
+       */
+      source_key?: string | null;
       /**
        * Start Date
        * @description Optional start month in YYYY-MM format.
@@ -2762,7 +3635,7 @@ export interface components {
       };
       /**
        * Templates
-       * @description LaTeX template IDs for resume and cover letter generation
+       * @description Typst template IDs for resume and cover letter generation
        */
       templates?: {
         [key: string]: string;
@@ -2804,6 +3677,37 @@ export interface components {
       /** Tags */
       tags?: string[];
     };
+    /** TopPageMetric */
+    TopPageMetric: {
+      /** Path */
+      path: string;
+      /**
+       * Site
+       * @enum {string}
+       */
+      site: "portfolio" | "blog";
+      /** Unique Sessions */
+      unique_sessions: number;
+      /** Views */
+      views: number;
+    };
+    /** TopTargetMetric */
+    TopTargetMetric: {
+      /** Count */
+      count: number;
+      /**
+       * Event
+       * @enum {string}
+       */
+      event: "page_view" | "paper_view" | "pdf_download" | "doi_click" | "repo_click" | "project_click" | "blog_cta_click" | "chat_open" | "contact_submit";
+      /**
+       * Site
+       * @enum {string}
+       */
+      site: "portfolio" | "blog";
+      /** Target */
+      target: string;
+    };
     /**
      * TranscriptParseResponse
      * @description Parsed academic transcript payload.
@@ -2828,6 +3732,69 @@ export interface components {
        * @description Set to true if the entire setup process is completed.
        */
       setup_completed?: boolean | null;
+    };
+    /**
+     * UpsertPortfolioEntryRequest
+     * @description Idempotent upsert payload for a portfolio section entry.
+     */
+    UpsertPortfolioEntryRequest: {
+      /**
+       * Auto Format
+       * @default true
+       */
+      auto_format?: boolean;
+      /** Bullets */
+      bullets?: string[];
+      /**
+       * Description
+       * @default
+       */
+      description?: string;
+      /**
+       * Meta
+       * @default
+       */
+      meta?: string;
+      /**
+       * Period
+       * @default
+       */
+      period?: string;
+      /** Raw Context */
+      raw_context?: string | null;
+      /**
+       * Section Title
+       * @default Projects
+       */
+      section_title?: string;
+      /** Source Key */
+      source_key?: string | null;
+      /**
+       * Subtitle
+       * @default
+       */
+      subtitle?: string;
+      /** Title */
+      title: string;
+      /** Url */
+      url?: string | null;
+    };
+    /**
+     * UpsertPortfolioEntryResponse
+     * @description Result of an idempotent portfolio entry upsert.
+     */
+    UpsertPortfolioEntryResponse: {
+      /**
+       * Action
+       * @enum {string}
+       */
+      action: "created" | "updated";
+      bullet_audit: components["schemas"]["EntryAuditResult"];
+      entry: components["schemas"]["SectionEntry"];
+      /** Section Id */
+      section_id: string;
+      /** Section Title */
+      section_title: string;
     };
     /**
      * User
@@ -4135,6 +5102,21 @@ export interface operations {
       };
     };
   };
+  /** List Jobs */
+  list_jobs_api_v1_jobs_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["JobStatus"][];
+        };
+      };
+      /** @description Not found */
+      404: {
+        content: never;
+      };
+    };
+  };
   /**
    * Extract Job Details from URL
    * @description Extracts job title, description, and other relevant details from a given job posting URL.
@@ -4151,6 +5133,113 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["JobDetails"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        content: never;
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Job */
+  get_job_api_v1_jobs__job_id__get: {
+    parameters: {
+      path: {
+        job_id: components["schemas"]["PydanticObjectId"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["JobStatus"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        content: never;
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Cancel Job */
+  cancel_job_api_v1_jobs__job_id__cancel_post: {
+    parameters: {
+      path: {
+        job_id: components["schemas"]["PydanticObjectId"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["JobStatus"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        content: never;
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Stream Job */
+  stream_job_api_v1_jobs__job_id__events_get: {
+    parameters: {
+      header?: {
+        "last-event-id"?: number;
+      };
+      path: {
+        job_id: components["schemas"]["PydanticObjectId"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "text/event-stream": unknown;
+        };
+      };
+      /** @description Not found */
+      404: {
+        content: never;
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Retry Job */
+  retry_job_api_v1_jobs__job_id__retry_post: {
+    parameters: {
+      path: {
+        job_id: components["schemas"]["PydanticObjectId"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["JobStatus"];
         };
       };
       /** @description Not found */
@@ -4429,6 +5518,32 @@ export interface operations {
     };
   };
   /**
+   * Get owner portfolio & blog analytics summary
+   * @description Return aggregated views, sessions, clicks, and recent activity for the signed-in owner.
+   */
+  get_owner_portfolio_analytics_api_v1_portfolio_analytics_get: {
+    parameters: {
+      query?: {
+        days?: number;
+        site?: ("portfolio" | "blog") | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["PortfolioAnalyticsSummaryResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
    * Get Portfolios
    * @description Get the portfolio for the current user.
    */
@@ -4468,6 +5583,31 @@ export interface operations {
     };
   };
   /**
+   * Audit Portfolio Bullets
+   * @description Run the deterministic bullet quality rubric on provided or saved portfolio sections.
+   */
+  audit_portfolio_bullets_api_v1_portfolios_audit_bullets_post: {
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["PortfolioBulletAuditRequest"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["PortfolioBulletAuditResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
    * Get Portfolio By Profile
    * @description Get a portfolio by profile ID.
    */
@@ -4494,8 +5634,83 @@ export interface operations {
     };
   };
   /**
+   * Upsert Portfolio Entry
+   * @description Idempotently create or update a portfolio section entry (JWT or PAT with portfolios:write).
+   */
+  upsert_portfolio_entry_api_v1_portfolios_entries_upsert_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpsertPortfolioEntryRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["UpsertPortfolioEntryResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Generate Portfolio Skills
+   * @description Generate uncapped, domain-accurate skill categories from the user's portfolio.
+   */
+  generate_portfolio_skills_api_v1_portfolios_generate_skills_post: {
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["GenerateSkillsRequest"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["GenerateSkillsResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Import Github Projects
+   * @description Preview or idempotently import public non-fork GitHub repositories into Projects.
+   */
+  import_github_projects_api_v1_portfolios_import_github_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GitHubImportRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["GitHubImportResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
    * Parse Portfolio Document
-   * @description Parse an uploaded PDF or DOCX document into an unsaved dynamic Portfolio payload.
+   * @description Parse an uploaded PDF or DOCX document into dynamic sections and personal info.
    */
   parse_portfolio_document_api_v1_portfolios_parse_document_post: {
     requestBody: {
@@ -4507,7 +5722,7 @@ export interface operations {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["Portfolio"];
+          "application/json": components["schemas"]["ParsedPortfolioResponse"];
         };
       };
       /** @description Validation Error */
@@ -4520,7 +5735,7 @@ export interface operations {
   };
   /**
    * Parse Portfolio Documents
-   * @description Parse and merge multiple PDF or DOCX documents into an unsaved dynamic Portfolio payload.
+   * @description Parse and merge multiple PDF or DOCX documents into dynamic sections and personal info.
    */
   parse_portfolio_documents_api_v1_portfolios_parse_documents_post: {
     requestBody: {
@@ -4532,7 +5747,7 @@ export interface operations {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["Portfolio"];
+          "application/json": components["schemas"]["ParsedPortfolioResponse"];
         };
       };
       /** @description Validation Error */
@@ -4558,6 +5773,31 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["TranscriptParseResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Polish Portfolio Bullets
+   * @description Preview rubric-compliant XYZ rewrites for an entry's bullets without mutating the DB.
+   */
+  polish_portfolio_bullets_api_v1_portfolios_polish_bullets_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PolishBulletsRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["PolishBulletsResponse"];
         };
       };
       /** @description Validation Error */
@@ -5184,6 +6424,33 @@ export interface operations {
     };
   };
   /**
+   * Get public per-slug engagement ranking for a portfolio or blog
+   * @description Returns aggregate per-slug engagement counts (views, PDF downloads, DOI clicks, repo clicks) and a weighted score for sorting published articles or papers. Never exposes visitor PII, session IDs, IP hashes, referrers, or user agents.
+   */
+  get_public_popular_analytics_api_v1_public_portfolio_analytics_popular_get: {
+    parameters: {
+      query: {
+        subdomain: string;
+        site?: "portfolio" | "blog";
+        days?: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["PublicPopularAnalyticsResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
    * Chat with portfolio AI assistant
    * @description Send a message to the portfolio chatbot for a published subdomain. Requires chatbot to be enabled on the portfolio website.
    */
@@ -5233,6 +6500,20 @@ export interface operations {
       };
     };
   };
+  /**
+   * Ingest public portfolio or blog activity events
+   * @description Accepts a single event JSON object, `{events: [...]}`, or a JSON array of up to 25 events. Supports `application/json` and `text/plain` bodies for zero-preflight `navigator.sendBeacon` and `fetch(..., { keepalive: true })`.
+   */
+  ingest_portfolio_events_api_v1_public_portfolio_events_post: {
+    responses: {
+      /** @description Successful Response */
+      202: {
+        content: {
+          "application/json": components["schemas"]["PortfolioEventIngestResponse"];
+        };
+      };
+    };
+  };
   /** Submit Abuse Report */
   submit_abuse_report_api_v1_public_portfolio_reports_post: {
     requestBody: {
@@ -5245,6 +6526,58 @@ export interface operations {
       202: {
         content: {
           "application/json": components["schemas"]["AbuseReportResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Synthesize opt-in portfolio voice audio
+   * @description Returns an `audio/mpeg` binary stream synthesized with the portfolio owner's opt-in ElevenLabs voice_id stored server-side. Returns 403 if the owner has not opted in, 404 if the subdomain is unpublished, and 503 if voice synthesis is not configured.
+   */
+  synthesize_portfolio_voice_api_v1_public_portfolio_voice_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PortfolioVoiceRequest"];
+      };
+    };
+    responses: {
+      /** @description MP3 audio stream */
+      200: {
+        content: {
+          "application/json": unknown;
+          "audio/mpeg": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Fetch a short-lived conversation-mode voice clip
+   * @description Return a short-lived MP3 audio clip generated during conversation mode.
+   */
+  get_portfolio_voice_clip_api_v1_public_portfolio_voice_clips__clip_id__get: {
+    parameters: {
+      path: {
+        clip_id: string;
+      };
+    };
+    responses: {
+      /** @description MP3 audio clip */
+      200: {
+        content: {
+          "application/json": unknown;
+          "audio/mpeg": unknown;
         };
       };
       /** @description Validation Error */
@@ -5285,9 +6618,14 @@ export interface operations {
   };
   /**
    * Create Resume
-   * @description Create a resume, generate tailored content via LLM, and optionally compile PDF.
+   * @description Queue résumé generation. Follow /jobs/{job_id}/events for progress.
    */
   create_resume_api_v1_resumes_post: {
+    parameters: {
+      header?: {
+        "idempotency-key"?: string | null;
+      };
+    };
     requestBody: {
       content: {
         "application/json": components["schemas"]["ResumeCreate"];
@@ -5295,9 +6633,9 @@ export interface operations {
     };
     responses: {
       /** @description Successful Response */
-      201: {
+      202: {
         content: {
-          "application/json": components["schemas"]["ResumeResponse"];
+          "application/json": components["schemas"]["JobStatus"];
         };
       };
       /** @description Validation Error */
@@ -5336,7 +6674,7 @@ export interface operations {
   };
   /**
    * Get Available Templates
-   * @description Get available resume LaTeX templates.
+   * @description Get available resume Typst templates.
    */
   get_available_templates_api_v1_resumes_templates_get: {
     responses: {
@@ -5458,6 +6796,37 @@ export interface operations {
     };
   };
   /**
+   * Fit Resume Pages
+   * @description Compile, measure, and iteratively adjust an existing resume to fit target_pages.
+   */
+  fit_resume_pages_api_v1_resumes__resume_id__fit_pages_post: {
+    parameters: {
+      path: {
+        /** @description Resume ID */
+        resume_id: components["schemas"]["PydanticObjectId"];
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ResumeFitPagesRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ResumeFitPagesResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
    * Get Resume Pdf
    * @description Get or compile and store the resume PDF URL.
    */
@@ -5465,6 +6834,8 @@ export interface operations {
     parameters: {
       query?: {
         timeout?: number;
+        /** @description Force fresh PDF recompilation */
+        force?: boolean;
       };
       path: {
         /** @description Resume ID */
@@ -5543,12 +6914,15 @@ export interface operations {
   };
   /**
    * Regenerate Resume
-   * @description Regenerate resume content and optionally recompile PDF.
+   * @description Queue regeneration and publish to this résumé after successful generation.
    */
   regenerate_resume_api_v1_resumes__resume_id__regenerate_post: {
     parameters: {
       query?: {
         generate_pdf?: boolean;
+      };
+      header?: {
+        "idempotency-key"?: string | null;
       };
       path: {
         /** @description Resume ID */
@@ -5557,9 +6931,9 @@ export interface operations {
     };
     responses: {
       /** @description Successful Response */
-      200: {
+      202: {
         content: {
-          "application/json": components["schemas"]["ResumeResponse"];
+          "application/json": components["schemas"]["JobStatus"];
         };
       };
       /** @description Validation Error */
@@ -5591,6 +6965,36 @@ export interface operations {
    * @description Liveness probe endpoint.
    */
   liveness_check_healthz_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": unknown;
+        };
+      };
+    };
+  };
+  /**
+   * YARBA remote MCP server discovery
+   * @description Return non-sensitive metadata describing the YARBA remote MCP endpoint.
+   */
+  mcp_discovery_mcp_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+  };
+  /**
+   * YARBA remote MCP JSON-RPC 2.0 endpoint
+   * @description Handle MCP Streamable HTTP JSON-RPC 2.0 requests for the authenticated user.
+   */
+  mcp_endpoint_mcp_post: {
     responses: {
       /** @description Successful Response */
       200: {

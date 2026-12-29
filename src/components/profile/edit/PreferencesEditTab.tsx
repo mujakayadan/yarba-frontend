@@ -327,7 +327,7 @@ export const PreferencesEditTab: React.FC<ProfileEditTabProps> = ({
 
       <EditSectionHeader
         title="Templates & Appearance"
-        description="Pre-selected LaTeX templates and workspace color theme."
+        description="Pre-selected Typst templates and workspace color theme."
       />
 
       <Grid container spacing={2} sx={{ mb: 4 }}>

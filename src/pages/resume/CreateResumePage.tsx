@@ -25,7 +25,7 @@ import {
 } from '@mui/material';
 import Grid from '@mui/material/Grid';
 import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { TabPanel } from '../../components/common/TabPanel';
@@ -37,12 +37,13 @@ import { queryClient } from '../../providers/QueryProvider';
 import { createApplication } from '../../services/applicationService';
 import { createCoverLetter } from '../../services/coverLetterService';
 import { updatePromptPreferences } from '../../services/profileService';
+import { changeJob, followJob, type GenerationJob } from '../../services/resumeJobs';
 import {
   createResume,
   extractJobDetails,
   type JobExtractionDetails,
 } from '../../services/resumeService';
-import type { CoverLetter, Profile, ResumeCreateRequest } from '../../types/models';
+import type { CoverLetter, Profile, Resume, ResumeCreateRequest } from '../../types/models';
 import { extractApiErrorMessage } from '../../utils/apiErrors';
 
 interface InlineLimits {
@@ -210,7 +211,7 @@ interface ApplyKitPartialResult {
 const CreateResumePage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { showSuccess, showError } = useToast();
   const locationState = (location.state as TailorLocationState | null) ?? null;
 
@@ -222,7 +223,16 @@ const CreateResumePage: React.FC = () => {
   const [targetPages, setTargetPages] = useState<'auto' | 1 | 2>('auto');
   const [creating, setCreating] = useState(false);
   const [extracting, setExtracting] = useState(false);
-  const busy = creating || extracting;
+  const jobId = searchParams.get('job');
+  const [progress, setProgress] = useState<GenerationJob | null>(null);
+  const [connection, setConnection] = useState(0);
+  const [disconnected, setDisconnected] = useState(false);
+  const submission = useRef<{ payload: string; key: string } | null>(null);
+  const submitting = useRef(false);
+  const following = Boolean(
+    jobId && !disconnected && progress?.state !== 'failed' && progress?.state !== 'cancelled'
+  );
+  const busy = creating || extracting || following;
   const { data: profile, isLoading: profileLoading } = useUserProfile();
   const [error, setError] = useState<string | null>(null);
   const [tabValue, setTabValue] = useState(0);
@@ -319,7 +329,111 @@ const CreateResumePage: React.FC = () => {
     }
   };
 
+  const finishJob = useEffectEvent(async (createdResume: Resume, id: string) => {
+    const kit = sessionStorage.getItem('kit-' + id) === '1';
+    sessionStorage.removeItem('kit-' + id);
+    setCreating(true);
+    setSearchParams({}, { replace: true });
+    setProgress(null);
+    try {
+      if (createdResume?.id) {
+        queryClient.setQueryData(resumeKeys.detail(createdResume.id), createdResume);
+      }
+      await queryClient.invalidateQueries({ queryKey: resumeKeys.all });
+
+      if (!kit) {
+        showSuccess('Resume ready!');
+        if (createdResume?.id) {
+          navigate(`/resumes/${createdResume.id}`, { replace: true });
+        }
+        return;
+      }
+
+      setApplyKitStatus('Generating matching cover letter...');
+      let createdCoverLetter: CoverLetter;
+      try {
+        createdCoverLetter = await createCoverLetter({
+          resume_id: createdResume.id,
+          generate_pdf: true,
+        });
+        queryClient.setQueryData(coverLetterKeys.detail(createdCoverLetter.id), createdCoverLetter);
+        await queryClient.invalidateQueries({ queryKey: coverLetterKeys.all });
+      } catch (clErr: unknown) {
+        const clMsg = extractApiErrorMessage(clErr, 'Failed to generate cover letter.');
+        setPartialResult({
+          resumeId: createdResume.id,
+          message: `Resume created, but matching cover letter generation failed: ${clMsg}`,
+        });
+        return;
+      }
+
+      setApplyKitStatus('Tracking application...');
+      try {
+        await createApplication({
+          company_name: createdResume.company_name ?? null,
+          job_title: createdResume.job_title ?? null,
+          job_url: createdResume.job_description_url ?? null,
+          status: 'saved',
+          resume_id: createdResume.id,
+          cover_letter_id: createdCoverLetter.id,
+        });
+        await queryClient.invalidateQueries({ queryKey: applicationKeys.all });
+      } catch (appErr: unknown) {
+        const appMsg = extractApiErrorMessage(appErr, 'Failed to track application.');
+        setPartialResult({
+          resumeId: createdResume.id,
+          coverLetterId: createdCoverLetter.id,
+          message: `Resume and cover letter created, but application tracking failed: ${appMsg}`,
+        });
+        return;
+      }
+
+      showSuccess('Apply Kit created: resume, cover letter, and application tracked!');
+      navigate(`/resumes/${createdResume.id}`, { replace: true });
+    } catch (err) {
+      setError(extractApiErrorMessage(err, 'Could not load the completed resume.'));
+    } finally {
+      setCreating(false);
+      setApplyKitStatus(null);
+    }
+  });
+
+  useEffect(() => {
+    if (!jobId) return;
+    if (connection > 0) setError(null);
+    const controller = new AbortController();
+    setDisconnected(false);
+    followJob(jobId, setProgress, controller.signal)
+      .then((resume) => {
+        if (resume && !controller.signal.aborted) return finishJob(resume, jobId);
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) {
+          setDisconnected(true);
+          setError(
+            extractApiErrorMessage(err, 'Unable to follow this job. Reconnect to see the result.')
+          );
+        }
+      });
+    return () => controller.abort();
+  }, [jobId, connection]);
+
+  const controlJob = async (action: 'retry' | 'cancel' | 'reconnect') => {
+    if (!jobId) return;
+    if (action === 'cancel' && !window.confirm('Cancel this resume generation?')) return;
+    setError(null);
+    try {
+      if (action !== 'reconnect') setProgress(await changeJob(jobId, action));
+      if (action !== 'cancel') setConnection((n) => n + 1);
+      else sessionStorage.removeItem('kit-' + jobId);
+    } catch (err) {
+      setError(extractApiErrorMessage(err, 'Could not update this job.'));
+    }
+  };
+
   const handleCreateResume = async () => {
+    if (submitting.current || busy) return;
+    submitting.current = true;
     setCreating(true);
     setError(null);
     setExtractionError(null);
@@ -388,67 +502,21 @@ const CreateResumePage: React.FC = () => {
         ...(targetPages !== 'auto' ? { target_pages: targetPages } : {}),
       };
 
-      const createdResume = await createResume(resumeData);
-      if (createdResume?.id) {
-        queryClient.setQueryData(resumeKeys.detail(createdResume.id), createdResume);
-      }
-      await queryClient.invalidateQueries({ queryKey: resumeKeys.all });
-
-      if (!applyKit) {
-        showSuccess('Resume created successfully!');
-        if (createdResume?.id) {
-          navigate(`/resumes/${createdResume.id}`);
-        }
-        return;
-      }
-
-      setApplyKitStatus('Generating matching cover letter...');
-      let createdCoverLetter: CoverLetter;
-      try {
-        createdCoverLetter = await createCoverLetter({
-          resume_id: createdResume.id,
-          generate_pdf: true,
-        });
-        queryClient.setQueryData(coverLetterKeys.detail(createdCoverLetter.id), createdCoverLetter);
-        await queryClient.invalidateQueries({ queryKey: coverLetterKeys.all });
-      } catch (clErr: unknown) {
-        const clMsg = extractApiErrorMessage(clErr, 'Failed to generate cover letter.');
-        setPartialResult({
-          resumeId: createdResume.id,
-          message: `Resume created, but matching cover letter generation failed: ${clMsg}`,
-        });
-        return;
-      }
-
-      setApplyKitStatus('Tracking application...');
-      try {
-        await createApplication({
-          company_name: createdResume.company_name ?? null,
-          job_title: createdResume.job_title ?? null,
-          job_url:
-            createdResume.job_description_url ?? (tabValue === 1 && trimmedUrl ? trimmedUrl : null),
-          status: 'saved',
-          resume_id: createdResume.id,
-          cover_letter_id: createdCoverLetter.id,
-        });
-        await queryClient.invalidateQueries({ queryKey: applicationKeys.all });
-      } catch (appErr: unknown) {
-        const appMsg = extractApiErrorMessage(appErr, 'Failed to track application.');
-        setPartialResult({
-          resumeId: createdResume.id,
-          coverLetterId: createdCoverLetter.id,
-          message: `Resume and cover letter created, but application tracking failed: ${appMsg}`,
-        });
-        return;
-      }
-
-      showSuccess('Apply Kit created: resume, cover letter, and application tracked!');
-      navigate(`/resumes/${createdResume.id}`);
+      const payload = JSON.stringify(resumeData);
+      if (submission.current?.payload !== payload)
+        submission.current = { payload, key: crypto.randomUUID() };
+      const job = await createResume(resumeData, submission.current.key);
+      submission.current = null;
+      if (applyKit) sessionStorage.setItem('kit-' + job.job_id, '1');
+      setProgress(job);
+      setDisconnected(false);
+      setSearchParams({ job: job.job_id }, { replace: true });
     } catch (err: unknown) {
       const errorMsg = extractApiErrorMessage(err, 'Failed to create resume. Please try again.');
       setError(errorMsg);
       showError(errorMsg);
     } finally {
+      submitting.current = false;
       setCreating(false);
       setApplyKitStatus(null);
     }
@@ -458,11 +526,50 @@ const CreateResumePage: React.FC = () => {
     navigate('/settings/ai-preferences');
   };
 
+  const back = (
+    <Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/resumes')} sx={{ mb: 1 }}>
+      Back to resumes
+    </Button>
+  );
+  if (jobId)
+    return (
+      <Box>
+        {back}{' '}
+        <ViewPageHeader
+          title="Resume progress"
+          description="Follow the job here or return from your resumes list."
+        />
+        {error && <Alert severity="error">{error}</Alert>}
+        <Alert
+          sx={{ mb: 2 }}
+          severity={progress?.state === 'failed' || disconnected ? 'warning' : 'info'}
+          action={
+            disconnected ? (
+              <Button onClick={() => controlJob('reconnect')}>Reconnect</Button>
+            ) : progress?.state === 'failed' && progress.retryable ? (
+              <Button onClick={() => controlJob('retry')}>Retry</Button>
+            ) : following && progress?.state !== 'finalizing' && progress?.state !== 'completed' ? (
+              <Button onClick={() => controlJob('cancel')}>Cancel</Button>
+            ) : null
+          }
+        >
+          {following && <CircularProgress size={14} sx={{ mr: 1 }} />}
+          <Typography role="status" aria-live="polite">
+            {disconnected
+              ? 'Progress interrupted'
+              : (progress?.message ?? 'Connecting to generation job…')}
+          </Typography>
+          {following && (
+            <Typography variant="body2">
+              Generation continues if you leave. Return to this link to see the result.
+            </Typography>
+          )}
+        </Alert>
+      </Box>
+    );
   return (
     <Box sx={{ width: '100%', pb: 4 }}>
-      <Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/resumes')} sx={{ mb: 1 }}>
-        Back to resumes
-      </Button>
+      {back}
       <ViewPageHeader
         title="Create a tailored resume"
         description="Paste a job description or extract one from a public job URL. Yarba will use your portfolio and settings to tailor the result."
@@ -690,7 +797,7 @@ const CreateResumePage: React.FC = () => {
                   borderColor: 'divider',
                 }}
               >
-                <ReactMarkdown>{extractedJobDetails!.description!}</ReactMarkdown>
+                <ReactMarkdown>{extractedJobDetails?.description ?? ''}</ReactMarkdown>
               </Paper>
 
               <Box sx={{ mt: 3, mb: 2 }}>
