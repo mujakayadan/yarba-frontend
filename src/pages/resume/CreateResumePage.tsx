@@ -45,6 +45,7 @@ import {
 } from '../../services/resumeService';
 import type { CoverLetter, Profile, Resume, ResumeCreateRequest } from '../../types/models';
 import { extractApiErrorMessage } from '../../utils/apiErrors';
+import { ChickenNinja } from './ChickenNinja';
 
 interface InlineLimits {
   selection_mode: 'dynamic' | 'manual';
@@ -225,12 +226,24 @@ const CreateResumePage: React.FC = () => {
   const [extracting, setExtracting] = useState(false);
   const jobId = searchParams.get('job');
   const [progress, setProgress] = useState<GenerationJob | null>(null);
+  const [gameJob, setGameJob] = useState<string | null>(null);
+  const playing = !!jobId && gameJob === jobId;
+  const [ready, setReady] = useState<{ job: string; resume: string } | null>(null);
+  const readyId = ready?.job === jobId ? ready?.resume : undefined;
+  const viewButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (readyId && playing) viewButton.current?.focus();
+  }, [readyId, playing]);
   const [connection, setConnection] = useState(0);
   const [disconnected, setDisconnected] = useState(false);
   const submission = useRef<{ payload: string; key: string } | null>(null);
   const submitting = useRef(false);
   const following = Boolean(
-    jobId && !disconnected && progress?.state !== 'failed' && progress?.state !== 'cancelled'
+    jobId &&
+      !disconnected &&
+      progress?.state !== 'completed' &&
+      progress?.state !== 'failed' &&
+      progress?.state !== 'cancelled'
   );
   const busy = creating || extracting || following;
   const { data: profile, isLoading: profileLoading } = useUserProfile();
@@ -333,8 +346,14 @@ const CreateResumePage: React.FC = () => {
     const kit = sessionStorage.getItem('kit-' + id) === '1';
     sessionStorage.removeItem('kit-' + id);
     setCreating(true);
-    setSearchParams({}, { replace: true });
-    setProgress(null);
+    const finish = () => {
+      if (gameJob === id) setReady({ job: id, resume: createdResume.id });
+      else navigate(`/resumes/${createdResume.id}`, { replace: true });
+    };
+    if (kit && !playing) {
+      setSearchParams({}, { replace: true });
+      setProgress(null);
+    }
     try {
       if (createdResume?.id) {
         queryClient.setQueryData(resumeKeys.detail(createdResume.id), createdResume);
@@ -342,10 +361,8 @@ const CreateResumePage: React.FC = () => {
       await queryClient.invalidateQueries({ queryKey: resumeKeys.all });
 
       if (!kit) {
-        showSuccess('Resume ready!');
-        if (createdResume?.id) {
-          navigate(`/resumes/${createdResume.id}`, { replace: true });
-        }
+        if (!playing) showSuccess('Resume ready!');
+        finish();
         return;
       }
 
@@ -360,6 +377,7 @@ const CreateResumePage: React.FC = () => {
         await queryClient.invalidateQueries({ queryKey: coverLetterKeys.all });
       } catch (clErr: unknown) {
         const clMsg = extractApiErrorMessage(clErr, 'Failed to generate cover letter.');
+        if (playing) setSearchParams({}, { replace: true });
         setPartialResult({
           resumeId: createdResume.id,
           message: `Resume created, but matching cover letter generation failed: ${clMsg}`,
@@ -380,6 +398,7 @@ const CreateResumePage: React.FC = () => {
         await queryClient.invalidateQueries({ queryKey: applicationKeys.all });
       } catch (appErr: unknown) {
         const appMsg = extractApiErrorMessage(appErr, 'Failed to track application.');
+        if (playing) setSearchParams({}, { replace: true });
         setPartialResult({
           resumeId: createdResume.id,
           coverLetterId: createdCoverLetter.id,
@@ -389,7 +408,7 @@ const CreateResumePage: React.FC = () => {
       }
 
       showSuccess('Apply Kit created: resume, cover letter, and application tracked!');
-      navigate(`/resumes/${createdResume.id}`, { replace: true });
+      finish();
     } catch (err) {
       setError(extractApiErrorMessage(err, 'Could not load the completed resume.'));
     } finally {
@@ -400,6 +419,7 @@ const CreateResumePage: React.FC = () => {
 
   useEffect(() => {
     if (!jobId) return;
+    setGameJob((previous) => (previous === jobId ? previous : null));
     if (connection > 0) setError(null);
     const controller = new AbortController();
     setDisconnected(false);
@@ -526,6 +546,9 @@ const CreateResumePage: React.FC = () => {
     navigate('/settings/ai-preferences');
   };
 
+  const viewResume = () => {
+    if (readyId) navigate(`/resumes/${readyId}`, { replace: true });
+  };
   const back = (
     <Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/resumes')} sx={{ mb: 1 }}>
       Back to resumes
@@ -533,38 +556,70 @@ const CreateResumePage: React.FC = () => {
   );
   if (jobId)
     return (
-      <Box>
-        {back}{' '}
-        <ViewPageHeader
-          title="Resume progress"
-          description="Follow the job here or return from your resumes list."
-        />
+      <Box sx={{ maxWidth: 960, mx: 'auto' }}>
+        {back}
+        {!playing && (
+          <ViewPageHeader
+            title="Resume progress"
+            description="Follow the job here or return from your resumes list."
+          />
+        )}
         {error && <Alert severity="error">{error}</Alert>}
-        <Alert
-          sx={{ mb: 2 }}
-          severity={progress?.state === 'failed' || disconnected ? 'warning' : 'info'}
-          action={
-            disconnected ? (
-              <Button onClick={() => controlJob('reconnect')}>Reconnect</Button>
-            ) : progress?.state === 'failed' && progress.retryable ? (
-              <Button onClick={() => controlJob('retry')}>Retry</Button>
-            ) : following && progress?.state !== 'finalizing' && progress?.state !== 'completed' ? (
-              <Button onClick={() => controlJob('cancel')}>Cancel</Button>
-            ) : null
-          }
-        >
-          {following && <CircularProgress size={14} sx={{ mr: 1 }} />}
-          <Typography role="status" aria-live="polite">
-            {disconnected
-              ? 'Progress interrupted'
-              : (progress?.message ?? 'Connecting to generation job…')}
-          </Typography>
-          {following && (
-            <Typography variant="body2">
-              Generation continues if you leave. Return to this link to see the result.
+        {readyId ? (
+          <Paper variant="outlined" sx={{ p: 2, mb: 2, borderColor: 'success.main' }}>
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={1}
+              sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' } }}
+            >
+              <Typography role="status" variant="h6">
+                Your resume is ready
+              </Typography>
+              <Button variant="contained" ref={viewButton} onClick={viewResume}>
+                View my résumé
+              </Button>
+            </Stack>
+          </Paper>
+        ) : (
+          <Alert
+            sx={{ mb: 2, alignItems: 'center' }}
+            icon={following ? <CircularProgress size={18} /> : undefined}
+            severity={progress?.state === 'failed' || disconnected ? 'warning' : 'info'}
+            action={
+              disconnected ? (
+                <Button onClick={() => controlJob('reconnect')}>Reconnect</Button>
+              ) : progress?.state === 'failed' && progress.retryable ? (
+                <Button onClick={() => controlJob('retry')}>Retry</Button>
+              ) : following &&
+                progress?.state !== 'finalizing' &&
+                progress?.state !== 'completed' ? (
+                <Button onClick={() => controlJob('cancel')}>Cancel</Button>
+              ) : null
+            }
+          >
+            <Typography role="status" aria-live="polite">
+              {disconnected
+                ? 'Progress interrupted'
+                : (applyKitStatus ?? progress?.message ?? 'Connecting to generation job…')}
             </Typography>
-          )}
-        </Alert>
+            {following && !playing && (
+              <Typography variant="body2">
+                Generation continues if you leave. Return to this link to see the result.
+              </Typography>
+            )}
+          </Alert>
+        )}
+        {((progress?.job_id === jobId && (following || progress.state === 'completed')) ||
+          playing) && (
+          <ChickenNinja
+            key={jobId}
+            open={playing}
+            paused={!following}
+            completed={progress?.state === 'completed'}
+            onOpen={() => setGameJob(jobId)}
+            onClose={() => setGameJob(null)}
+          />
+        )}
       </Box>
     );
   return (

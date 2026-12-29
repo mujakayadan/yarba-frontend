@@ -1,5 +1,6 @@
 import path from 'node:path';
 import react from '@vitejs/plugin-react';
+import { build } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 const vendorChunk = (id: string): string | undefined => {
@@ -31,31 +32,50 @@ const vendorChunk = (id: string): string | undefined => {
   return undefined;
 };
 
-export default defineConfig({
-  plugins: [react()],
-  resolve: {
-    alias: {
-      '@': path.resolve(import.meta.dirname, './src'),
-    },
-  },
-  server: {
-    port: 3000,
-    open: false,
-  },
-  build: {
-    outDir: 'build',
-    sourcemap: false,
-    rolldownOptions: {
-      output: {
-        manualChunks: vendorChunk,
+export default defineConfig(async ({ mode }) => {
+  if (mode !== 'test') {
+    await build({
+      configFile: false,
+      publicDir: false,
+      define: { 'process.env.NODE_ENV': JSON.stringify('production') },
+      build: {
+        outDir: 'public/chicken-ninja',
+        lib: {
+          entry: 'games/chicken-ninja/main.tsx',
+          formats: ['iife'],
+          name: 'ChickenNinja',
+          fileName: () => 'game.js',
+          cssFileName: 'game',
+        },
+      },
+    });
+  }
+  return {
+    plugins: [react()],
+    resolve: {
+      alias: {
+        '@': path.resolve(import.meta.dirname, './src'),
       },
     },
-  },
-  test: {
-    globals: true,
-    environment: 'jsdom',
-    setupFiles: './src/setupTests.ts',
-    testTimeout: 15000,
-    maxWorkers: 2,
-  },
+    server: {
+      port: 3000,
+      open: false,
+    },
+    build: {
+      outDir: 'build',
+      sourcemap: false,
+      rolldownOptions: {
+        output: {
+          manualChunks: vendorChunk,
+        },
+      },
+    },
+    test: {
+      globals: true,
+      environment: 'jsdom',
+      setupFiles: './src/setupTests.ts',
+      testTimeout: 15000,
+      maxWorkers: 2,
+    },
+  };
 });
