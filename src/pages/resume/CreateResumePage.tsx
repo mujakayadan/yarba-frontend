@@ -342,9 +342,9 @@ const CreateResumePage: React.FC = () => {
       await queryClient.invalidateQueries({ queryKey: resumeKeys.all });
 
       if (!kit) {
-        showSuccess('Resume created successfully!');
+        showSuccess('Resume ready!');
         if (createdResume?.id) {
-          navigate(`/resumes/${createdResume.id}`);
+          navigate(`/resumes/${createdResume.id}`, { replace: true });
         }
         return;
       }
@@ -389,7 +389,7 @@ const CreateResumePage: React.FC = () => {
       }
 
       showSuccess('Apply Kit created: resume, cover letter, and application tracked!');
-      navigate(`/resumes/${createdResume.id}`);
+      navigate(`/resumes/${createdResume.id}`, { replace: true });
     } catch (err) {
       setError(extractApiErrorMessage(err, 'Could not load the completed resume.'));
     } finally {
@@ -526,35 +526,20 @@ const CreateResumePage: React.FC = () => {
     navigate('/settings/ai-preferences');
   };
 
-  return (
-    <Box sx={{ width: '100%', pb: 4 }}>
-      <Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/resumes')} sx={{ mb: 1 }}>
-        Back to resumes
-      </Button>
-      <ViewPageHeader
-        title="Create a tailored resume"
-        description="Paste a job description or extract one from a public job URL. Yarba will use your portfolio and settings to tailor the result."
-      />
-      {(templateId || tailorJobTitle || tailorCompanyName) && (
-        <Alert
-          severity="info"
-          sx={{ mb: 2 }}
-          action={
-            templateId ? (
-              <Button color="inherit" size="small" onClick={() => setTemplateId('')}>
-                Use default template
-              </Button>
-            ) : undefined
-          }
-        >
-          Tailoring for a new role
-          {tailorJobTitle ? ` (previous role: ${tailorJobTitle}` : ''}
-          {tailorJobTitle && tailorCompanyName ? ` at ${tailorCompanyName}` : ''}
-          {tailorJobTitle ? ')' : ''}
-          {templateId ? ` using template "${templateId}"` : ''}.
-        </Alert>
-      )}
-      {jobId && (
+  const back = (
+    <Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/resumes')} sx={{ mb: 1 }}>
+      Back to resumes
+    </Button>
+  );
+  if (jobId)
+    return (
+      <Box>
+        {back}{' '}
+        <ViewPageHeader
+          title="Resume progress"
+          description="Follow the job here or return from your resumes list."
+        />
+        {error && <Alert severity="error">{error}</Alert>}
         <Alert
           sx={{ mb: 2 }}
           severity={progress?.state === 'failed' || disconnected ? 'warning' : 'info'}
@@ -579,6 +564,33 @@ const CreateResumePage: React.FC = () => {
               Generation continues if you leave. Return to this link to see the result.
             </Typography>
           )}
+        </Alert>
+      </Box>
+    );
+  return (
+    <Box sx={{ width: '100%', pb: 4 }}>
+      {back}
+      <ViewPageHeader
+        title="Create a tailored resume"
+        description="Paste a job description or extract one from a public job URL. Yarba will use your portfolio and settings to tailor the result."
+      />
+      {(templateId || tailorJobTitle || tailorCompanyName) && (
+        <Alert
+          severity="info"
+          sx={{ mb: 2 }}
+          action={
+            templateId ? (
+              <Button color="inherit" size="small" onClick={() => setTemplateId('')}>
+                Use default template
+              </Button>
+            ) : undefined
+          }
+        >
+          Tailoring for a new role
+          {tailorJobTitle ? ` (previous role: ${tailorJobTitle}` : ''}
+          {tailorJobTitle && tailorCompanyName ? ` at ${tailorCompanyName}` : ''}
+          {tailorJobTitle ? ')' : ''}
+          {templateId ? ` using template "${templateId}"` : ''}.
         </Alert>
       )}
       <Paper

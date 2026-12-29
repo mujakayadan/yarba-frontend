@@ -49,8 +49,9 @@ export async function followJob(
   while (!signal.aborted) {
     onProgress(job);
     if (job.state === 'completed') {
-      if (job.resume_id !== id) throw new Error('Missing completed resume');
-      return getResumeById(id);
+      if (!job.resume_id || !/^[a-f0-9]{24}$/.test(job.resume_id))
+        throw new Error('Missing completed resume');
+      return getResumeById(job.resume_id);
     }
     if (job.state === 'failed' || job.state === 'cancelled') return null;
     try {

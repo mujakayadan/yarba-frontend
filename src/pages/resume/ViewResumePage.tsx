@@ -297,25 +297,10 @@ const ViewResumePage: React.FC = () => {
     setRegeneratingContent(true);
     setError(null);
     try {
-      const updatedResume = await regenerateResumeContent(id, true);
-      setResume(updatedResume);
-      queryClient.setQueryData(resumeKeys.detail(id), updatedResume);
-      await queryClient.invalidateQueries({ queryKey: resumeKeys.all });
-      showSuccess('Resume content regenerated successfully!');
+      const job = await regenerateResumeContent(id, crypto.randomUUID());
+      navigate('/resumes/new?job=' + job.job_id);
     } catch (err: unknown) {
-      debug.error('Failed to regenerate content:', err);
-      let regenerationErrorMsg =
-        'Failed to regenerate content. Please try again or contact support.';
-      if (err instanceof Error && err.message) {
-        const lower = err.message.toLowerCase();
-        if (lower.includes('pdf') || lower.includes('typst')) {
-          regenerationErrorMsg =
-            'Content was regenerated, but an error occurred during PDF creation. You can view the updated content, but PDF generation may fail until the issue is resolved.';
-        } else if (!lower.includes('request failed')) {
-          regenerationErrorMsg = err.message;
-        }
-      }
-      setGenerationErrorMessage(regenerationErrorMsg);
+      setGenerationErrorMessage(extractApiErrorMessage(err, 'Could not start regeneration.'));
       setGenerationErrorDialogOpen(true);
     } finally {
       setRegeneratingContent(false);
@@ -547,7 +532,7 @@ const ViewResumePage: React.FC = () => {
 
       {regeneratingContent && (
         <Alert severity="info" icon={<CircularProgress size={18} />} sx={{ mb: 2.5 }}>
-          Regenerating resume content and recompiling PDF...
+          Starting regeneration…
         </Alert>
       )}
 
@@ -810,9 +795,6 @@ const ViewResumePage: React.FC = () => {
         <DialogContent>
           <DialogContentText>
             {generationErrorMessage || 'An unexpected error occurred while generating the resume.'}
-          </DialogContentText>
-          <DialogContentText sx={{ mt: 2 }}>
-            If the problem persists, please contact support.
           </DialogContentText>
         </DialogContent>
         <DialogActions>

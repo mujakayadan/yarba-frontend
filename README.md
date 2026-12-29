@@ -161,6 +161,6 @@ This project is licensed under the [Elastic License 2.0](./LICENSE) (ELv2). The 
 
 ## Resume generation
 
-The creation form sends an idempotent request and follows the returned job through an authenticated SSE connection. The progress link includes the job ID and can be reopened after a refresh. The resumes list links to active and retryable jobs. If streaming fails, the client checks job status and reconnects. Cancelling before finalization stops publication. Retry resumes a failed job when the server allows another attempt.
+Creation and regeneration each send an idempotent request and follow the returned job through an authenticated SSE connection. The progress link includes the job ID and can be reopened after a refresh. The resumes list links to active and retryable jobs. If streaming fails, the client checks job status and reconnects. Cancelling before finalization stops publication. Retry resumes a failed job when the server allows another attempt.
 
 Apply Kit continues with the cover letter and application after the résumé is ready. Keep the creation page open for those steps, or return to the progress link in the same tab. The résumé remains available if a later step fails.

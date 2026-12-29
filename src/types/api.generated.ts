@@ -740,7 +740,7 @@ export interface paths {
   "/api/v1/resumes/{resume_id}/regenerate": {
     /**
      * Regenerate Resume
-     * @description Regenerate resume content and optionally recompile PDF.
+     * @description Queue regeneration and publish to this résumé after successful generation.
      */
     post: operations["regenerate_resume_api_v1_resumes__resume_id__regenerate_post"];
   };
@@ -6914,12 +6914,15 @@ export interface operations {
   };
   /**
    * Regenerate Resume
-   * @description Regenerate resume content and optionally recompile PDF.
+   * @description Queue regeneration and publish to this résumé after successful generation.
    */
   regenerate_resume_api_v1_resumes__resume_id__regenerate_post: {
     parameters: {
       query?: {
         generate_pdf?: boolean;
+      };
+      header?: {
+        "idempotency-key"?: string | null;
       };
       path: {
         /** @description Resume ID */
@@ -6928,9 +6931,9 @@ export interface operations {
     };
     responses: {
       /** @description Successful Response */
-      200: {
+      202: {
         content: {
-          "application/json": components["schemas"]["ResumeResponse"];
+          "application/json": components["schemas"]["JobStatus"];
         };
       };
       /** @description Validation Error */

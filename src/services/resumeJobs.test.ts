@@ -48,6 +48,15 @@ describe('resume job progress', () => {
     );
     expect(get).toHaveBeenLastCalledWith('/resumes/' + id);
   });
+  it('reloads the original document when regeneration completes', async () => {
+    const original = 'abcdef0123456789abcdef01';
+    get
+      .mockResolvedValueOnce({ data: queued })
+      .mockResolvedValueOnce({ data: stream({ ...done, resume_id: original }) })
+      .mockResolvedValueOnce({ data: { id: original } });
+    expect(await followJob(id, vi.fn(), new AbortController().signal)).toEqual({ id: original });
+    expect(get).toHaveBeenLastCalledWith('/resumes/' + original);
+  });
   it('recovers after a disconnect and stops at failure', async () => {
     vi.useFakeTimers();
     get

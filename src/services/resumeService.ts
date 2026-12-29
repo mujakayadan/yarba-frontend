@@ -143,10 +143,12 @@ export const downloadResumePdf = async (id: string, timeout = 30): Promise<Blob>
 
 export const regenerateResumeContent = async (
   resumeId: string,
-  generatePdf = false
-): Promise<Resume> => {
-  const response = await api.post(`/resumes/${resumeId}/regenerate`, null, {
-    params: { generate_pdf: generatePdf },
+  key: string
+): Promise<GenerationJob> => {
+  const response = await api.post<GenerationJob>(`/resumes/${resumeId}/regenerate`, null, {
+    params: { generate_pdf: true },
+    headers: { 'Idempotency-Key': key },
+    timeout: 15000,
   });
   return response.data;
 };
