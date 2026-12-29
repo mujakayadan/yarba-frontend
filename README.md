@@ -163,4 +163,8 @@ This project is licensed under the [Elastic License 2.0](./LICENSE) (ELv2). The 
 
 Creation and regeneration each send an idempotent request and follow the returned job through an authenticated SSE connection. The progress link includes the job ID and can be reopened after a refresh. The resumes list links to active and retryable jobs. If streaming fails, the client checks job status and reconnects. Cancelling before finalization stops publication. Retry resumes a failed job when the server allows another attempt.
 
+While a job runs, **Play while you wait** opens Chicken Ninja in a sandboxed frame. Sound starts off. Scores last for the current game session. Completion pauses play and shows **View my résumé**. Without the game, the page opens the finished résumé automatically. With optional web analytics enabled, the page counts waiting room views, game opens and observed completions. Scores stay in the game.
+
+The Vite build bundles the [Chicken Ninja browser edition](https://github.com/mujakayadan/chicken-ninja/tree/e38108777e9c85d9bb33107b0c39db4cc0448d11) from `games/chicken-ninja` separately. The waiting-room edition uses session scores, embedded controls and a pause message from the parent. Game and font licenses ship in `public/chicken-ninja-license.txt` and `public/chicken-ninja-font-license.txt`.
+
 Apply Kit continues with the cover letter and application after the résumé is ready. Keep the creation page open for those steps, or return to the progress link in the same tab. The résumé remains available if a later step fails.
