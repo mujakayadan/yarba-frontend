@@ -1,9 +1,10 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
+  track: vi.fn(),
   createResume: vi.fn(),
   followJob: vi.fn(),
   changeJob: vi.fn(),
@@ -16,6 +17,10 @@ const mocks = vi.hoisted(() => ({
   showError: vi.fn(),
 }));
 
+vi.mock('@vercel/analytics', () => ({ track: mocks.track }));
+vi.mock('../../contexts/PrivacyPreferencesContext', () => ({
+  usePrivacyPreferences: () => ({ analyticsEnabled: false }),
+}));
 vi.mock('../../hooks/useUserProfile', () => ({
   useUserProfile: () => ({ data: null, isLoading: false }),
 }));
@@ -178,6 +183,77 @@ describe('CreateResumePage Apply Kit and Tailor context', () => {
     expect(screen.getByRole('button', { name: 'View Resume' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Create Cover Letter' })).toBeInTheDocument();
     expect(mocks.createApplication).not.toHaveBeenCalled();
+  });
+
+  it('opens an isolated game on demand and pauses it for the original resume', async () => {
+    const user = userEvent.setup();
+    let complete: () => void = () => {};
+    mocks.followJob.mockImplementationOnce(
+      (_id, report) =>
+        new Promise((resolve) => {
+          report({ job_id: 'active', state: 'tailoring', message: 'Tailoring' });
+          complete = () => {
+            report({ job_id: 'active', state: 'completed', message: 'Ready' });
+            resolve({ id: 'original' });
+          };
+        })
+    );
+    render(
+      <MemoryRouter initialEntries={['/resumes/new?job=active']}>
+        <Routes>
+          <Route path="/resumes/new" element={<CreateResumePage />} />
+          <Route path="/resumes/original" element={<div>Original resume</div>} />
+        </Routes>
+      </MemoryRouter>
+    );
+    const open = await screen.findByRole('button', { name: /Play Chicken Ninja/ });
+    expect(screen.queryByTitle('Chicken Ninja')).toBeNull();
+    await user.click(open);
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'Close game' }));
+    expect(screen.queryByTitle('Chicken Ninja')).toBeNull();
+    await user.click(screen.getByRole('button', { name: /Play Chicken Ninja/ }));
+    const frame = screen.getByTitle('Chicken Ninja') as HTMLIFrameElement;
+    expect(frame.getAttribute('sandbox')).toBe('allow-scripts');
+    expect(frame.srcdoc).not.toContain('active');
+    if (!frame.contentWindow) throw Error('Missing game frame');
+    const message = vi.spyOn(frame.contentWindow, 'postMessage');
+    expect(screen.getByText('Tailoring')).toBeVisible();
+    await act(async () => complete());
+    expect(message).toHaveBeenCalledWith('pause', '*');
+    expect(screen.getByTitle('Chicken Ninja')).toBe(frame);
+    const view = await screen.findByRole('button', { name: 'View my résumé' });
+    expect(view).toHaveFocus();
+    await user.click(view);
+    expect(await screen.findByText('Original resume')).toBeVisible();
+    expect(mocks.followJob).toHaveBeenCalledTimes(1);
+    expect(mocks.track).not.toHaveBeenCalled();
+  });
+
+  it('keeps cancellation available while playing', async () => {
+    const user = userEvent.setup();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    mocks.followJob.mockImplementationOnce((_id, report) => {
+      report({ job_id: 'waiting', state: 'queued', message: 'Queued' });
+      return new Promise(() => {});
+    });
+    mocks.changeJob.mockResolvedValueOnce({
+      job_id: 'waiting',
+      state: 'cancelled',
+      message: 'Cancelled',
+    });
+    render(
+      <MemoryRouter initialEntries={['/resumes/new?job=waiting']}>
+        <CreateResumePage />
+      </MemoryRouter>
+    );
+    await user.click(await screen.findByRole('button', { name: /Play Chicken Ninja/ }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(await screen.findByText('Cancelled')).toBeVisible();
+    expect(mocks.changeJob).toHaveBeenCalledWith('waiting', 'cancel');
+    await user.click(screen.getByRole('button', { name: 'Close game' }));
+    expect(screen.queryByTitle('Chicken Ninja')).toBeNull();
+    confirm.mockRestore();
   });
 
   it('reopens a failed job and retries it without submitting a second resume', async () => {
