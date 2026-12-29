@@ -1,5 +1,6 @@
 import {
   Box,
+  Chip,
   FormControl,
   FormControlLabel,
   FormGroup,
@@ -8,8 +9,11 @@ import {
   MenuItem,
   Paper,
   Select,
+  type SelectChangeEvent,
   Switch,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
   Typography,
 } from '@mui/material';
 import Grid from '@mui/material/Grid';
@@ -218,125 +222,180 @@ export const PreferencesEditTab: React.FC<ProfileEditTabProps> = ({
   onPreferenceChange,
   onNumberInputChange,
   onSwitchChange,
-}) => (
-  <>
-    <EditSectionHeader
-      first
-      title="Generation Limits"
-      description="Control section density and length when Yarba tailors resumes and cover letters from your portfolio. You can also tweak these inline on the New Resume page."
-    />
+}) => {
+  const isDynamic = preferences.selection_mode !== 'manual';
+  const visibleLimitGroups = isDynamic
+    ? LIMIT_GROUPS.filter((group) => group.title === 'Cover Letter')
+    : LIMIT_GROUPS;
 
-    <Box
-      sx={{
-        display: 'grid',
-        gridTemplateColumns: { xs: '1fr', lg: 'repeat(2, 1fr)' },
-        gap: 2,
-        mb: 4,
-      }}
-    >
-      {LIMIT_GROUPS.map((group) => (
-        <Paper
-          key={group.title}
-          variant="outlined"
-          sx={{ p: 2.25, borderRadius: 2, bgcolor: 'background.default' }}
+  const handleSelectionModeChange = (
+    _event: React.MouseEvent<HTMLElement>,
+    next: 'dynamic' | 'manual' | null
+  ) => {
+    if (!next) return;
+    onPreferenceChange({
+      target: { name: 'selection_mode', value: next },
+    } as SelectChangeEvent);
+  };
+
+  return (
+    <>
+      <EditSectionHeader
+        first
+        title="Generation Limits"
+        description="Choose whether Yarba dynamically selects the strongest items and bullets from your full portfolio or enforces fixed per-section caps. You can also switch this inline on the New Resume page."
+      />
+
+      <Paper
+        variant="outlined"
+        sx={{
+          p: 2.25,
+          mb: 2.5,
+          borderRadius: 2,
+          bgcolor: 'background.default',
+          display: 'flex',
+          flexDirection: { xs: 'column', sm: 'row' },
+          justifyContent: 'space-between',
+          alignItems: { xs: 'flex-start', sm: 'center' },
+          gap: 2,
+        }}
+      >
+        <Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+            <Typography variant="subtitle2">Resume Selection Mode</Typography>
+            {isDynamic && <Chip label="Recommended" size="small" color="primary" />}
+          </Box>
+          <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+            {isDynamic
+              ? 'Dynamic mode lets AI pick the most relevant roles, projects, publications, and bullet points from your entire portfolio to match the job description and target page length.'
+              : 'Manual mode enforces the exact per-section item and bullet caps configured below.'}
+          </Typography>
+        </Box>
+        <ToggleButtonGroup
+          exclusive
+          size="small"
+          value={isDynamic ? 'dynamic' : 'manual'}
+          onChange={handleSelectionModeChange}
+          aria-label="Resume selection mode"
+          sx={{ flexShrink: 0 }}
         >
-          <Typography variant="subtitle2" sx={{ mb: 0.25 }}>
-            {group.title}
-          </Typography>
-          <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 2 }}>
-            {group.description}
-          </Typography>
-          <Grid container spacing={1.5}>
-            {group.fields.map((field) => (
-              <Grid size={{ xs: 12, sm: group.fields.length === 3 ? 4 : 6 }} key={field.name}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  type="number"
-                  label={field.label}
-                  name={field.name}
-                  value={preferences[field.name]}
-                  onChange={onNumberInputChange}
-                  helperText={field.helperText}
-                  slotProps={{ htmlInput: { min: 0, max: field.max } }}
-                />
-              </Grid>
-            ))}
+          <ToggleButton value="dynamic">Dynamic (Auto)</ToggleButton>
+          <ToggleButton value="manual">Manual Limits</ToggleButton>
+        </ToggleButtonGroup>
+      </Paper>
+
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', lg: 'repeat(2, 1fr)' },
+          gap: 2,
+          mb: 4,
+        }}
+      >
+        {visibleLimitGroups.map((group) => (
+          <Paper
+            key={group.title}
+            variant="outlined"
+            sx={{ p: 2.25, borderRadius: 2, bgcolor: 'background.default' }}
+          >
+            <Typography variant="subtitle2" sx={{ mb: 0.25 }}>
+              {group.title}
+            </Typography>
+            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 2 }}>
+              {group.description}
+            </Typography>
+            <Grid container spacing={1.5}>
+              {group.fields.map((field) => (
+                <Grid size={{ xs: 12, sm: group.fields.length === 3 ? 4 : 6 }} key={field.name}>
+                  <TextField
+                    fullWidth
+                    size="small"
+                    type="number"
+                    label={field.label}
+                    name={field.name}
+                    value={preferences[field.name]}
+                    onChange={onNumberInputChange}
+                    helperText={field.helperText}
+                    slotProps={{ htmlInput: { min: 0, max: field.max } }}
+                  />
+                </Grid>
+              ))}
+            </Grid>
+          </Paper>
+        ))}
+      </Box>
+
+      <EditSectionHeader
+        title="Templates & Appearance"
+        description="Pre-selected LaTeX templates and workspace color theme."
+      />
+
+      <Grid container spacing={2} sx={{ mb: 4 }}>
+        {TEMPLATE_SELECTS.map((field) => (
+          <Grid size={{ xs: 12, sm: 4 }} key={field.name}>
+            <FormControl fullWidth size="small">
+              <InputLabel id={`${field.name}-label`}>{field.label}</InputLabel>
+              <Select
+                labelId={`${field.name}-label`}
+                name={field.name}
+                value={preferences[field.name]}
+                label={field.label}
+                onChange={onPreferenceChange}
+              >
+                {field.options.map((option) => (
+                  <MenuItem key={option.value} value={option.value}>
+                    {option.label}
+                  </MenuItem>
+                ))}
+              </Select>
+              <FormHelperText>{field.helperText}</FormHelperText>
+            </FormControl>
           </Grid>
-        </Paper>
-      ))}
-    </Box>
+        ))}
 
-    <EditSectionHeader
-      title="Templates & Appearance"
-      description="Pre-selected LaTeX templates and workspace color theme."
-    />
-
-    <Grid container spacing={2} sx={{ mb: 4 }}>
-      {TEMPLATE_SELECTS.map((field) => (
-        <Grid size={{ xs: 12, sm: 4 }} key={field.name}>
+        <Grid size={{ xs: 12, sm: 4 }}>
           <FormControl fullWidth size="small">
-            <InputLabel id={`${field.name}-label`}>{field.label}</InputLabel>
+            <InputLabel id="theme-mode-label">Appearance</InputLabel>
             <Select
-              labelId={`${field.name}-label`}
-              name={field.name}
-              value={preferences[field.name]}
-              label={field.label}
+              labelId="theme-mode-label"
+              name="theme_mode"
+              value={preferences.theme_mode}
+              label="Appearance"
               onChange={onPreferenceChange}
             >
-              {field.options.map((option) => (
-                <MenuItem key={option.value} value={option.value}>
-                  {option.label}
+              {(Object.keys(APPEARANCE_MODE_LABELS) as AppearanceMode[]).map((mode) => (
+                <MenuItem key={mode} value={mode}>
+                  {APPEARANCE_MODE_LABELS[mode]}
                 </MenuItem>
               ))}
             </Select>
-            <FormHelperText>{field.helperText}</FormHelperText>
+            <FormHelperText>Warm ivory paper (Default/Light) or obsidian Dark mode.</FormHelperText>
           </FormControl>
         </Grid>
-      ))}
-
-      <Grid size={{ xs: 12, sm: 4 }}>
-        <FormControl fullWidth size="small">
-          <InputLabel id="theme-mode-label">Appearance</InputLabel>
-          <Select
-            labelId="theme-mode-label"
-            name="theme_mode"
-            value={preferences.theme_mode}
-            label="Appearance"
-            onChange={onPreferenceChange}
-          >
-            {(Object.keys(APPEARANCE_MODE_LABELS) as AppearanceMode[]).map((mode) => (
-              <MenuItem key={mode} value={mode}>
-                {APPEARANCE_MODE_LABELS[mode]}
-              </MenuItem>
-            ))}
-          </Select>
-          <FormHelperText>Warm ivory paper (Default/Light) or obsidian Dark mode.</FormHelperText>
-        </FormControl>
       </Grid>
-    </Grid>
 
-    <EditSectionHeader
-      title="Feature Preferences"
-      description="Toggles for app behavior and job-description checks."
-    />
+      <EditSectionHeader
+        title="Feature Preferences"
+        description="Toggles for app behavior and job-description checks."
+      />
 
-    <FormGroup>
-      {FEATURE_TOGGLES.map((toggle) => (
-        <Box key={toggle.name} sx={{ mb: 1.5 }}>
-          <FormControlLabel
-            control={
-              <Switch
-                checked={Boolean(preferences[toggle.name])}
-                onChange={onSwitchChange}
-                name={toggle.name}
-              />
-            }
-            label={toggle.label}
-          />
-          <FormHelperText sx={{ ml: 4.5, mt: -0.5 }}>{toggle.description}</FormHelperText>
-        </Box>
-      ))}
-    </FormGroup>
-  </>
-);
+      <FormGroup>
+        {FEATURE_TOGGLES.map((toggle) => (
+          <Box key={toggle.name} sx={{ mb: 1.5 }}>
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={Boolean(preferences[toggle.name])}
+                  onChange={onSwitchChange}
+                  name={toggle.name}
+                />
+              }
+              label={toggle.label}
+            />
+            <FormHelperText sx={{ ml: 4.5, mt: -0.5 }}>{toggle.description}</FormHelperText>
+          </Box>
+        ))}
+      </FormGroup>
+    </>
+  );
+};

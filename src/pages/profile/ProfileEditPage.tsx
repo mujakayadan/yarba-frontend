@@ -208,6 +208,7 @@ const ProfileEditPage: React.FC<ProfileEditPageProps> = ({ sectionIndex = 0, onD
         showSuccess('Personal information updated successfully!');
       } else if (sectionIndex === 1) {
         await updatePromptPrefs.mutateAsync({
+          selection_mode: preferences.selection_mode,
           career_summary: {
             min_words: parseNumberOrDefault(preferences.career_summary_min_words),
             max_words: parseNumberOrDefault(preferences.career_summary_max_words),

@@ -46,6 +46,7 @@ import type { CoverLetter, Profile, ResumeCreateRequest } from '../../types/mode
 import { extractApiErrorMessage } from '../../utils/apiErrors';
 
 interface InlineLimits {
+  selection_mode: 'dynamic' | 'manual';
   career_summary_min_words: number;
   career_summary_max_words: number;
   work_experience_max_jobs: number;
@@ -62,6 +63,7 @@ interface InlineLimits {
 }
 
 const DEFAULT_INLINE_LIMITS: InlineLimits = {
+  selection_mode: 'dynamic',
   career_summary_min_words: 35,
   career_summary_max_words: 75,
   work_experience_max_jobs: 4,
@@ -78,6 +80,7 @@ const DEFAULT_INLINE_LIMITS: InlineLimits = {
 };
 
 const extractInlineLimits = (prefs?: Profile['prompt_preferences']): InlineLimits => ({
+  selection_mode: prefs?.selection_mode ?? DEFAULT_INLINE_LIMITS.selection_mode,
   career_summary_min_words:
     prefs?.career_summary?.min_words ?? DEFAULT_INLINE_LIMITS.career_summary_min_words,
   career_summary_max_words:
@@ -111,6 +114,7 @@ const buildPromptPreferencesPatch = (
   limits: InlineLimits
 ): Partial<NonNullable<Profile['prompt_preferences']>> => ({
   ...existing,
+  selection_mode: limits.selection_mode,
   career_summary: {
     min_words: limits.career_summary_min_words,
     max_words: limits.career_summary_max_words,
@@ -140,9 +144,11 @@ const buildPromptPreferencesPatch = (
   },
 });
 
+type NumericLimitKey = Exclude<keyof InlineLimits, 'selection_mode'>;
+
 const INLINE_LIMIT_GROUPS: Array<{
   title: string;
-  fields: Array<{ name: keyof InlineLimits; label: string; max: number }>;
+  fields: Array<{ name: NumericLimitKey; label: string; max: number }>;
 }> = [
   {
     title: 'Career Summary',
@@ -240,9 +246,18 @@ const CreateResumePage: React.FC = () => {
     }
   }, [profile?.prompt_preferences, limitsDirty]);
 
-  const handleLimitChange = (field: keyof InlineLimits, rawValue: string) => {
+  const handleLimitChange = (field: NumericLimitKey, rawValue: string) => {
     const parsed = Math.max(0, Number.parseInt(rawValue || '0', 10) || 0);
     setLimits((prev) => ({ ...prev, [field]: parsed }));
+    setLimitsDirty(true);
+  };
+
+  const handleSelectionModeChange = (
+    _event: React.MouseEvent<HTMLElement>,
+    next: 'dynamic' | 'manual' | null
+  ) => {
+    if (!next) return;
+    setLimits((prev) => ({ ...prev, selection_mode: next }));
     setLimitsDirty(true);
   };
 
@@ -809,9 +824,27 @@ const CreateResumePage: React.FC = () => {
           >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexWrap: 'wrap' }}>
               <Typography variant="h6">Generation Limits</Typography>
+              {limits.selection_mode === 'dynamic' && (
+                <Chip label="Dynamic" size="small" color="primary" variant="outlined" />
+              )}
               {limitsDirty && <Chip label="Modified" size="small" color="warning" />}
             </Box>
-            <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+            <Stack
+              direction="row"
+              spacing={1}
+              useFlexGap
+              sx={{ flexWrap: 'wrap', alignItems: 'center' }}
+            >
+              <ToggleButtonGroup
+                exclusive
+                size="small"
+                value={limits.selection_mode}
+                onChange={handleSelectionModeChange}
+                aria-label="Resume selection mode"
+              >
+                <ToggleButton value="dynamic">Dynamic (Auto)</ToggleButton>
+                <ToggleButton value="manual">Manual Limits</ToggleButton>
+              </ToggleButtonGroup>
               {limitsDirty && (
                 <>
                   <Button
@@ -844,8 +877,9 @@ const CreateResumePage: React.FC = () => {
             </Stack>
           </Box>
           <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
-            Tweak section density right here before generating—any edits are automatically applied
-            when you create this resume.
+            {limits.selection_mode === 'dynamic'
+              ? 'Dynamic mode lets AI pick the strongest roles, projects, publications, and bullet points from your full portfolio to match the job description and target page length.'
+              : 'Manual mode enforces the exact per-section item and bullet caps below—any edits are automatically applied when you create this resume.'}
           </Typography>
           <Divider sx={{ mb: 2.5 }} />
 
@@ -853,6 +887,11 @@ const CreateResumePage: React.FC = () => {
             <Box sx={{ display: 'flex', justifyContent: 'center', my: 2 }}>
               <CircularProgress size={24} />
             </Box>
+          ) : limits.selection_mode === 'dynamic' ? (
+            <Alert severity="info" variant="outlined">
+              No hardcoded per-section caps active. Switch to <strong>Manual Limits</strong> above
+              if you want exact counts per section.
+            </Alert>
           ) : (
             <Box
               sx={{
