@@ -593,7 +593,7 @@ export interface paths {
   "/api/v1/resumes/templates": {
     /**
      * Get Available Templates
-     * @description Get available resume LaTeX templates.
+     * @description Get available resume Typst templates.
      */
     get: operations["get_available_templates_api_v1_resumes_templates_get"];
   };
@@ -2762,7 +2762,7 @@ export interface components {
       };
       /**
        * Templates
-       * @description LaTeX template IDs for resume and cover letter generation
+       * @description Typst template IDs for resume and cover letter generation
        */
       templates?: {
         [key: string]: string;
@@ -5336,7 +5336,7 @@ export interface operations {
   };
   /**
    * Get Available Templates
-   * @description Get available resume LaTeX templates.
+   * @description Get available resume Typst templates.
    */
   get_available_templates_api_v1_resumes_templates_get: {
     responses: {

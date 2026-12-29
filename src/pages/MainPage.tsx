@@ -21,7 +21,7 @@ const WORKFLOW_STEPS = [
     index: '03',
     title: 'Ship & track',
     description:
-      'Export publication-grade LaTeX PDFs, generate matching cover letters, publish a clean personal site, and track every application in one workspace.',
+      'Export publication-grade Typst PDFs, generate matching cover letters, publish a clean personal site, and track every application in one workspace.',
   },
 ];
 

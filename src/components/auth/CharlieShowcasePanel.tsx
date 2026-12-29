@@ -295,7 +295,7 @@ export const CharlieShowcasePanel: React.FC<CharlieShowcasePanelProps> = ({ mode
           color: 'text.secondary',
         }}
       >
-        Portfolio-first · Tailored in seconds · Exported to LaTeX PDF
+        Portfolio-first · Tailored in seconds · Exported to Typst PDF
       </Typography>
     </Box>
   );

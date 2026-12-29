@@ -101,7 +101,7 @@ export const normalizeAuthRequestError = (error: unknown, fallback: string): Err
 };
 
 const TECHNICAL_ERROR_PATTERN =
-  /\b(traceback|litellm|pymongo|beanie|pydantic|boto3|botocore|fernet|pdflatex|playwright|sqlalchemy|stack trace|request failed with status code)\b|exception:|<(!doctype|html|head|body)\b/i;
+  /\b(traceback|litellm|pymongo|beanie|pydantic|boto3|botocore|fernet|typst|playwright|sqlalchemy|stack trace|request failed with status code)\b|exception:|<(!doctype|html|head|body)\b/i;
 
 const MAX_USER_ERROR_LENGTH = 300;
 

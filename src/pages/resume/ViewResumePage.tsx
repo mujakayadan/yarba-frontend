@@ -308,7 +308,7 @@ const ViewResumePage: React.FC = () => {
         'Failed to regenerate content. Please try again or contact support.';
       if (err instanceof Error && err.message) {
         const lower = err.message.toLowerCase();
-        if (lower.includes('pdf') || lower.includes('latex')) {
+        if (lower.includes('pdf') || lower.includes('typst')) {
           regenerationErrorMsg =
             'Content was regenerated, but an error occurred during PDF creation. You can view the updated content, but PDF generation may fail until the issue is resolved.';
         } else if (!lower.includes('request failed')) {
