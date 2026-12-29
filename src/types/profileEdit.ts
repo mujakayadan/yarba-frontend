@@ -13,7 +13,10 @@ export interface ProfilePersonalInfoForm {
   calendly_url: string;
 }
 
+export type SelectionMode = 'dynamic' | 'manual';
+
 export interface ProfilePreferencesForm {
+  selection_mode: SelectionMode;
   career_summary_min_words: string;
   career_summary_max_words: string;
   work_experience_max_jobs: string;

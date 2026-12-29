@@ -45,6 +45,7 @@ export interface Profile {
   life_story?: string;
   api_keys?: Record<string, unknown>;
   prompt_preferences?: {
+    selection_mode?: 'dynamic' | 'manual';
     project?: {
       max_projects: number;
       bullet_points_per_project: number;

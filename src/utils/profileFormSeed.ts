@@ -31,6 +31,7 @@ export const seedPersonalInfoFromProfile = (profileData: Profile) => {
 };
 
 export const seedPreferencesFromProfile = (profileData: Profile): ProfilePreferencesForm => ({
+  selection_mode: profileData.prompt_preferences?.selection_mode ?? 'dynamic',
   career_summary_min_words:
     profileData.prompt_preferences?.career_summary?.min_words?.toString() || '',
   career_summary_max_words:
