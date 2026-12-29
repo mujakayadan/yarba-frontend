@@ -325,76 +325,76 @@ export const PreferencesEditTab: React.FC<ProfileEditTabProps> = ({
         ))}
       </Box>
 
-    <EditSectionHeader
-      title="Templates & Appearance"
-      description="Pre-selected LaTeX templates and workspace color theme."
-    />
+      <EditSectionHeader
+        title="Templates & Appearance"
+        description="Pre-selected LaTeX templates and workspace color theme."
+      />
 
-    <Grid container spacing={2} sx={{ mb: 4 }}>
-      {TEMPLATE_SELECTS.map((field) => (
-        <Grid size={{ xs: 12, sm: 4 }} key={field.name}>
+      <Grid container spacing={2} sx={{ mb: 4 }}>
+        {TEMPLATE_SELECTS.map((field) => (
+          <Grid size={{ xs: 12, sm: 4 }} key={field.name}>
+            <FormControl fullWidth size="small">
+              <InputLabel id={`${field.name}-label`}>{field.label}</InputLabel>
+              <Select
+                labelId={`${field.name}-label`}
+                name={field.name}
+                value={preferences[field.name]}
+                label={field.label}
+                onChange={onPreferenceChange}
+              >
+                {field.options.map((option) => (
+                  <MenuItem key={option.value} value={option.value}>
+                    {option.label}
+                  </MenuItem>
+                ))}
+              </Select>
+              <FormHelperText>{field.helperText}</FormHelperText>
+            </FormControl>
+          </Grid>
+        ))}
+
+        <Grid size={{ xs: 12, sm: 4 }}>
           <FormControl fullWidth size="small">
-            <InputLabel id={`${field.name}-label`}>{field.label}</InputLabel>
+            <InputLabel id="theme-mode-label">Appearance</InputLabel>
             <Select
-              labelId={`${field.name}-label`}
-              name={field.name}
-              value={preferences[field.name]}
-              label={field.label}
+              labelId="theme-mode-label"
+              name="theme_mode"
+              value={preferences.theme_mode}
+              label="Appearance"
               onChange={onPreferenceChange}
             >
-              {field.options.map((option) => (
-                <MenuItem key={option.value} value={option.value}>
-                  {option.label}
+              {(Object.keys(APPEARANCE_MODE_LABELS) as AppearanceMode[]).map((mode) => (
+                <MenuItem key={mode} value={mode}>
+                  {APPEARANCE_MODE_LABELS[mode]}
                 </MenuItem>
               ))}
             </Select>
-            <FormHelperText>{field.helperText}</FormHelperText>
+            <FormHelperText>Warm ivory paper (Default/Light) or obsidian Dark mode.</FormHelperText>
           </FormControl>
         </Grid>
-      ))}
-
-      <Grid size={{ xs: 12, sm: 4 }}>
-        <FormControl fullWidth size="small">
-          <InputLabel id="theme-mode-label">Appearance</InputLabel>
-          <Select
-            labelId="theme-mode-label"
-            name="theme_mode"
-            value={preferences.theme_mode}
-            label="Appearance"
-            onChange={onPreferenceChange}
-          >
-            {(Object.keys(APPEARANCE_MODE_LABELS) as AppearanceMode[]).map((mode) => (
-              <MenuItem key={mode} value={mode}>
-                {APPEARANCE_MODE_LABELS[mode]}
-              </MenuItem>
-            ))}
-          </Select>
-          <FormHelperText>Warm ivory paper (Default/Light) or obsidian Dark mode.</FormHelperText>
-        </FormControl>
       </Grid>
-    </Grid>
 
-    <EditSectionHeader
-      title="Feature Preferences"
-      description="Toggles for app behavior and job-description checks."
-    />
+      <EditSectionHeader
+        title="Feature Preferences"
+        description="Toggles for app behavior and job-description checks."
+      />
 
-    <FormGroup>
-      {FEATURE_TOGGLES.map((toggle) => (
-        <Box key={toggle.name} sx={{ mb: 1.5 }}>
-          <FormControlLabel
-            control={
-              <Switch
-                checked={Boolean(preferences[toggle.name])}
-                onChange={onSwitchChange}
-                name={toggle.name}
-              />
-            }
-            label={toggle.label}
-          />
-          <FormHelperText sx={{ ml: 4.5, mt: -0.5 }}>{toggle.description}</FormHelperText>
-        </Box>
-      ))}
+      <FormGroup>
+        {FEATURE_TOGGLES.map((toggle) => (
+          <Box key={toggle.name} sx={{ mb: 1.5 }}>
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={Boolean(preferences[toggle.name])}
+                  onChange={onSwitchChange}
+                  name={toggle.name}
+                />
+              }
+              label={toggle.label}
+            />
+            <FormHelperText sx={{ ml: 4.5, mt: -0.5 }}>{toggle.description}</FormHelperText>
+          </Box>
+        ))}
       </FormGroup>
     </>
   );

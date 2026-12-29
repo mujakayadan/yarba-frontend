@@ -829,7 +829,12 @@ const CreateResumePage: React.FC = () => {
               )}
               {limitsDirty && <Chip label="Modified" size="small" color="warning" />}
             </Box>
-            <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
+            <Stack
+              direction="row"
+              spacing={1}
+              useFlexGap
+              sx={{ flexWrap: 'wrap', alignItems: 'center' }}
+            >
               <ToggleButtonGroup
                 exclusive
                 size="small"
