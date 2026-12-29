@@ -116,9 +116,8 @@ describe('CreateResumePage Apply Kit and Tailor context', () => {
     await user.type(screen.getByLabelText('Job Posting URL'), 'https://jobs.example.com/1');
     await user.click(screen.getByRole('button', { name: 'Create Apply Kit from URL' }));
 
-    await waitFor(() => {
-      expect(mocks.extractJobDetails).toHaveBeenCalledWith('https://jobs.example.com/1');
-    });
+    expect(await screen.findByText('Resume Detail Page')).toBeInTheDocument();
+    expect(mocks.extractJobDetails).toHaveBeenCalledWith('https://jobs.example.com/1');
     expect(mocks.createResume).toHaveBeenCalledWith(
       {
         job_description: 'Build distributed systems',
@@ -142,9 +141,6 @@ describe('CreateResumePage Apply Kit and Tailor context', () => {
     expect(mocks.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['resumes'] });
     expect(mocks.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['coverLetters'] });
     expect(mocks.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['applications'] });
-    await waitFor(() => {
-      expect(screen.getByText('Resume Detail Page')).toBeInTheDocument();
-    });
   });
 
   it('handles partial failure cleanly when cover letter generation fails after resume creation', async () => {
