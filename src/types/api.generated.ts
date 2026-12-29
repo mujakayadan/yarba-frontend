@@ -1095,6 +1095,7 @@ export interface components {
     Body_parse_portfolio_document_api_v1_portfolios_parse_document_post: {
       /**
        * File
+       * Format: binary
        * @description Portfolio document (PDF or DOCX) to upload and parse.
        */
       file: string;
@@ -1119,18 +1120,25 @@ export interface components {
     Body_upload_cover_letter_pdf_api_v1_cover_letters__cover_letter_id__upload_pdf_post: {
       /**
        * File
+       * Format: binary
        * @description PDF file to upload
        */
       file: string;
     };
     /** Body_upload_profile_picture_api_v1_profiles_me_profile_picture_post */
     Body_upload_profile_picture_api_v1_profiles_me_profile_picture_post: {
-      /** File */
+      /**
+       * File
+       * Format: binary
+       */
       file: string;
     };
     /** Body_upload_signature_api_v1_profiles_me_signature_post */
     Body_upload_signature_api_v1_profiles_me_signature_post: {
-      /** File */
+      /**
+       * File
+       * Format: binary
+       */
       file: string;
     };
     /**

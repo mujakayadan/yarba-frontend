@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   createResume: vi.fn(),
   followJob: vi.fn(),
+  changeJob: vi.fn(),
   extractJobDetails: vi.fn(),
   createCoverLetter: vi.fn(),
   createApplication: vi.fn(),
@@ -33,7 +34,10 @@ vi.mock('../../providers/QueryProvider', () => ({
   },
 }));
 
-vi.mock('../../services/resumeJobs', () => ({ followJob: mocks.followJob }));
+vi.mock('../../services/resumeJobs', () => ({
+  followJob: mocks.followJob,
+  changeJob: mocks.changeJob,
+}));
 vi.mock('../../services/resumeService', () => ({
   createResume: mocks.createResume,
   extractJobDetails: mocks.extractJobDetails,
@@ -174,5 +178,28 @@ describe('CreateResumePage Apply Kit and Tailor context', () => {
     expect(screen.getByRole('button', { name: 'View Resume' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Create Cover Letter' })).toBeInTheDocument();
     expect(mocks.createApplication).not.toHaveBeenCalled();
+  });
+
+  it('reopens a failed job and retries it without submitting a second resume', async () => {
+    const user = userEvent.setup();
+    mocks.followJob
+      .mockImplementationOnce(async (_id, report) => {
+        report({ state: 'failed', message: 'Generation failed', retryable: true });
+        return null;
+      })
+      .mockResolvedValueOnce({ id: 'finished' });
+    mocks.changeJob.mockResolvedValueOnce({ state: 'queued', message: 'Retrying' });
+    render(
+      <MemoryRouter initialEntries={['/resumes/new?job=pending']}>
+        <Routes>
+          <Route path="/resumes/new" element={<CreateResumePage />} />
+          <Route path="/resumes/finished" element={<div>Published resume</div>} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await user.click(await screen.findByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Published resume')).toBeInTheDocument();
+    expect(mocks.changeJob).toHaveBeenCalledWith('pending', 'retry');
+    expect(mocks.createResume).not.toHaveBeenCalled();
   });
 });
