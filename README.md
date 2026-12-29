@@ -158,3 +158,9 @@ Configured for **Vercel** (`vercel.json`: `pnpm install --frozen-lockfile` + `pn
 ## License
 
 This project is licensed under the [Elastic License 2.0](./LICENSE) (ELv2). The source is available for use, study, and contribution, but you may not provide it to third parties as a hosted or managed service that offers a substantial set of YARBA’s features. Third-party dependencies retain their own licenses.
+
+## Resume generation
+
+The creation form sends an idempotent request and follows the returned job through an authenticated SSE connection. The progress link includes the job ID and can be reopened after a refresh. The resumes list links to active and retryable jobs. If streaming fails, the client checks job status and reconnects. Cancelling before finalization stops publication. Retry resumes a failed job when the server allows another attempt.
+
+Apply Kit continues with the cover letter and application after the résumé is ready. Keep the creation page open for those steps, or return to the progress link in the same tab. The résumé remains available if a later step fails.

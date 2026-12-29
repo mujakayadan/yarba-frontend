@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@tanstack/react-query', () => ({
+  useQuery: () => ({ data: [] }),
   useMutation: (opts: {
     mutationFn: (arg: string) => Promise<unknown>;
     onSuccess?: () => void;

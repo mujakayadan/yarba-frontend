@@ -7,6 +7,7 @@ import type {
 } from '../types/models';
 import { ApiRequestError, extractBlobErrorMessage } from '../utils/apiErrors';
 import api from './api';
+import type { GenerationJob } from './resumeJobs';
 
 export interface JobExtractionDetails {
   title?: string;
@@ -52,15 +53,15 @@ export const getResumeById = async (id: string): Promise<Resume> => {
   return response.data;
 };
 
-export const createResume = async (data: ResumeCreateRequest): Promise<Resume> => {
-  const requestData: ResumeCreateRequest & { generate_pdf: boolean } = {
-    job_description: data.job_description,
-    generate_pdf: true,
-    ...(data.job_description_url ? { job_description_url: data.job_description_url } : {}),
-    ...(data.template_id ? { template_id: data.template_id } : {}),
-    ...(data.target_pages ? { target_pages: data.target_pages } : {}),
-  };
-  const response = await api.post('/resumes', requestData);
+export const createResume = async (
+  data: ResumeCreateRequest,
+  key: string
+): Promise<GenerationJob> => {
+  const response = await api.post<GenerationJob>(
+    '/resumes',
+    { ...data, compile_pdf: true },
+    { headers: { 'Idempotency-Key': key }, timeout: 15000 }
+  );
   return response.data;
 };
 
@@ -159,6 +160,6 @@ export const getResumesForSelection = async (
 };
 
 export const extractJobDetails = async (url: string): Promise<JobExtractionDetails> => {
-  const response = await api.post(`/jobs/extract?url=${encodeURIComponent(url)}`);
+  const response = await api.post(`/jobs/extract/?url=${encodeURIComponent(url)}`);
   return response.data;
 };

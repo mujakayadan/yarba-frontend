@@ -17,13 +17,13 @@ describe('resumeService contract fixes', () => {
     vi.clearAllMocks();
   });
 
-  it('calls /jobs/extract without a trailing slash', async () => {
+  it('calls the job extraction endpoint', async () => {
     mocks.post.mockResolvedValue({ data: { title: 'Engineer', description: 'Build apps' } });
 
     const result = await extractJobDetails('https://jobs.example.com/123');
 
     expect(mocks.post).toHaveBeenCalledWith(
-      '/jobs/extract?url=https%3A%2F%2Fjobs.example.com%2F123'
+      '/jobs/extract/?url=https%3A%2F%2Fjobs.example.com%2F123'
     );
     expect(result).toEqual({ title: 'Engineer', description: 'Build apps' });
   });
@@ -42,16 +42,23 @@ describe('resumeService contract fixes', () => {
     const created = { id: 'resume-2', template_id: 'modern' };
     mocks.post.mockResolvedValue({ data: created });
 
-    const result = await createResume({
-      job_description: 'Role details',
-      template_id: 'modern',
-    });
+    const result = await createResume(
+      {
+        job_description: 'Role details',
+        template_id: 'modern',
+      },
+      'request-key'
+    );
 
-    expect(mocks.post).toHaveBeenCalledWith('/resumes', {
-      job_description: 'Role details',
-      generate_pdf: true,
-      template_id: 'modern',
-    });
+    expect(mocks.post).toHaveBeenCalledWith(
+      '/resumes',
+      {
+        job_description: 'Role details',
+        compile_pdf: true,
+        template_id: 'modern',
+      },
+      { headers: { 'Idempotency-Key': 'request-key' }, timeout: 15000 }
+    );
     expect(result).toEqual(created);
   });
 
@@ -59,16 +66,23 @@ describe('resumeService contract fixes', () => {
     const created = { id: 'resume-3', target_pages: 2 };
     mocks.post.mockResolvedValue({ data: created });
 
-    const result = await createResume({
-      job_description: 'Role details',
-      target_pages: 2,
-    });
+    const result = await createResume(
+      {
+        job_description: 'Role details',
+        target_pages: 2,
+      },
+      'request-key'
+    );
 
-    expect(mocks.post).toHaveBeenCalledWith('/resumes', {
-      job_description: 'Role details',
-      generate_pdf: true,
-      target_pages: 2,
-    });
+    expect(mocks.post).toHaveBeenCalledWith(
+      '/resumes',
+      {
+        job_description: 'Role details',
+        compile_pdf: true,
+        target_pages: 2,
+      },
+      { headers: { 'Idempotency-Key': 'request-key' }, timeout: 15000 }
+    );
     expect(result).toEqual(created);
   });
 
