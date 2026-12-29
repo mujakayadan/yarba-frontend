@@ -100,7 +100,7 @@ const SCOPE_GROUPS: readonly ScopeGroup[] = [
   {
     id: 'documents',
     title: 'Resumes & Cover Letters',
-    subtitle: 'Read, tailor, fit pages, and compile LaTeX PDFs.',
+    subtitle: 'Read, tailor, fit pages, and compile Typst PDFs.',
     scopes: ['resumes:read', 'resumes:write', 'cover_letters:read', 'cover_letters:write'],
   },
   {

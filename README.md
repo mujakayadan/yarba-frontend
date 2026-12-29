@@ -16,7 +16,7 @@ The web app is the primary UI for [yarba-backend](https://github.com/mujakayadan
 | Area                            | What you can do                                                                                                                         |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | **Portfolio**                   | Build and edit your career dataset (experience, skills, projects, life story) — the source of truth for all AI output                   |
-| **Resumes & cover letters**     | Generate tailored LaTeX PDFs from portfolio + job posting; edit and download                                                            |
+| **Resumes & cover letters**     | Generate tailored Typst PDFs from portfolio + job posting; edit and download                                                            |
 | **Job scraping**                | Paste a job URL to extract title and description for resume/cover-letter tailoring                                                      |
 | **Applications**                | Track job applications and statuses                                                                                                     |
 | **One-click portfolio website** | Choose theme → subdomain → **Create & Deploy** → live site at `{subdomain}.yarba.app`                                                   |

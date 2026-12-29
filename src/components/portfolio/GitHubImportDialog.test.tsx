@@ -22,7 +22,7 @@ const sampleResponse: GitHubImportResponse = {
       meta: 'TypeScript · 42 stars',
       description: 'Resume builder',
       bullets: [
-        'Engineered a FastAPI and React resume platform supporting automated LaTeX compilation.',
+        'Engineered a FastAPI and React resume platform supporting automated Typst compilation.',
       ],
       already_exists: true,
       bullet_audit: {

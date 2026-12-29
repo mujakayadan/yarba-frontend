@@ -75,7 +75,7 @@ describe('apiErrors sanitization', () => {
   });
 
   it('sanitizes blob error responses for 5xx, HTML, and valid 4xx JSON', async () => {
-    const serverBlob = new Blob([JSON.stringify({ detail: 'pdflatex failed at /tmp/x.tex' })]);
+    const serverBlob = new Blob([JSON.stringify({ detail: 'typst failed at /tmp/x.typ' })]);
     expect(await extractBlobErrorMessage(serverBlob, 500, 'Failed to load PDF.')).toBe(
       'Failed to load PDF.'
     );

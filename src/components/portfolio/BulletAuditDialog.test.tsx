@@ -103,7 +103,7 @@ const flaggedAuditReport: PortfolioBulletAuditResponse = {
 const polishResponse: PolishBulletsResponse = {
   original_bullets: ['Worked on a seamless AI resume builder for optimal performance.'],
   polished_bullets: [
-    'Architected a TypeScript and FastAPI resume builder that tailors LaTeX PDFs for job applications.',
+    'Architected a TypeScript and FastAPI resume builder that tailors Typst PDFs for job applications.',
   ],
   before_score: 62,
   after_score: 91,
@@ -114,7 +114,7 @@ const polishResponse: PolishBulletsResponse = {
     bullets: [
       {
         index: 0,
-        text: 'Architected a TypeScript and FastAPI resume builder that tailors LaTeX PDFs for job applications.',
+        text: 'Architected a TypeScript and FastAPI resume builder that tailors Typst PDFs for job applications.',
         word_count: 15,
         score: 91,
         issues: [],
@@ -172,14 +172,14 @@ describe('BulletAuditDialog', () => {
     expect(await screen.findByText('62 → 91 (+29)')).toBeTruthy();
     expect(
       screen.getByText(
-        /Architected a TypeScript and FastAPI resume builder that tailors LaTeX PDFs/i
+        /Architected a TypeScript and FastAPI resume builder that tailors Typst PDFs/i
       )
     ).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /apply to editor/i }));
 
     expect(onApplyPolishedBullets).toHaveBeenCalledWith('sec-projects', 0, [
-      'Architected a TypeScript and FastAPI resume builder that tailors LaTeX PDFs for job applications.',
+      'Architected a TypeScript and FastAPI resume builder that tailors Typst PDFs for job applications.',
     ]);
     expect(screen.getByText('Applied to editor')).toBeTruthy();
   });
