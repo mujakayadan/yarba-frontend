@@ -604,6 +604,7 @@ const CreateResumePage: React.FC = () => {
             </Typography>
             {following && !playing && (
               <Typography variant="body2">
+                If the selected model is unavailable, Yarba automatically tries another model.
                 Generation continues if you leave. Return to this link to see the result.
               </Typography>
             )}
