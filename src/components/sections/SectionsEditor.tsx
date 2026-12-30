@@ -34,6 +34,8 @@ import {
   type TagGroup,
 } from '../../types/portfolio';
 
+import { bulletHint, bulletLines, splitBullet } from './bulletGuidance';
+
 const LAYOUT_LABELS: Record<SectionLayout, string> = {
   summary: 'Summary (Paragraph)',
   grouped_tags: 'Grouped Tags (Skills / Languages)',
@@ -55,10 +57,14 @@ const QUICK_PRESETS: ReadonlyArray<{ title: string; layout: SectionLayout }> = [
 const TagAddRow: React.FC<{
   label: string;
   buttonLabel?: string;
+  education?: boolean;
+  onSplit?: (lines: string[]) => void;
   onAdd: (value: string) => void;
-}> = ({ label, buttonLabel = 'Add', onAdd }) => {
+}> = ({ label, buttonLabel = 'Add', onAdd, education, onSplit }) => {
   const [draft, setDraft] = useState('');
 
+  const bullet = Boolean(onSplit);
+  const lines = bullet ? bulletLines(draft) : [];
   const commit = () => {
     const trimmed = draft.trim();
     if (!trimmed) return;
@@ -72,18 +78,34 @@ const TagAddRow: React.FC<{
         size="small"
         fullWidth
         label={label}
+        multiline={bullet}
+        maxRows={bullet ? 8 : undefined}
+        helperText={bullet && !education && bulletHint(draft)}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') {
+          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
             commit();
           }
         }}
       />
-      <Button variant="outlined" onClick={commit} sx={{ flexShrink: 0 }}>
-        {buttonLabel}
-      </Button>
+      <Stack spacing={0.5} sx={{ flexShrink: 0 }}>
+        <Button variant="outlined" onClick={commit} disabled={!draft.trim()}>
+          {lines.length > 1 ? 'Add as one' : buttonLabel}
+        </Button>
+        {lines.length > 1 && onSplit && (
+          <Button
+            size="small"
+            onClick={() => {
+              onSplit(lines);
+              setDraft('');
+            }}
+          >
+            Add {lines.length} {education ? 'courses' : 'bullets'}
+          </Button>
+        )}
+      </Stack>
     </Box>
   );
 };
@@ -150,8 +172,9 @@ const GroupedTagsEditor: React.FC<{
 const EntriesEditor: React.FC<{
   layout: 'timeline' | 'bullets';
   entries: SectionEntry[];
+  education: boolean;
   onChange: (next: SectionEntry[]) => void;
-}> = ({ layout, entries, onChange }) => {
+}> = ({ layout, entries, onChange, education }) => {
   const updateEntry = (idx: number, patch: Partial<SectionEntry>) => {
     onChange(entries.map((entry, i) => (i === idx ? { ...entry, ...patch } : entry)));
   };
@@ -268,39 +291,68 @@ const EntriesEditor: React.FC<{
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
               Bullets / Courses / Details
             </Typography>
+            <Typography variant="body2" color="text.secondary">
+              {education
+                ? 'Enter one course per line. Keep the course code and title together.'
+                : 'Use one achievement per bullet. Start with what you did, then give the result. For example, “Automated checks and cut review time from two hours to 30 minutes.” Use only numbers you can verify.'}{' '}
+              Use Shift+Enter to separate lines before splitting.
+            </Typography>
             <Stack spacing={1} sx={{ mt: 0.75 }}>
-              {entry.bullets.map((bullet, bIdx) => (
-                <Box
-                  key={entry.bullet_ids?.[bIdx] ?? `b-${bIdx}`}
-                  sx={{ display: 'flex', gap: 1, alignItems: 'center' }}
-                >
-                  <TextField
-                    size="small"
-                    fullWidth
-                    value={bullet}
-                    onChange={(e) =>
-                      updateEntry(idx, {
-                        bullets: entry.bullets.map((b, i) => (i === bIdx ? e.target.value : b)),
-                      })
-                    }
-                  />
-                  <IconButton
-                    size="small"
-                    color="error"
-                    aria-label={`Remove bullet ${bIdx + 1}`}
-                    onClick={() =>
-                      updateEntry(idx, {
-                        bullet_ids: entry.bullet_ids?.filter((_, i) => i !== bIdx),
-                        bullets: entry.bullets.filter((_, i) => i !== bIdx),
-                      })
-                    }
+              {entry.bullets.map((bullet, bIdx) => {
+                const lines = bulletLines(bullet);
+                return (
+                  <Box
+                    key={entry.bullet_ids?.[bIdx] ?? `b-${bIdx}`}
+                    sx={{ display: 'flex', gap: 1, alignItems: 'center' }}
                   >
-                    <DeleteIcon fontSize="small" />
-                  </IconButton>
-                </Box>
-              ))}
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <TextField
+                        size="small"
+                        fullWidth
+                        multiline
+                        maxRows={8}
+                        label={`${education ? 'Course' : 'Bullet'} ${bIdx + 1}`}
+                        helperText={
+                          !bullet.trim()
+                            ? 'Enter a detail or remove this empty row.'
+                            : !education && bulletHint(bullet)
+                        }
+                        value={bullet}
+                        onChange={(e) =>
+                          updateEntry(idx, {
+                            bullets: entry.bullets.map((b, i) => (i === bIdx ? e.target.value : b)),
+                          })
+                        }
+                      />
+                      {lines.length > 1 && (
+                        <Button
+                          size="small"
+                          onClick={() => updateEntry(idx, splitBullet(entry, bIdx, lines))}
+                        >
+                          Split into {lines.length} rows
+                        </Button>
+                      )}
+                    </Box>
+                    <IconButton
+                      size="small"
+                      color="error"
+                      aria-label={`Remove bullet ${bIdx + 1}`}
+                      onClick={() =>
+                        updateEntry(idx, {
+                          bullet_ids: entry.bullet_ids?.filter((_, i) => i !== bIdx),
+                          bullets: entry.bullets.filter((_, i) => i !== bIdx),
+                        })
+                      }
+                    >
+                      <DeleteIcon fontSize="small" />
+                    </IconButton>
+                  </Box>
+                );
+              })}
             </Stack>
             <TagAddRow
+              education={education}
+              onSplit={(lines) => updateEntry(idx, { bullets: [...entry.bullets, ...lines] })}
               label="Add bullet or course"
               onAdd={(value) => updateEntry(idx, { bullets: [...entry.bullets, value] })}
             />
@@ -445,6 +497,7 @@ export const SectionsEditor: React.FC<SectionsEditorProps> = ({ sections, onChan
           {(section.layout === 'timeline' || section.layout === 'bullets') && (
             <EntriesEditor
               layout={section.layout}
+              education={/education|coursework|academic|degrees/i.test(section.title)}
               entries={section.entries}
               onChange={(entries) => updateSection(idx, { entries })}
             />

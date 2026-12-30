@@ -18,7 +18,8 @@ import { PagePrimaryButton } from '../../components/common/PagePrimaryButton';
 import { PageErrorState, PageLoadingState } from '../../components/common/PageState';
 import { ViewPageHeader } from '../../components/common/ViewPageHeader';
 import { DocumentUploadDropzone } from '../../components/portfolio/DocumentUploadDropzone';
-import { SectionsView } from '../../components/sections/SectionsView';
+import { PortfolioDocumentTips } from '../../components/portfolio/PortfolioDocumentTips';
+import { PortfolioImportReview } from '../../components/portfolio/PortfolioImportReview';
 import { useToast } from '../../contexts/ToastContext';
 import { useUserPortfolio } from '../../hooks/usePortfolio';
 import { useUserProfile } from '../../hooks/useUserProfile';
@@ -195,6 +196,7 @@ const PortfolioImportPage: React.FC = () => {
       )}
 
       <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, mb: 3 }}>
+        <PortfolioDocumentTips />
         <DocumentUploadDropzone
           files={selectedFiles}
           onFilesChange={setSelectedFiles}
@@ -257,7 +259,10 @@ const PortfolioImportPage: React.FC = () => {
           )}
           <Divider sx={{ mb: 3 }} />
 
-          <SectionsView sections={parsedData.sections} variant="accordions" />
+          <PortfolioImportReview
+            sections={parsedData.sections}
+            onChange={(sections) => setParsedData({ ...parsedData, sections })}
+          />
 
           <Divider sx={{ my: 3 }} />
 

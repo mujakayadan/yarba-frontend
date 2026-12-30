@@ -159,6 +159,10 @@ Configured for **Vercel** (`vercel.json`: `pnpm install --frozen-lockfile` + `pn
 
 This project is licensed under the [Elastic License 2.0](./LICENSE) (ELv2). The source is available for use, study, and contribution, but you may not provide it to third parties as a hosted or managed service that offers a substantial set of YARBA’s features. Third-party dependencies retain their own licenses.
 
+## Portfolio input
+
+Use selectable PDF or DOCX text, clear section headings and separate dates for each role. Put each achievement on its own marked line. Give the action, context and a verified result. Check imported dates, units and links with **Edit before saving**. The editor flags long paragraphs and multiline entries without limiting what you can save. Use Shift+Enter between achievements and choose whether to keep the text together or split it into rows. Keep wrapped lines of one claim together.
+
 ## Resume generation
 
 Vercel AI Gateway can retry a request on another model within the same job. The gateway key stays on the backend.
