@@ -773,7 +773,7 @@ export interface paths {
   "/readyz": {
     /**
      * Readiness Check
-     * @description Readiness probe verifying required configuration and MongoDB connectivity.
+     * @description Readiness probe verifying required configuration and PostgreSQL connectivity.
      */
     get: operations["readiness_check_readyz_get"];
   };
@@ -1082,15 +1082,6 @@ export interface components {
       /** Password */
       password: string;
     };
-    /**
-     * AuthMigrationState
-     * @description Stored account authentication mode.
-     *
-     * New accounts are written as NATIVE. FIREBASE_ONLY and DUAL remain valid
-     * values on existing documents.
-     * @enum {string}
-     */
-    AuthMigrationState: "firebase_only" | "dual" | "native";
     /** Body_parse_portfolio_document_api_v1_portfolios_parse_document_post */
     Body_parse_portfolio_document_api_v1_portfolios_parse_document_post: {
       /**
@@ -1220,8 +1211,11 @@ export interface components {
        * @default false
        */
       generate_pdf?: boolean;
-      /** @description Resume ID that this cover letter is based on */
-      resume_id: components["schemas"]["PydanticObjectId"];
+      /**
+       * Resume Id
+       * @description Resume ID that this cover letter is based on
+       */
+      resume_id: string;
     };
     /** CoverLetterPDFResponse */
     CoverLetterPDFResponse: {
@@ -1250,11 +1244,17 @@ export interface components {
        * @default false
        */
       has_pdf?: boolean;
-      /** @description Cover letter ID */
-      id: components["schemas"]["PydanticObjectId"];
-      portfolio_id?: components["schemas"]["PydanticObjectId"] | null;
-      profile_id?: components["schemas"]["PydanticObjectId"] | null;
-      resume_id?: components["schemas"]["PydanticObjectId"] | null;
+      /**
+       * Id
+       * @description Cover letter ID
+       */
+      id: string;
+      /** Portfolio Id */
+      portfolio_id?: string | null;
+      /** Profile Id */
+      profile_id?: string | null;
+      /** Resume Id */
+      resume_id?: string | null;
       /** Template Id */
       template_id?: string | null;
       /**
@@ -1268,8 +1268,11 @@ export interface components {
        * @description Last update timestamp
        */
       updated_at: string;
-      /** @description User ID */
-      user_id: components["schemas"]["PydanticObjectId"];
+      /**
+       * User Id
+       * @description User ID
+       */
+      user_id: string;
     };
     /**
      * CoverLetterUpdate
@@ -1680,90 +1683,6 @@ export interface components {
        * @enum {string}
        */
       state: "queued" | "analyzing" | "tailoring" | "compiling" | "fitting" | "finalizing" | "completed" | "failed" | "cancelled";
-    };
-    /**
-     * LLMUsage
-     * @description LLM usage and cost tracking for users.
-     */
-    LLMUsage: {
-      /**
-       * Current Month Cost
-       * @description Cost accumulated in current month
-       * @default 0
-       */
-      current_month_cost?: number;
-      /**
-       * Current Month Tokens
-       * @description Tokens used in current month
-       * @default 0
-       */
-      current_month_tokens?: number;
-      /**
-       * Last Used
-       * @description Last time LLM was used
-       */
-      last_used?: string | null;
-      /**
-       * Monthly Cost Limit
-       * @description Monthly cost limit in USD (None means unlimited)
-       */
-      monthly_cost_limit?: number | null;
-      /**
-       * Monthly History
-       * @description Historical usage by month: {'YYYY-MM': {'tokens': count, 'cost': amount}}
-       */
-      monthly_history?: {
-        [key: string]: {
-          [key: string]: number;
-        };
-      };
-      /**
-       * Monthly Quota
-       * @description Monthly token quota (None means unlimited)
-       */
-      monthly_quota?: number | null;
-      /**
-       * Total Cost
-       * @description Total cost in USD
-       * @default 0
-       */
-      total_cost?: number;
-      /**
-       * Total Input Tokens
-       * @description Total number of input tokens
-       * @default 0
-       */
-      total_input_tokens?: number;
-      /**
-       * Total Output Tokens
-       * @description Total number of output tokens
-       * @default 0
-       */
-      total_output_tokens?: number;
-      /**
-       * Total Tokens
-       * @description Total number of tokens used
-       * @default 0
-       */
-      total_tokens?: number;
-      /**
-       * Usage By Model
-       * @description Usage breakdown by model: {model_name: {tokens: count, cost: amount}}
-       */
-      usage_by_model?: {
-        [key: string]: {
-          [key: string]: number;
-        };
-      };
-      /**
-       * Usage By Operation
-       * @description Usage breakdown by operation type: {operation: {tokens: count, cost: amount}}
-       */
-      usage_by_operation?: {
-        [key: string]: {
-          [key: string]: number;
-        };
-      };
     };
     /**
      * LLMUsageResponse
@@ -2246,25 +2165,19 @@ export interface components {
      * @description Portfolio document holding ordered, domain-agnostic sections.
      */
     Portfolio: {
-      /** @description MongoDB document ObjectID */
-      _id?: components["schemas"]["PydanticObjectId"] | null;
+      /** Id */
+      _id?: string;
       /**
        * Created At
        * Format: date-time
        * @description When the portfolio was created.
        */
       created_at?: string;
-      /** Profile */
-      profile?: {
-        /** Collection */
-        collection: string;
-        /** Id */
-        id: string;
-      } | {
-        [key: string]: unknown;
-      } | null;
-      /** @description ID of the profile associated with this portfolio. */
-      profile_id?: components["schemas"]["PydanticObjectId"] | null;
+      /**
+       * Profile Id
+       * @description ID of the profile associated with this portfolio.
+       */
+      profile_id?: string | null;
       /**
        * Sections
        * @description Ordered dynamic sections comprising the user's portfolio.
@@ -2276,17 +2189,11 @@ export interface components {
        * @description When the portfolio was last updated.
        */
       updated_at?: string;
-      /** User */
-      user?: {
-        /** Collection */
-        collection: string;
-        /** Id */
-        id: string;
-      } | {
-        [key: string]: unknown;
-      } | null;
-      /** @description ID of the user who owns this portfolio. */
-      user_id: components["schemas"]["PydanticObjectId"];
+      /**
+       * User Id
+       * @description ID of the user who owns this portfolio.
+       */
+      user_id: string;
     };
     /**
      * PortfolioAnalyticsSummaryResponse
@@ -2723,71 +2630,6 @@ export interface components {
       website_url: string;
     };
     /**
-     * Profile
-     * @description Profile model for MongoDB using Beanie ODM.
-     */
-    Profile: {
-      /** @description MongoDB document ObjectID */
-      _id?: components["schemas"]["PydanticObjectId"] | null;
-      /**
-       * Api Keys
-       * @description Hashed API keys for various services
-       */
-      api_keys?: {
-        [key: string]: string;
-      };
-      /** @description Job application eligibility, logistics, and consent settings */
-      application_preferences?: components["schemas"]["ApplicationPreferences"];
-      /**
-       * Apply Credentials Encrypted
-       * @description Fernet ciphertext of careers-site login password for apply automation
-       */
-      apply_credentials_encrypted?: string | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at?: string;
-      /**
-       * Demographics Encrypted
-       * @description Fernet ciphertext of Demographics JSON; special-category PII
-       */
-      demographics_encrypted?: string | null;
-      /** Life Story */
-      life_story?: string | null;
-      /** @description LLM usage and cost tracking */
-      llm_usage?: components["schemas"]["LLMUsage"];
-      personal_information: components["schemas"]["PersonalInformation"];
-      /**
-       * Profile Picture Key
-       * @description S3 key for the profile picture
-       */
-      profile_picture_key?: string | null;
-      /** @description Preferences specifically for LLM prompt generation and content control */
-      prompt_preferences?: components["schemas"]["PromptPreferences"];
-      /**
-       * Signature Key
-       * @description S3 key for the user's signature
-       */
-      signature_key?: string | null;
-      system_preferences?: components["schemas"]["SystemPreferences"];
-      /**
-       * Updated At
-       * Format: date-time
-       */
-      updated_at?: string;
-      /** User */
-      user?: {
-        /** Collection */
-        collection: string;
-        /** Id */
-        id: string;
-      } | {
-        [key: string]: unknown;
-      } | null;
-      user_id: components["schemas"]["PydanticObjectId"];
-    };
-    /**
      * ProfileCreate
      * @description Schema for creating a profile. Requires only personal info.
      */
@@ -2826,7 +2668,8 @@ export interface components {
        * Format: date-time
        */
       created_at: string;
-      id: components["schemas"]["PydanticObjectId"];
+      /** Id */
+      id: string;
       /** Life Story */
       life_story?: string | null;
       llm_usage?: components["schemas"]["LLMUsageResponse"] | null;
@@ -2848,7 +2691,8 @@ export interface components {
        * Format: date-time
        */
       updated_at: string;
-      user_id: components["schemas"]["PydanticObjectId"];
+      /** User Id */
+      user_id: string;
     };
     /**
      * ProfileUpdate
@@ -2856,75 +2700,6 @@ export interface components {
      */
     ProfileUpdate: {
       personal_information?: components["schemas"]["PersonalInfoUpdate"] | null;
-    };
-    /**
-     * PromptPreferences
-     * @description Preferences specifically for LLM prompt generation and content control.
-     */
-    PromptPreferences: {
-      /**
-       * Awards
-       * @description Awards section preferences
-       */
-      awards?: {
-        [key: string]: unknown;
-      };
-      /**
-       * Career Summary
-       * @description Career summary section preferences
-       */
-      career_summary?: {
-        [key: string]: unknown;
-      };
-      /**
-       * Cover Letter
-       * @description Cover letter section preferences
-       */
-      cover_letter?: {
-        [key: string]: unknown;
-      };
-      /**
-       * Education
-       * @description Education section preferences
-       */
-      education?: {
-        [key: string]: unknown;
-      };
-      /**
-       * Project
-       * @description Project section preferences
-       */
-      project?: {
-        [key: string]: unknown;
-      };
-      /**
-       * Publications
-       * @description Publications section preferences
-       */
-      publications?: {
-        [key: string]: unknown;
-      };
-      /**
-       * Selection Mode
-       * @description Content selection mode: 'dynamic' lets AI choose items/bullets by relevance; 'manual' enforces per-section numeric caps.
-       * @default dynamic
-       * @enum {string}
-       */
-      selection_mode?: "dynamic" | "manual";
-      /**
-       * Skills
-       * @description Skills section preferences
-       */
-      skills?: {
-        [key: string]: unknown;
-      };
-      /**
-       * Work Experience
-       * @description Work experience section preferences
-       */
-      work_experience?: {
-        [key: string]: unknown;
-      };
     };
     /**
      * PromptPreferencesUpdate
@@ -3176,8 +2951,6 @@ export interface components {
        */
       time?: string;
     };
-    /** @example 5eb7cf5a86d9755df3a6c593 */
-    PydanticObjectId: string;
     /** RecentActivityItem */
     RecentActivityItem: {
       /**
@@ -3350,8 +3123,11 @@ export interface components {
        * @default false
        */
       has_pdf?: boolean;
-      /** @description Resume ID */
-      id: components["schemas"]["PydanticObjectId"];
+      /**
+       * Id
+       * @description Resume ID
+       */
+      id: string;
       /**
        * Job Description
        * @description Job description
@@ -3375,10 +3151,16 @@ export interface components {
       layout_density?: string;
       /** @description ATS match score and missing-skills analysis */
       match_analysis?: components["schemas"]["MatchAnalysis"] | null;
-      /** @description Portfolio ID */
-      portfolio_id: components["schemas"]["PydanticObjectId"];
-      /** @description Profile ID */
-      profile_id: components["schemas"]["PydanticObjectId"];
+      /**
+       * Portfolio Id
+       * @description Portfolio ID
+       */
+      portfolio_id: string;
+      /**
+       * Profile Id
+       * @description Profile ID
+       */
+      profile_id: string;
       /**
        * Target Pages
        * @description Optional target PDF page count (1 or 2)
@@ -3400,16 +3182,22 @@ export interface components {
        * @description Last update timestamp
        */
       updated_at: string;
-      /** @description User ID */
-      user_id: components["schemas"]["PydanticObjectId"];
+      /**
+       * User Id
+       * @description User ID
+       */
+      user_id: string;
     };
     /**
      * ResumeSelectionItem
      * @description Compact resume item for dropdown selection.
      */
     ResumeSelectionItem: {
-      /** @description Resume ID */
-      id: components["schemas"]["PydanticObjectId"];
+      /**
+       * Id
+       * @description Resume ID
+       */
+      id: string;
       /**
        * Resume Name
        * @description Formatted resume name for display
@@ -3520,6 +3308,8 @@ export interface components {
      * @description Unified item for timeline and bullet-list sections.
      */
     SectionEntry: {
+      /** Bullet Ids */
+      bullet_ids?: string[];
       /** Bullets */
       bullets?: string[];
       /**
@@ -3537,6 +3327,8 @@ export interface components {
        * @description Optional end month in YYYY-MM format.
        */
       end_date?: string | null;
+      /** Entry Id */
+      entry_id?: string;
       /**
        * Location
        * @default
@@ -3567,6 +3359,8 @@ export interface components {
        * @default
        */
       subtitle?: string;
+      /** Synced At */
+      synced_at?: string | null;
       /**
        * Title
        * @default
@@ -3599,47 +3393,6 @@ export interface components {
        * @default []
        */
       suggested_alternatives?: string[];
-    };
-    /**
-     * SystemPreferences
-     * @description System-related preferences for UI, features, etc.
-     */
-    SystemPreferences: {
-      /**
-       * Features
-       * @description Feature toggle and appearance preferences
-       */
-      features?: {
-        [key: string]: unknown;
-      };
-      /**
-       * Llm
-       * @description LLM configuration preferences
-       */
-      llm?: {
-        [key: string]: unknown;
-      };
-      /**
-       * Notifications
-       * @description Notification preferences
-       */
-      notifications?: {
-        [key: string]: unknown;
-      };
-      /**
-       * Privacy
-       * @description Privacy preferences
-       */
-      privacy?: {
-        [key: string]: unknown;
-      };
-      /**
-       * Templates
-       * @description Typst template IDs for resume and cover letter generation
-       */
-      templates?: {
-        [key: string]: string;
-      };
     };
     /**
      * SystemPreferencesUpdate
@@ -3795,107 +3548,6 @@ export interface components {
       section_id: string;
       /** Section Title */
       section_title: string;
-    };
-    /**
-     * User
-     * @description User model for MongoDB using Beanie ODM.
-     */
-    User: {
-      /** @description MongoDB document ObjectID */
-      _id?: components["schemas"]["PydanticObjectId"] | null;
-      /** @default firebase_only */
-      auth_migration_state?: components["schemas"]["AuthMigrationState"];
-      /**
-       * Auth Provider
-       * @description Sign-in provider for the account, such as password, google, or apple.
-       * @default password
-       */
-      auth_provider?: string;
-      /**
-       * Copyright Strike Count
-       * @default 0
-       */
-      copyright_strike_count?: number;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at?: string;
-      /**
-       * Current Setup Step
-       * @description Tracks the current setup step (1-indexed); 0 means setup is complete.
-       * @default 1
-       */
-      current_setup_step?: number;
-      /**
-       * Email
-       * Format: email
-       */
-      email: string;
-      /**
-       * Email Verified
-       * @default false
-       */
-      email_verified?: boolean;
-      /** Firebase Uid */
-      firebase_uid?: string | null;
-      /**
-       * Is Active
-       * @default true
-       */
-      is_active?: boolean;
-      /**
-       * Is New User
-       * @description Flag to indicate if the user is new and needs to complete the setup flow.
-       * @default true
-       */
-      is_new_user?: boolean;
-      /**
-       * Is Superuser
-       * @default false
-       */
-      is_superuser?: boolean;
-      /** Last Active */
-      last_active?: string | null;
-      /** Last Login */
-      last_login?: string | null;
-      /** Linkedin Auth Token */
-      linkedin_auth_token?: string | null;
-      /** Linkedin Email */
-      linkedin_email?: string | null;
-      /**
-       * Linkedin Integration Enabled
-       * @default false
-       */
-      linkedin_integration_enabled?: boolean;
-      /** Linkedin Last Login */
-      linkedin_last_login?: string | null;
-      /**
-       * Moderation Strike Count
-       * @default 0
-       */
-      moderation_strike_count?: number;
-      /** Password Hash */
-      password_hash?: string | null;
-      /**
-       * Repeat Infringer
-       * @default false
-       */
-      repeat_infringer?: boolean;
-      /** Subscription Expires */
-      subscription_expires?: string | null;
-      /**
-       * Subscription Status
-       * @default free
-       */
-      subscription_status?: string;
-      /**
-       * Updated At
-       * Format: date-time
-       */
-      updated_at?: string;
-      /** Username */
-      username: string;
     };
     /**
      * UserSetupProgressResponse
@@ -4781,7 +4433,7 @@ export interface operations {
     parameters: {
       query?: {
         template_id?: string | null;
-        resume_id?: components["schemas"]["PydanticObjectId"] | null;
+        resume_id?: string | null;
         skip?: number;
         limit?: number;
         sort_by?: string;
@@ -4835,7 +4487,7 @@ export interface operations {
     parameters: {
       path: {
         /** @description Cover letter ID */
-        cover_letter_id: components["schemas"]["PydanticObjectId"];
+        cover_letter_id: string;
       };
     };
     responses: {
@@ -4861,7 +4513,7 @@ export interface operations {
     parameters: {
       path: {
         /** @description Cover letter ID */
-        cover_letter_id: components["schemas"]["PydanticObjectId"];
+        cover_letter_id: string;
       };
     };
     responses: {
@@ -4885,7 +4537,7 @@ export interface operations {
     parameters: {
       path: {
         /** @description Cover letter ID */
-        cover_letter_id: components["schemas"]["PydanticObjectId"];
+        cover_letter_id: string;
       };
     };
     requestBody: {
@@ -4916,7 +4568,7 @@ export interface operations {
     parameters: {
       path: {
         /** @description Cover letter ID */
-        cover_letter_id: components["schemas"]["PydanticObjectId"];
+        cover_letter_id: string;
       };
     };
     responses: {
@@ -4942,7 +4594,7 @@ export interface operations {
     parameters: {
       path: {
         /** @description Cover letter ID */
-        cover_letter_id: components["schemas"]["PydanticObjectId"];
+        cover_letter_id: string;
       };
     };
     responses: {
@@ -4968,7 +4620,7 @@ export interface operations {
     parameters: {
       path: {
         /** @description Cover letter ID */
-        cover_letter_id: components["schemas"]["PydanticObjectId"];
+        cover_letter_id: string;
       };
     };
     responses: {
@@ -5001,7 +4653,7 @@ export interface operations {
       };
       path: {
         /** @description Cover letter ID */
-        cover_letter_id: components["schemas"]["PydanticObjectId"];
+        cover_letter_id: string;
       };
     };
     responses: {
@@ -5027,7 +4679,7 @@ export interface operations {
     parameters: {
       path: {
         /** @description Cover Letter ID */
-        cover_letter_id: components["schemas"]["PydanticObjectId"];
+        cover_letter_id: string;
       };
     };
     responses: {
@@ -5053,7 +4705,7 @@ export interface operations {
     parameters: {
       path: {
         /** @description Cover letter ID */
-        cover_letter_id: components["schemas"]["PydanticObjectId"];
+        cover_letter_id: string;
       };
     };
     responses: {
@@ -5079,7 +4731,7 @@ export interface operations {
     parameters: {
       path: {
         /** @description Cover Letter ID */
-        cover_letter_id: components["schemas"]["PydanticObjectId"];
+        cover_letter_id: string;
       };
     };
     requestBody: {
@@ -5151,7 +4803,7 @@ export interface operations {
   get_job_api_v1_jobs__job_id__get: {
     parameters: {
       path: {
-        job_id: components["schemas"]["PydanticObjectId"];
+        job_id: string;
       };
     };
     responses: {
@@ -5177,7 +4829,7 @@ export interface operations {
   cancel_job_api_v1_jobs__job_id__cancel_post: {
     parameters: {
       path: {
-        job_id: components["schemas"]["PydanticObjectId"];
+        job_id: string;
       };
     };
     responses: {
@@ -5206,7 +4858,7 @@ export interface operations {
         "last-event-id"?: number;
       };
       path: {
-        job_id: components["schemas"]["PydanticObjectId"];
+        job_id: string;
       };
     };
     responses: {
@@ -5232,7 +4884,7 @@ export interface operations {
   retry_job_api_v1_jobs__job_id__retry_post: {
     parameters: {
       path: {
-        job_id: components["schemas"]["PydanticObjectId"];
+        job_id: string;
       };
     };
     responses: {
@@ -6696,7 +6348,7 @@ export interface operations {
     parameters: {
       path: {
         /** @description Resume ID */
-        resume_id: components["schemas"]["PydanticObjectId"];
+        resume_id: string;
       };
     };
     responses: {
@@ -6722,7 +6374,7 @@ export interface operations {
     parameters: {
       path: {
         /** @description Resume ID */
-        resume_id: components["schemas"]["PydanticObjectId"];
+        resume_id: string;
       };
     };
     requestBody: {
@@ -6753,7 +6405,7 @@ export interface operations {
     parameters: {
       path: {
         /** @description Resume ID */
-        resume_id: components["schemas"]["PydanticObjectId"];
+        resume_id: string;
       };
     };
     responses: {
@@ -6777,7 +6429,7 @@ export interface operations {
     parameters: {
       path: {
         /** @description Resume ID */
-        resume_id: components["schemas"]["PydanticObjectId"];
+        resume_id: string;
       };
     };
     responses: {
@@ -6803,7 +6455,7 @@ export interface operations {
     parameters: {
       path: {
         /** @description Resume ID */
-        resume_id: components["schemas"]["PydanticObjectId"];
+        resume_id: string;
       };
     };
     requestBody: {
@@ -6839,7 +6491,7 @@ export interface operations {
       };
       path: {
         /** @description Resume ID */
-        resume_id: components["schemas"]["PydanticObjectId"];
+        resume_id: string;
       };
     };
     responses: {
@@ -6865,7 +6517,7 @@ export interface operations {
     parameters: {
       path: {
         /** @description Resume ID */
-        resume_id: components["schemas"]["PydanticObjectId"];
+        resume_id: string;
       };
     };
     responses: {
@@ -6894,7 +6546,7 @@ export interface operations {
       };
       path: {
         /** @description Resume ID */
-        resume_id: components["schemas"]["PydanticObjectId"];
+        resume_id: string;
       };
     };
     responses: {
@@ -6926,7 +6578,7 @@ export interface operations {
       };
       path: {
         /** @description Resume ID */
-        resume_id: components["schemas"]["PydanticObjectId"];
+        resume_id: string;
       };
     };
     responses: {
@@ -7006,7 +6658,7 @@ export interface operations {
   };
   /**
    * Readiness Check
-   * @description Readiness probe verifying required configuration and MongoDB connectivity.
+   * @description Readiness probe verifying required configuration and PostgreSQL connectivity.
    */
   readiness_check_readyz_get: {
     responses: {
