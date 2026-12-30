@@ -1,7 +1,7 @@
 import { SUPPORT_EMAIL } from '../constants/contact';
 
-export const LEGAL_VERSION = '2026-09-09';
-export const LEGAL_LAST_UPDATED = 'September 9, 2026';
+export const LEGAL_VERSION = '2026-12-30';
+export const LEGAL_LAST_UPDATED = 'December 30, 2026';
 export const LEGAL_CONTACT_EMAIL = SUPPORT_EMAIL;
 
 export const LEGAL_DOCUMENT_BACKEND_TYPES = {
@@ -211,7 +211,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentKey, LegalDocument> = {
       {
         title: '5. AI processing',
         paragraphs: [
-          'Content you submit for generation, parsing, moderation, or public chat may be sent to AI providers through LiteLLM routing. Depending on configuration and the selected model, providers may include OpenAI, Anthropic, Google, Microsoft Azure, Cohere, or Mistral.',
+          'Yarba sends content for generation, parsing, and public chat through Vercel AI Gateway to AI providers including OpenAI, Anthropic, and Google. If a request fails, another provider may process the same content. Safety moderation uses OpenAI separately.',
           'Yarba does not operate a general-purpose foundation model trained on your private documents. Provider handling, retention, and model-improvement terms can vary by provider and account configuration, so you should not submit secrets or third-party confidential information that is unnecessary for your request.',
           'Yarba uses AI to draft and transform content and to support safety review. Yarba does not use AI to make employment decisions about you. You must review AI output before relying on it.',
         ],
@@ -426,7 +426,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentKey, LegalDocument> = {
       {
         title: '3. Providers and model improvement',
         paragraphs: [
-          'Yarba routes requests through LiteLLM to configured providers that may include OpenAI, Anthropic, Google, Microsoft Azure, Cohere, or Mistral. The provider used can depend on configuration, availability, and the selected model.',
+          'Vercel AI Gateway routes generation, extraction, and chat requests to providers including OpenAI, Anthropic, and Google. If a model is unavailable, the gateway may send the same request to another provider. OpenAI handles safety moderation separately.',
           'Yarba does not train its own general-purpose foundation model on private user documents. Third-party API retention and model-improvement practices depend on the provider, contract, and account configuration. Yarba sends information to providers to deliver and secure the requested feature, subject to the provider arrangements in effect for that service.',
         ],
       },
