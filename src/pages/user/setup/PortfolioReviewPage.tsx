@@ -11,7 +11,7 @@ import {
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { SectionsView } from '../../../components/sections/SectionsView';
+import { PortfolioImportReview } from '../../../components/portfolio/PortfolioImportReview';
 import {
   SetupStepHeader,
   setupActionBarSx,
@@ -138,7 +138,10 @@ const PortfolioReviewPage: React.FC = () => {
 
         <Divider sx={{ mb: 4 }} />
 
-        <SectionsView sections={parsedData.sections} variant="accordions" />
+        <PortfolioImportReview
+          sections={parsedData.sections}
+          onChange={(sections) => setParsedData({ ...parsedData, sections })}
+        />
 
         <Divider sx={{ my: 4 }} />
 

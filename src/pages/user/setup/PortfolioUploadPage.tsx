@@ -3,6 +3,7 @@ import type React from 'react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DocumentUploadDropzone } from '../../../components/portfolio/DocumentUploadDropzone';
+import { PortfolioDocumentTips } from '../../../components/portfolio/PortfolioDocumentTips';
 import {
   SetupStepHeader,
   setupActionBarSx,
@@ -89,6 +90,7 @@ const PortfolioUploadPage: React.FC = () => {
         )}
 
         <Box sx={{ my: 4 }}>
+          <PortfolioDocumentTips />
           <DocumentUploadDropzone
             files={selectedFiles}
             onFilesChange={setSelectedFiles}
