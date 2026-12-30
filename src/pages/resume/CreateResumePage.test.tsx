@@ -243,6 +243,7 @@ describe('CreateResumePage Apply Kit and Tailor context', () => {
         <CreateResumePage />
       </MemoryRouter>
     );
+    expect(await screen.findByText(/automatically tries another model/)).toBeVisible();
     await user.click(await screen.findByRole('button', { name: /Play Chicken Ninja/ }));
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(await screen.findByText('Cancelled')).toBeVisible();
