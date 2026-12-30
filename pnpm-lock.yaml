@@ -198,8 +198,8 @@ importers:
         specifier: 8.0.1
         version: 8.0.1
       '@capacitor/android':
-        specifier: 9.2.0
-        version: 9.2.0(@capacitor/core@8.6.2)
+        specifier: 9.2.1
+        version: 9.2.1(@capacitor/core@8.6.2)
       '@capacitor/app':
         specifier: 8.1.2
         version: 8.1.2(@capacitor/core@8.6.2)
@@ -207,8 +207,8 @@ importers:
         specifier: 8.0.1
         version: 8.0.1(@capacitor/core@8.6.2)
       '@capacitor/browser':
-        specifier: 9.0.2
-        version: 9.0.2(@capacitor/core@8.6.2)
+        specifier: 9.0.3
+        version: 9.0.3(@capacitor/core@8.6.2)
       '@capacitor/core':
         specifier: 8.6.2
         version: 8.6.2
@@ -219,11 +219,11 @@ importers:
         specifier: 8.6.2
         version: 8.6.2(@capacitor/core@8.6.2)
       '@capacitor/network':
-        specifier: 9.0.2
-        version: 9.0.2(@capacitor/core@8.6.2)
+        specifier: 9.0.3
+        version: 9.0.3(@capacitor/core@8.6.2)
       '@capacitor/share':
-        specifier: 9.0.2
-        version: 9.0.2(@capacitor/core@8.6.2)
+        specifier: 9.0.3
+        version: 9.0.3(@capacitor/core@8.6.2)
       '@capacitor/splash-screen':
         specifier: 8.0.2
         version: 8.0.2(@capacitor/core@8.6.2)
@@ -249,14 +249,14 @@ importers:
         specifier: 0.13.5
         version: 0.13.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-query':
-        specifier: 5.108.9
-        version: 5.108.9(@types/react@19.3.3)(react@19.3.1)
+        specifier: 5.108.10
+        version: 5.108.10(@types/react@19.3.3)(react@19.3.1)
       '@vercel/analytics':
         specifier: 2.0.1
         version: 2.0.1(react@19.3.1)
       axios:
-        specifier: 1.22.0
-        version: 1.22.0(debug@4.4.3(supports-color@9.4.0))(supports-color@9.4.0)
+        specifier: 1.23.0
+        version: 1.23.0(debug@4.4.3(supports-color@9.4.0))(supports-color@9.4.0)
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -471,8 +471,8 @@ packages:
     peerDependencies:
       '@capacitor/core': ^8.6.0
 
-  '@capacitor/android@9.2.0':
-    resolution: {integrity: sha512-vhBUIK8FPp2fMJdCUMoaEKw6Rc775360Jvyn8rUaY8HlB+sEdToPu1WHThWjivF4Xne7MkQigsMoQU+cZD+53w==}
+  '@capacitor/android@9.2.1':
+    resolution: {integrity: sha512-6U/jg0N04i8FUIYlUOOp6020K4jQm5d57Vv+cq45bdNlMtQ9EbtXBJ2Jt3N+FKMnujU85z1zvo5OReLCApoXmQ==}
     peerDependencies:
       '@capacitor/core': ^9.2.0
 
@@ -486,8 +486,8 @@ packages:
     peerDependencies:
       '@capacitor/core': '>=8.0.0'
 
-  '@capacitor/browser@9.0.2':
-    resolution: {integrity: sha512-de2tcCwO1f9ITlTJ1oK8kO4zdyMHuvR39g4gMXC3jTeuazg4ckUnU3k8CgPnGAUsZSrkIA4LYmdIECQggilDvQ==}
+  '@capacitor/browser@9.0.3':
+    resolution: {integrity: sha512-qc58WrfYhTaAVZB9e8EO+QkzNoIJo2XexbOnTTkr8q/cI+qGwS5sYwfwB/SdnjBqmRCUn9uthKkxFWTEeKghUg==}
     peerDependencies:
       '@capacitor/core': '>=9.0.0'
 
@@ -514,13 +514,13 @@ packages:
     peerDependencies:
       '@capacitor/core': '>=8.0.0'
 
-  '@capacitor/network@9.0.2':
-    resolution: {integrity: sha512-BEox9y702NcYx5CmOcoVnAI5BYAhf8tAL7fGmg3dkk4avUh3en97cTPgRsHBPy7IlJPJCrT1u+yVttaNBR0OGw==}
+  '@capacitor/network@9.0.3':
+    resolution: {integrity: sha512-9Y+8J/c3WWuGJ6p26+gPA4tz5BhWjUl3EbcaTkwyL7HsBKYZvFvRr9Ik+MrPoiDX+za+0+ApW/fWx6iW0KMNUQ==}
     peerDependencies:
       '@capacitor/core': '>=9.0.0'
 
-  '@capacitor/share@9.0.2':
-    resolution: {integrity: sha512-xWbMyQNSSXX+FXGjJJoYClf86xFlVDjl40A6ucjJmK8h55eFwYA7DobuENOO2EGPYQwEHmPoMa/GFT1DlutAwg==}
+  '@capacitor/share@9.0.3':
+    resolution: {integrity: sha512-0vpyFfZob0f0dLu2ZnDkVwBb926eqMPg6hrHM2/fJ32XpVMO90PXJZt6QHOjtmU1c8RjM2hSjzLIMlHBi1n0EA==}
     peerDependencies:
       '@capacitor/core': '>=9.0.0'
 
@@ -1061,11 +1061,11 @@ packages:
   '@rolldown/pluginutils@1.1.1':
     resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
 
-  '@tanstack/query-core@5.108.9':
-    resolution: {integrity: sha512-ymbA7PTXmWQPAxCnw6FyOzsQuUQih6RbA0SE3hUIVitjIbgR0uni2RBg/hmCs5TiPJlQTidtDfwK6DRUrb7zRw==}
+  '@tanstack/query-core@5.108.10':
+    resolution: {integrity: sha512-/zvNRtTcdAwooC1zwUYbKBGS+/hEb2cBDqYK7fNjVIa4MiNlURN6LL4Eagb3ZQexJoIGcgSq8j2rW4SyFMFGEg==}
 
-  '@tanstack/react-query@5.108.9':
-    resolution: {integrity: sha512-YXyY8FDAJhBCoHvvHjbNCHsjIOgUMNMMmzrV+SMGzkMrLtxFOgPP7C0bvtEOQhYFmNqWVQa07xf93IbaX8aiww==}
+  '@tanstack/react-query@5.108.10':
+    resolution: {integrity: sha512-HkZpBMJxoi8ueAC2Zyz3QjcOIB6I0S6F2fkF07tH4M0SigD84rr+5VrIcavhfXgP9ihm67RE8WOiP53EpgzM6w==}
     peerDependencies:
       '@types/react': ^18 || ^19
       react: ^18 || ^19
@@ -1400,8 +1400,8 @@ packages:
     resolution: {integrity: sha512-+q/t7Ekv1EDY2l6Gda6LLiX14rU9TV20Wa3ofeQmwPFZbOMo9DXrLbOjFaaclkXKWidIaopwAObQDqwWtGUjqg==}
     engines: {node: '>= 4.0.0'}
 
-  axios@1.22.0:
-    resolution: {integrity: sha512-lVasoE0YvI6ep7jo1dAsukB7lV6VO7uqQZv03ylIc4g7Y2Vamnl0Fim+EBPgp24gUPgqbDXRAMvynAW4KK119g==}
+  axios@1.23.0:
+    resolution: {integrity: sha512-S/cGPf+AbgUwF3JU0/oGMEcYCKIcO7srHhHN+Y72g1cP/3pk/S0a7jF8plEXjc+d4QxmTshmK3m7tvSYnEYuCQ==}
 
   babel-plugin-macros@3.1.0:
     resolution: {integrity: sha512-Cg7TFGpIr01vOQNODXOOaGz2NpCU5gl8x1qJFbb6hbZxR7XrcE2vtbAsTAbJ7/xwJtUuJEw8K8Zr/AE0LHlesg==}
@@ -2828,7 +2828,7 @@ snapshots:
     dependencies:
       '@capacitor/core': 8.6.2
 
-  '@capacitor/android@9.2.0(@capacitor/core@8.6.2)':
+  '@capacitor/android@9.2.1(@capacitor/core@8.6.2)':
     dependencies:
       '@capacitor/core': 8.6.2
 
@@ -2840,7 +2840,7 @@ snapshots:
     dependencies:
       '@capacitor/core': 8.6.2
 
-  '@capacitor/browser@9.0.2(@capacitor/core@8.6.2)':
+  '@capacitor/browser@9.0.3(@capacitor/core@8.6.2)':
     dependencies:
       '@capacitor/core': 8.6.2
 
@@ -2884,11 +2884,11 @@ snapshots:
     dependencies:
       '@capacitor/core': 8.6.2
 
-  '@capacitor/network@9.0.2(@capacitor/core@8.6.2)':
+  '@capacitor/network@9.0.3(@capacitor/core@8.6.2)':
     dependencies:
       '@capacitor/core': 8.6.2
 
-  '@capacitor/share@9.0.2(@capacitor/core@8.6.2)':
+  '@capacitor/share@9.0.3(@capacitor/core@8.6.2)':
     dependencies:
       '@capacitor/core': 8.6.2
 
@@ -3371,11 +3371,11 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.1': {}
 
-  '@tanstack/query-core@5.108.9': {}
+  '@tanstack/query-core@5.108.10': {}
 
-  '@tanstack/react-query@5.108.9(@types/react@19.3.3)(react@19.3.1)':
+  '@tanstack/react-query@5.108.10(@types/react@19.3.3)(react@19.3.1)':
     dependencies:
-      '@tanstack/query-core': 5.108.9
+      '@tanstack/query-core': 5.108.10
       react: 19.3.1
     optionalDependencies:
       '@types/react': 19.3.3
@@ -3592,7 +3592,7 @@ snapshots:
 
   at-least-node@1.0.0: {}
 
-  axios@1.22.0(debug@4.4.3(supports-color@9.4.0))(supports-color@9.4.0):
+  axios@1.23.0(debug@4.4.3(supports-color@9.4.0))(supports-color@9.4.0):
     dependencies:
       follow-redirects: 1.16.3(debug@4.4.3(supports-color@9.4.0))
       form-data: 4.0.6
