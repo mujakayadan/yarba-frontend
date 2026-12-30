@@ -159,7 +159,7 @@ const EntriesEditor: React.FC<{
   return (
     <Stack spacing={2}>
       {entries.map((entry, idx) => (
-        <Paper key={`entry-${idx}`} variant="outlined" sx={{ p: 2 }}>
+        <Paper key={entry.entry_id ?? `entry-${idx}`} variant="outlined" sx={{ p: 2 }}>
           <Box
             sx={{
               display: 'flex',
@@ -171,6 +171,16 @@ const EntriesEditor: React.FC<{
             <Typography variant="subtitle2" sx={{ color: 'text.secondary' }}>
               {entry.title || `Entry #${idx + 1}`}
             </Typography>
+            {entry.source_key && (
+              <Typography variant="caption" color="text.secondary" sx={{ ml: 'auto', mx: 1 }}>
+                {entry.source_key.startsWith('cv:')
+                  ? 'Uploaded CV'
+                  : entry.source_key.startsWith('transcript:')
+                    ? 'Transcript'
+                    : entry.source_key}
+                {entry.synced_at && ' | ' + new Date(entry.synced_at).toLocaleDateString()}
+              </Typography>
+            )}
             <IconButton
               size="small"
               color="error"
@@ -260,7 +270,10 @@ const EntriesEditor: React.FC<{
             </Typography>
             <Stack spacing={1} sx={{ mt: 0.75 }}>
               {entry.bullets.map((bullet, bIdx) => (
-                <Box key={`b-${bIdx}`} sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                <Box
+                  key={entry.bullet_ids?.[bIdx] ?? `b-${bIdx}`}
+                  sx={{ display: 'flex', gap: 1, alignItems: 'center' }}
+                >
                   <TextField
                     size="small"
                     fullWidth
@@ -277,6 +290,7 @@ const EntriesEditor: React.FC<{
                     aria-label={`Remove bullet ${bIdx + 1}`}
                     onClick={() =>
                       updateEntry(idx, {
+                        bullet_ids: entry.bullet_ids?.filter((_, i) => i !== bIdx),
                         bullets: entry.bullets.filter((_, i) => i !== bIdx),
                       })
                     }

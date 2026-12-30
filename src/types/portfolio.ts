@@ -6,6 +6,9 @@ export interface TagGroup {
 }
 
 export interface SectionEntry {
+  entry_id?: string;
+  synced_at?: string | null;
+  bullet_ids?: string[];
   title: string;
   subtitle: string;
   location: string;
