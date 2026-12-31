@@ -71,11 +71,32 @@ const refreshNativeSessionOnce = (): Promise<void> => {
   return nativeRefreshPromise;
 };
 
+// Expiry is only a scheduling hint. The server validates every credential.
+function expiresSoon(token: string) {
+  const parts = token.split('.');
+  if (parts.length !== 3) return false;
+  try {
+    const { exp } = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return typeof exp === 'number' && exp * 1000 <= Date.now() + 60_000;
+  } catch {
+    return false;
+  }
+}
+
 api.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
+  async (config: RetriableRequestConfig) => {
     debug.group(`API Request: ${config.method?.toUpperCase()} ${config.url}`);
 
-    const token = getToken();
+    let token = getToken();
+    if (
+      token &&
+      !config._nativeAuthRetry &&
+      !isNativeRefreshExcluded(config.url) &&
+      expiresSoon(token)
+    ) {
+      await refreshNativeSessionOnce();
+      token = getToken();
+    }
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
       debug.log('Using auth token');
@@ -119,9 +140,6 @@ api.interceptors.response.use(
     debug.group('API Error Response');
 
     if (error.response) {
-      debug.error('Status:', error.response.status, error.response.statusText);
-      debug.error('Data:', error.response.data);
-
       if (
         error.response.status === 401 &&
         error.config &&
@@ -131,13 +149,17 @@ api.interceptors.response.use(
 
         if (!requestConfig._nativeAuthRetry) {
           requestConfig._nativeAuthRetry = true;
-          debug.warn('Authentication error - refreshing session');
+          debug.log('Recovering session');
 
           try {
-            await refreshNativeSessionOnce();
+            const current = getToken();
+            if (!current || requestConfig.headers.Authorization === 'Bearer ' + current) {
+              await refreshNativeSessionOnce();
+            }
             debug.groupEnd();
             return api.request(requestConfig);
           } catch {
+            debug.error('Session refresh failed');
             debug.groupEnd();
             return Promise.reject(error);
           }
@@ -149,6 +171,7 @@ api.interceptors.response.use(
       } else if (error.response.status === 404) {
         debug.warn('Resource not found (404):', error.config?.url);
       }
+      debug.error('Status:', error.response.status);
     } else if (error.request) {
       debug.error('No response received. Request details:', error.request);
     } else {

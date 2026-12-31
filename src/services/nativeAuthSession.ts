@@ -6,6 +6,7 @@ import { storeToken } from '../utils/auth';
 const nativeAuthClient = axios.create({
   baseURL: env.apiUrl,
   withCredentials: true,
+  timeout: 30_000,
   headers: {
     'Content-Type': 'application/json',
   },

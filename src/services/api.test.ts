@@ -50,6 +50,25 @@ const unauthorizedError = (config: InternalAxiosRequestConfig): AxiosError =>
 describe('password session response interceptor', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.getToken.mockReturnValue('expired-token');
+  });
+
+  it('refreshes expiring tokens before concurrent requests leave the client', async () => {
+    const exp = Math.floor(Date.now() / 1000) + 10;
+    mocks.getToken.mockReturnValue('header.' + btoa(JSON.stringify({ exp })) + '.signature');
+    mocks.refresh.mockImplementation(async () => {
+      await Promise.resolve();
+      mocks.getToken.mockReturnValue('fresh');
+      return { access_token: 'fresh' };
+    });
+    const adapter = vi.fn(async (config: InternalAxiosRequestConfig) => {
+      expect(config.headers.Authorization).toBe('Bearer fresh');
+      return successResponse(config);
+    });
+    api.defaults.adapter = adapter;
+    await Promise.all([api.get('/jobs'), api.get('/resumes')]);
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+    expect(adapter).toHaveBeenCalledTimes(2);
   });
 
   it('refreshes, stores through the refresh service, and retries a request once', async () => {

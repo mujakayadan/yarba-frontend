@@ -295,6 +295,13 @@ export interface paths {
     /** Cancel Job */
     post: operations["cancel_job_api_v1_jobs__job_id__cancel_post"];
   };
+  "/api/v1/jobs/{job_id}/dismiss": {
+    /**
+     * Dismiss Job
+     * @description Hide a failed job from the dashboard while retaining its retry link.
+     */
+    post: operations["dismiss_job_api_v1_jobs__job_id__dismiss_post"];
+  };
   "/api/v1/jobs/{job_id}/events": {
     /** Stream Job */
     get: operations["stream_job_api_v1_jobs__job_id__events_get"];
@@ -4838,6 +4845,33 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["JobStatus"];
         };
+      };
+      /** @description Not found */
+      404: {
+        content: never;
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Dismiss Job
+   * @description Hide a failed job from the dashboard while retaining its retry link.
+   */
+  dismiss_job_api_v1_jobs__job_id__dismiss_post: {
+    parameters: {
+      path: {
+        job_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        content: never;
       };
       /** @description Not found */
       404: {

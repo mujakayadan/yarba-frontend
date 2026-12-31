@@ -13,6 +13,10 @@ function jobPath(id: string) {
   return '/jobs/' + id;
 }
 
+export async function dismissJob(id: string) {
+  await api.post(jobPath(id) + '/dismiss');
+}
+
 export async function changeJob(id: string, action: 'cancel' | 'retry') {
   return (await api.post<GenerationJob>(jobPath(id) + '/' + action)).data;
 }
