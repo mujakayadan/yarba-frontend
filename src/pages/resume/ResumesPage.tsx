@@ -32,7 +32,7 @@ import { useUserPortfolio } from '../../hooks/usePortfolio';
 import { useResumes } from '../../hooks/useResumes';
 import { resumeKeys } from '../../lib/queryKeys';
 import { queryClient } from '../../providers/QueryProvider';
-import { getJobs } from '../../services/resumeJobs';
+import { dismissJob, getJobs } from '../../services/resumeJobs';
 import {
   deleteResume,
   downloadResumePdf,
@@ -155,18 +155,21 @@ const ResumesPage: React.FC = () => {
   useEffect(() => {
     if (completed) void queryClient.invalidateQueries({ queryKey: resumeKeys.all });
   }, [completed]);
+  const dismiss = useMutation({
+    mutationFn: dismissJob,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['resume-jobs'] }),
+    onError: () => showError('Could not dismiss this job. Refresh and try again.'),
+  });
   const active =
-    jobs.data?.filter(
-      (job) =>
-        !['cancelled', 'completed'].includes(job.state) && (job.state !== 'failed' || job.retryable)
-    ) ?? [];
+    jobs.data?.filter((job) => !['cancelled', 'completed', 'failed'].includes(job.state)) ?? [];
+  const failed = jobs.data?.filter((job) => job.state === 'failed') ?? [];
   return (
     <>
-      {active.slice(0, 3).map((job) => (
+      {active.map((job) => (
         <Alert
           key={job.job_id}
           sx={{ mb: 1 }}
-          severity={job.state === 'failed' ? 'warning' : 'info'}
+          severity="info"
           action={
             <Button onClick={() => navigate('/resumes/new?job=' + job.job_id)}>
               View progress
@@ -176,6 +179,26 @@ const ResumesPage: React.FC = () => {
           {job.message}
         </Alert>
       ))}
+      {failed.length > 0 && (
+        <Box component="details" sx={{ mb: 2 }}>
+          <Box component="summary" sx={{ cursor: 'pointer', color: 'text.secondary', py: 1 }}>
+            Past failed attempts ({failed.length})
+          </Box>
+          {failed.map((job) => (
+            <Alert key={job.job_id} severity="warning" sx={{ mb: 1 }}>
+              {job.message}
+              <Box>
+                <Button onClick={() => navigate('/resumes/new?job=' + job.job_id)}>
+                  Review job {job.job_id.slice(-6)}
+                </Button>
+                <Button disabled={dismiss.isPending} onClick={() => dismiss.mutate(job.job_id)}>
+                  Dismiss
+                </Button>
+              </Box>
+            </Alert>
+          ))}
+        </Box>
+      )}
       <DocumentListPage<Resume>
         title="Resumes"
         description="Create role-specific resumes from your portfolio, then edit, preview, and export them."

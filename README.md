@@ -167,7 +167,7 @@ Use selectable PDF or DOCX text, clear section headings and separate dates for e
 
 Vercel AI Gateway can retry a request on another model within the same job. The gateway key stays on the backend.
 
-Creation and regeneration each send an idempotent request and follow the returned job through an authenticated SSE connection. The progress link includes the job ID and can be reopened after a refresh. The resumes list links to active and retryable jobs. If streaming fails, the client checks job status and reconnects. Cancelling before finalization stops publication. Retry resumes a failed job when the server allows another attempt.
+Creation and regeneration each send an idempotent request and follow the returned job through an authenticated SSE connection. The progress link includes the job ID and can be reopened after a refresh. The resumes list shows active jobs separately from collapsed past failures. Review a failed attempt to retry it, or dismiss it across devices while retaining the direct link. MCP verification runs stay out of the list. Authenticated requests share a session refresh within a minute of token expiry and retry an unexpected 401 once. If streaming fails, the client checks job status and reconnects. Cancelling before finalization stops publication. Retry resumes a failed job when the server allows another attempt.
 
 While a job runs, **Play while you wait** opens Chicken Ninja in a sandboxed frame. Sound starts off. Scores last for the current game session. Completion pauses play and shows **View my résumé**. Without the game, the page opens the finished résumé automatically. With optional web analytics enabled, the page counts waiting room views, game opens and observed completions. Scores stay in the game.
 
