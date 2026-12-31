@@ -4,6 +4,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
+  jobs: vi.fn(),
+  dismiss: vi.fn(),
   getResumePdf: vi.fn(),
   duplicateResume: vi.fn(),
   showSuccess: vi.fn(),
@@ -11,11 +13,12 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@tanstack/react-query', () => ({
-  useQuery: () => ({ data: [] }),
+  useQuery: () => ({ data: mocks.jobs() ?? [] }),
   useMutation: (opts: {
     mutationFn: (arg: string) => Promise<unknown>;
     onSuccess?: () => void;
   }) => ({
+    mutate: opts.mutationFn,
     mutateAsync: async (arg: string) => {
       const res = await opts.mutationFn(arg);
       opts.onSuccess?.();
@@ -23,6 +26,8 @@ vi.mock('@tanstack/react-query', () => ({
     },
   }),
 }));
+
+vi.mock('../../services/resumeJobs', () => ({ getJobs: mocks.jobs, dismissJob: mocks.dismiss }));
 
 vi.mock('../../hooks/useResumes', () => ({
   useResumes: () => ({
@@ -95,6 +100,25 @@ describe('ResumesPage PDF loading state', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.getResumePdf.mockReturnValue(new Promise(() => undefined));
+  });
+
+  it('separates active jobs and dismisses only the chosen historical failure', async () => {
+    mocks.jobs.mockReturnValue([
+      { job_id: 'active', state: 'tailoring', message: 'Tailoring' },
+      { job_id: 'failed', state: 'failed', message: 'Check your portfolio' },
+    ]);
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <ResumesPage />
+      </MemoryRouter>
+    );
+    expect(screen.getByText('Tailoring')).toBeVisible();
+    expect(screen.getByText('Check your portfolio')).not.toBeVisible();
+    await user.click(screen.getByText('Past failed attempts (1)'));
+    await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(mocks.dismiss).toHaveBeenCalledWith('failed');
+    mocks.jobs.mockReset();
   });
 
   it('shows the loading animation only on the selected resume', async () => {
